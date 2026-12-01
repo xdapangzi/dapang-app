@@ -1,0 +1,13 @@
+{
+  "name": "大胖",
+  "short_name": "大胖",
+  "description": "生肖资料统计 APP：九肖/八肖/六七肖自动归类统计",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#c0392b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
