@@ -79,6 +79,15 @@
   }
   .op-gold:active { transform:translateY(2px); box-shadow:0 1px 0 #a9760a,0 2px 5px rgba(0,0,0,.28); }
   .op-subs { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+  .op-grid { position: relative; display: grid; gap: 8px; margin-bottom: 8px; }
+  .op-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+  .op-grid.g2 { grid-template-columns: repeat(2, 1fr); }
+  .op-grid .op-sub { width: 100%; padding: 10px 2px; font-size: 12.5px; }
+  .op-grid.op-minor .op-sub { font-size: 11px; padding: 7px 2px; opacity: .8; }
+  .op-danger-row { position: relative; margin-top: 10px; border-top: 1px dashed rgba(255,150,140,.5); padding-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .op-danger-label { color: rgba(255,175,165,.9); font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+  .op-danger-row .op-sub { flex: 1; font-size: 11px; padding: 7px 0; }
+  .op-danger-row .op-danger { color: #ffc9c4; border-color: rgba(255,170,160,.55); }
   .op-sub {
     flex:1 1 28%; text-align:center; background:rgba(255,240,184,.1); color:#ffe9a8;
     border:1px solid rgba(232,184,75,.6); border-radius:8px; padding:9px 0;
@@ -214,8 +223,8 @@
     <!-- 资料归属日期：录入的资料和确认的开奖都归到这一天 -->
     <div class="datebar">
       <b>资料归属日期：</b>
-      <button class="small" id="dateToday">今天</button>
-      <button class="small ghost" id="dateYesterday">昨天</button>
+      <button class="small" id="dateToday">归属今天</button>
+      <button class="small ghost" id="dateYesterday">归属昨天</button>
       <input type="date" id="dateCustom" title="选任意日期（补录历史用）">
       <span class="hint" id="dateBarHint" style="margin-left:auto;"></span>
     </div>
@@ -268,20 +277,24 @@
       <div class="op-main">
         <button id="btnStats" class="op-gold">开始统计</button>
       </div>
-      <div class="op-subs">
-        <button id="btnVerify" class="op-sub">仔细核对</button>
+      <div class="op-grid g3">
         <button id="btnManage" class="op-sub">📋 资料管理</button>
-        <button id="btnCopy" class="op-sub">复制统计结果</button>
-        <button id="btnClear" class="op-sub">清空输入框</button>
-        <button id="btnDemo" class="op-sub">填入示例</button>
+        <button id="btnVerify" class="op-sub">🔍 仔细核对</button>
+        <button id="btnCopy" class="op-sub">📑 复制统计结果</button>
       </div>
-      <div class="op-more">
-        <span class="op-more-label">更多</span>
+      <div class="op-grid g3">
         <button id="btnQuestion" class="op-sub">💬 有疑问</button>
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
         <button id="btnRestore" class="op-sub">📥 恢复资料</button>
-        <button id="btnResetDay" class="op-sub">重置当天</button>
-        <button id="btnWipe" class="op-sub op-danger">清空全部已保存</button>
+      </div>
+      <div class="op-grid g2 op-minor">
+        <button id="btnClear" class="op-sub">🧹 清空输入框</button>
+        <button id="btnDemo" class="op-sub">📝 填入示例</button>
+      </div>
+      <div class="op-danger-row">
+        <span class="op-danger-label">危险区</span>
+        <button id="btnResetDay" class="op-sub op-danger">♻️ 重置当天</button>
+        <button id="btnWipe" class="op-sub op-danger">🗑 清空全部已保存</button>
       </div>
     </div>
     <div class="hint" id="savedInfo"></div>
