@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>大胖</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大胖">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#c0392b">
+<style>
+  :root {
+    --red: #d93025;
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --line: #e3e6ee;
+    --text: #22242a;
+    --sub: #7a7f8c;
+    --blue: #1a56db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #c62828, #e53935);
+    color: #fff; padding: 18px 16px; text-align: center;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+  header p { font-size: 12px; opacity: .9; margin-top: 4px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 11px; background: #fdecea; color: var(--red); padding: 2px 8px; border-radius: 20px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  textarea, input[type=text], input[type=date] {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px; font-size: 16px; font-family: inherit; outline: none;
+  }
+  textarea:focus, input:focus { border-color: var(--red); }
+  textarea { min-height: 160px; resize: vertical; line-height: 1.8; }
+  button {
+    border: none; border-radius: 8px; padding: 10px 16px;
+    font-size: 14px; cursor: pointer; background: var(--red); color: #fff;
+    font-weight: 600;
+  }
+  button.ghost { background: #fff; color: var(--red); border: 1px solid var(--red); }
+  button.small { padding: 6px 12px; font-size: 13px; }
+  button:active { opacity: .85; }
+  /* 招财进宝 · 大胖操作台 */
+  .op-panel {
+    position: relative; margin-top: 12px; padding: 16px 14px 14px;
+    background: linear-gradient(135deg,#7a1414 0%,#8e1414 45%,#6b0f0f 100%);
+    border: 2px solid #e8b84b; border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(90,10,10,.25), inset 0 0 0 4px rgba(232,184,75,.16);
+    overflow: hidden;
+  }
+  .op-corner { position: absolute; width: 26px; height: 26px; border: 2px solid rgba(232,184,75,.6); }
+  .op-corner.tl { top:6px; left:6px; border-right:none; border-bottom:none; border-radius:4px 0 0 0; }
+  .op-corner.tr { top:6px; right:6px; border-left:none; border-bottom:none; border-radius:0 4px 0 0; }
+  .op-corner.bl { bottom:6px; left:6px; border-right:none; border-top:none; border-radius:0 0 0 4px; }
+  .op-corner.br { bottom:6px; right:6px; border-left:none; border-top:none; border-radius:0 0 4px 0; }
+  .op-title { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 14px; }
+  .op-title-main { color:#ffdf7a; font-size:17px; font-weight:800; letter-spacing:4px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .op-title-sub { color:rgba(255,223,122,.7); font-size:10px; letter-spacing:6px; margin-top:1px; text-align:center; }
+  .op-main { position: relative; display: flex; gap: 10px; margin-bottom: 10px; }
+  .op-gold {
+    flex:1; text-align:center; background:linear-gradient(180deg,#fff0b8,#f2c23c 60%,#d99a12);
+    color:#5e0d0d; border:1px solid #fff0b8; border-radius:12px; padding:12px 0;
+    font-size:15px; font-weight:800; box-shadow:0 3px 0 #a9760a,0 5px 10px rgba(0,0,0,.28);
+  }
+  .op-gold:active { transform:translateY(2px); box-shadow:0 1px 0 #a9760a,0 2px 5px rgba(0,0,0,.28); }
+  .op-subs { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+  .op-sub {
+    flex:1 1 28%; text-align:center; background:rgba(255,240,184,.1); color:#ffe9a8;
+    border:1px solid rgba(232,184,75,.6); border-radius:8px; padding:9px 0;
+    font-size:12px; font-weight:600;
+  }
+  .op-more { position:relative; margin-top:10px; border-top:1px dashed rgba(232,184,75,.4); padding-top:9px; display:flex; align-items:center; gap:8px; }
+  .op-more-label { color:rgba(255,223,122,.85); font-size:11px; letter-spacing:1px; white-space:nowrap; }
+  .op-more .op-sub { flex:1; font-size:11px; padding:6px 0; }
+  .op-more .op-danger { color:#ffc9c4; border-color:rgba(255,170,160,.5); }
+  /* 统计范围开关 */
+  .op-scope { position:relative; display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+  .op-scope-label { color:rgba(255,223,122,.85); font-size:11px; letter-spacing:1px; white-space:nowrap; }
+  .op-scope-btns { display:flex; gap:6px; flex:1; flex-wrap:wrap; min-width:200px; }
+  .op-scope-btns button { flex:1; background:rgba(255,240,184,.1); color:#ffe9a8; border:1px solid rgba(232,184,75,.6); border-radius:8px; padding:7px 0; font-size:12px; font-weight:600; }
+  .op-scope-btns button.on { background:linear-gradient(180deg,#fff0b8,#f2c23c 60%,#d99a12); color:#5e0d0d; border-color:#fff0b8; font-weight:800; box-shadow:0 2px 0 #a9760a; }
+  #scopeDate { background:rgba(255,240,184,.12); color:#ffe9a8; border:1px solid rgba(232,184,75,.6); border-radius:8px; padding:7px 8px; font-size:16px; color-scheme:dark; }
+  .op-scope-hint { position:relative; color:rgba(255,223,122,.75); font-size:11px; margin:-2px 0 10px; }
+  /* 揭晓弹窗：动物选择按钮 */
+  #drawZbtns button, #modalZbtns button { padding: 6px 11px; font-size: 14px; background: #fff; color: var(--text); border: 1px solid var(--line); }
+  #drawZbtns button.sel, #modalZbtns button.sel { background: var(--red); color: #fff; border-color: var(--red); }
+  /* 全年色块趋势图 */
+  .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
+  .draw-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .draw-name { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
+  .draw-name:hover { color: var(--blue); }
+  .draw-rate { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .draw-rate small { font-size: 10px; font-weight: 400; color: var(--sub); margin-left: 5px; }
+  .draw-blks { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .draw-blk-cell { display: inline-flex; flex-direction: column; align-items: center; flex: 0 0 auto; cursor: default; }
+  .draw-blk { width: 26px; height: 18px; border-radius: 3px; cursor: default; }
+  .draw-blk.ok { background: #2e9e5b; }
+  .draw-blk.no { background: var(--red); }
+  .draw-blk.none { background: #e3e6ee; }
+  .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
+  .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
+  .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
+  .draw-legend i { display: inline-block; width: 13px; height: 13px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; }
+  .draw-hint { font-size: 11px; color: var(--sub); margin: 0 0 8px; }
+  .draw-switch { display: flex; gap: 6px; margin: 2px 0 10px; }
+  .dw-btn { flex: 1; padding: 7px 0; font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--sub); cursor: pointer; }
+  .dw-btn.on { background: var(--red); color: #fff; border-color: var(--red); }
+  .mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mcell { border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; text-align: center; font-size: 12px; cursor: pointer; }
+  .mcell > b { display: block; font-size: 14px; }
+  .mcell > small { font-size: 9px; opacity: .7; }
+  .mday { display: none; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--line); text-align: left; }
+  .mcell.open .mday { display: block; }
+  .datebar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:8px 0 10px; padding:8px 10px; background:#fff8f0; border:1px solid #f0d9c0; border-radius:8px; font-size:12px; }
+  .datebar input[type=date] { font-size:16px; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
+  .datebar button.on { background:var(--red); color:#fff; border-color:var(--red); }
+  .mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+  .mode button { flex: 1; background: #fff; color: var(--sub); border-radius: 0; font-weight: 500; }
+  .mode button.on { background: var(--red); color: #fff; }
+  /* 号码快捷栏：按动物分行，紧凑排列 */
+  #numPadBox { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  #numPadBox summary { cursor: pointer; font-size: 13px; color: var(--red); font-weight: 700; }
+  .numrows { margin-top: 8px; }
+  .numrow { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+  .numrow .zlabel { flex-shrink: 0; width: 22px; height: 22px; line-height: 22px; text-align: center; background: #fdecea; color: var(--red); border-radius: 50%; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .numrow .nums { display: flex; flex-wrap: wrap; gap: 4px; }
+  .numrow button { padding: 4px 7px; min-width: 30px; font-size: 12px; background: #fff; color: var(--red); border: 1px solid #f0b7b2; border-radius: 5px; }
+  /* 当前已选号码：吸顶实时显示 */
+  .num-selected-bar { position: sticky; top: 0; z-index: 20; background: #fff8e6; border: 1px solid #f0c36a; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; min-height: 34px; font-size: 13px; line-height: 1.7; }
+  .num-selected-bar .sel-num { display: inline-block; background: #fff; border: 1px solid #e8b34f; color: #b8860b; border-radius: 5px; padding: 1px 6px; margin: 2px 3px 2px 0; font-weight: 700; font-size: 13px; }
+  .num-selected-bar .sel-z { color: var(--red); }
+  .num-selected-bar .sel-empty { color: var(--sub); font-weight: 400; }
+  .num-selected-bar .sel-tip { font-weight: 700; color: #b8860b; }
+  .hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.8; }
+  /* 动物映射表 */
+  .zmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .zmap .item { display: flex; align-items: center; gap: 6px; }
+  .zmap .item .zz {
+    width: 30px; height: 30px; border-radius: 50%; background: #fdecea; color: var(--red);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .zmap .item input { flex: 1; font-size: 16px; padding: 7px 8px; }
+  /* 统计结果 */
+  .cat { margin-bottom: 20px; }
+  .cat-title {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    font-size: 15px; font-weight: 700; flex-wrap: wrap;
+  }
+  .cat-title .badge {
+    background: var(--red); color: #fff; font-size: 13px;
+    padding: 3px 12px; border-radius: 20px;
+  }
+  .cat-title .cnt { color: var(--sub); font-size: 12px; font-weight: 400; }
+  .agg { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+  .agg-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .agg-item .bz { font-weight: 700; width: 22px; text-align: center; }
+  .bar-track { flex: 1; min-width: 50px; height: 12px; background: #eceef4; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg,#e53935,#ff8a65); border-radius: 6px; }
+  .agg-item .bn { color: var(--red); font-weight: 700; width: 26px; text-align: right; }
+  .agg-item .sub { font-size: 11px; color: var(--sub); white-space: nowrap; }
+  .agg-item.top .bn { color: #c62828; }
+  .glist { margin-top: 10px; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--blue); user-select: none; }
+  .group {
+    background: #fafbfd; border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px; margin-top: 6px; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .group .g-name { font-weight: 700; color: var(--blue); }
+  .group .g-zs { color: var(--text); letter-spacing: 1px; }
+  .mark-ok { color: #0f7b46; font-weight: 700; }
+  .mark-no { color: #c62828; font-weight: 700; }
+  .empty { text-align: center; color: var(--sub); font-size: 13px; padding: 24px 0; }
+  .totals { font-size: 13px; line-height: 2; color: var(--text); }
+  .totals b { color: var(--red); }
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+    background: rgba(0,0,0,.8); color: #fff; font-size: 13px;
+    padding: 8px 18px; border-radius: 20px; display: none; z-index: 99;
+  }
+  details.src summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--red); }
+  details.src[open] summary { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header style="position:relative;">
+  <button id="btnRefresh" title="重新加载最新版" style="position:absolute;right:12px;top:14px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.55);padding:6px 11px;font-size:13px;font-weight:600;">⟳ 刷新</button>
+  <button id="btnDrawTop" title="揭晓：选动物判生死" style="position:absolute;left:12px;top:14px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.55);padding:6px 11px;font-size:13px;font-weight:600;">🎯 揭晓</button>
+  <h1><img src="data:image/png;base64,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" alt="财神" style="width:44px;height:44px;vertical-align:middle;border-radius:10px;background:#fff;padding:2px"> 大胖</h1>
+  <p>粘贴每日资料 → 自动归类九肖 / 八肖 / 六肖七肖，统计每个动物出现的组数</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 输入区 -->
+  <div class="card">
+    <h2>① 选择输入方式 <span class="tag" id="dateTag"></span></h2>
+    <!-- 资料归属日期：录入的资料和确认的揭晓都归到这一天 -->
+    <div class="datebar">
+      <b>资料归属日期：</b>
+      <button class="small" id="dateToday">今天</button>
+      <button class="small ghost" id="dateYesterday">昨天</button>
+      <input type="date" id="dateCustom" title="选任意日期（补录历史用）">
+      <span class="hint" id="dateBarHint" style="margin-left:auto;"></span>
+    </div>
+    <div class="mode">
+      <button id="modeZodiac" class="on">直接输动物（推荐）</button>
+      <button id="modeNum">输入号码（对照动物表）</button>
+    </div>
+
+    <!-- 动物输入区 -->
+    <div id="zodiacInputArea" style="margin-top:10px;">
+      <h2>② 直接输入动物（每组一行）</h2>
+      <div class="hint">直接在下方输入或整行粘贴即可，每行一组：名字＋类别（如「汉奸九肖」）＋动物＋结尾符号（✅/❌）。</div>
+      <textarea id="inputZodiac" placeholder="例如：&#10;汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅&#10;492九肖鼠虎牛猪鸡龙马狗蛇✅&#10;94首九肖鸡狗兔龙鼠牛猴猪虎❌"></textarea>
+    </div>
+
+    <!-- 号码输入区 -->
+    <div id="numInputArea" style="margin-top:10px;display:none;">
+      <h2>② 输入号码（每组一行）</h2>
+      <!-- 当前已选号码：吸顶实时显示 -->
+      <div id="numPreview" class="num-selected-bar"></div>
+      <textarea id="inputNum" placeholder="例如：&#10;492九肖01 05 13 24 36 38 45 49 07 19✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
+      <div class="hint">可直接粘贴，或展开下方号码表点选；号码会自动转成动物。</div>
+      <details id="numPadBox">
+        <summary>▼ 点此展开号码表选号（01–49，按动物分行：马、蛇、龙、兔、虎、牛、鼠、猪、狗、鸡、猴、羊）</summary>
+        <div class="numrows" id="numChipbar"></div>
+      </details>
+    </div>
+
+    <!-- 招财进宝 · 大胖操作台 -->
+    <div class="op-panel">
+      <i class="op-corner tl"></i><i class="op-corner tr"></i><i class="op-corner bl"></i><i class="op-corner br"></i>
+      <div class="op-title">
+        <svg width="46" height="30" viewBox="0 0 100 66" aria-hidden="true"><defs><linearGradient id="opIngot1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="45%" stop-color="#f5c33b"/><stop offset="100%" stop-color="#c8910a"/></linearGradient></defs><path d="M6 40 Q10 20 30 18 Q34 6 50 6 Q66 6 70 18 Q90 20 94 40 Q96 54 50 58 Q4 54 6 40Z" fill="url(#opIngot1)" stroke="#a9760a" stroke-width="2"/><path d="M30 30 Q50 22 70 30" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".8"/><ellipse cx="50" cy="44" rx="26" ry="8" fill="#e0a91a" opacity=".55"/></svg>
+        <div>
+          <div class="op-title-main">招财进宝</div>
+          <div class="op-title-sub">大 胖 操 作 台</div>
+        </div>
+        <svg width="46" height="30" viewBox="0 0 100 66" aria-hidden="true"><path d="M6 40 Q10 20 30 18 Q34 6 50 6 Q66 6 70 18 Q90 20 94 40 Q96 54 50 58 Q4 54 6 40Z" fill="url(#opIngot1)" stroke="#a9760a" stroke-width="2"/><path d="M30 30 Q50 22 70 30" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".8"/><ellipse cx="50" cy="44" rx="26" ry="8" fill="#e0a91a" opacity=".55"/></svg>
+      </div>
+      <div class="op-scope">
+        <span class="op-scope-label">统计范围</span>
+        <div class="op-scope-btns" id="scopeBtns">
+          <button data-scope="today" class="on">今天</button>
+          <button data-scope="yesterday">昨天</button>
+          <button data-scope="custom">指定日期</button>
+        </div>
+        <input type="date" id="scopeDate" style="display:none">
+      </div>
+      <div class="op-scope-hint" id="scopeHint"></div>
+      <div class="op-main">
+        <button id="btnStats" class="op-gold">开始统计</button>
+      </div>
+      <div class="op-subs">
+        <button id="btnVerify" class="op-sub">仔细核对</button>
+        <button id="btnDraw" class="op-sub">今日揭晓</button>
+        <button id="btnManage" class="op-sub">📋 资料管理</button>
+        <button id="btnCopy" class="op-sub">复制统计结果</button>
+        <button id="btnClear" class="op-sub">清空输入框</button>
+        <button id="btnDemo" class="op-sub">填入示例</button>
+      </div>
+      <div class="op-more">
+        <span class="op-more-label">更多</span>
+        <button id="btnBackup" class="op-sub">💾 备份资料</button>
+        <button id="btnRestore" class="op-sub">📥 恢复资料</button>
+        <button id="btnResetDay" class="op-sub">重置当天</button>
+        <button id="btnWipe" class="op-sub op-danger">清空全部已保存</button>
+      </div>
+    </div>
+    <div class="hint" id="savedInfo"></div>
+    <div class="hint" id="fmtHint">
+      支持格式：<b>名字 + 九肖/八肖/七肖/六肖（也可写 9肖）+ 动物 + 结尾的 ✅ 或 ❌</b>，例如「汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅」。<br>
+      • 名字、分隔符随意，APP 自动识别动物和类别；没有写「X肖」时按组内动物个数归类；✅❌ 只作记录，不影响动物计数。<br>
+      • <b>统计分三个档次：九肖单独一档、八肖单独一档、六肖和七肖合并为一档</b>；其他动物数归入「其他」。<br>
+      • 统计含义：某档次下「龙13」表示该档次共有 13 组资料，每组都包含龙。
+    </div>
+  </div>
+
+  <!-- 资料管理台：三档次按钮 → 整档文字编辑 -->
+  <div class="card" id="manageCard" style="display:none;">
+    <h2>📋 资料管理台</h2>
+    <div class="hint" id="manageHint">操作日期：—。点档次按钮，弹出该档次全部资料，直接改文字／加行／删行，保存后自动重新统计。</div>
+    <div id="manageTiers" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+
+  <!-- 汇总 -->
+  <div class="card" id="summaryCard" style="display:none;">
+    <h2>③ 总体汇总</h2>
+    <div class="totals" id="totals"></div>
+  </div>
+
+  <!-- 仔细核对报告 -->
+  <div class="card" id="verifyCard" style="display:none;">
+    <h2>🔍 仔细核对报告</h2>
+    <div id="verifyBox"></div>
+  </div>
+
+  <!-- 九肖生死追踪：揭晓操作已移到顶部「🎯 揭晓」弹窗，这里只留状态 / 当天名单 / 趋势图 -->
+  <div class="card" id="drawCard">
+    <h2>🎯 九肖生死追踪</h2>
+    <div class="hint" id="drawStatus" style="margin-top:0;"></div>
+    <div id="drawTodayBox" style="margin-top:8px;"></div>
+    <div id="drawZbtns" style="display:none;"></div>
+    <div id="drawTrendCard" style="margin-top:14px;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">全年生死色块图（每个九肖一行，绿=生 红=死，横向滑动看全年）</div>
+      <div class="hint">点某个九肖名字可展开它这一年每一天的生死明细。揭晓操作已移到顶部「🎯 揭晓」。</div>
+      <div id="drawTrendBox" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 其他功能：默认折叠，需要时点开 -->
+  <details id="moreBox" style="margin-top:12px">
+    <summary style="cursor:pointer;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--sub);font-size:13px;font-weight:700">▸ 其他功能（分类明细 / 缺肖 / 走势图 / 历史查询，需要时点开）</summary>
+
+  <!-- 分类结果 -->
+  <div class="card" style="margin-top:10px">
+    <h2>④ 分类统计结果</h2>
+    <div id="result"><div class="empty">还没有统计：资料会自动录入保存，攒够后点「开始统计」统一归类</div></div>
+  </div>
+
+  <!-- 缺肖与重复资料 -->
+  <div class="card" id="dupCard" style="display:none;">
+    <h2>⑤ 缺肖一览 &amp; 重复资料</h2>
+    <div id="dupBox"></div>
+  </div>
+
+  <!-- 缺肖查询 -->
+  <div class="card" id="missCard" style="display:none;">
+    <h2>⑥ 九肖缺肖查询（哪些九肖没有某动物）</h2>
+    <div class="row" id="missBtns"></div>
+    <div id="missBox" style="margin-top:10px;"></div>
+  </div>
+
+  <!-- 生死走势图 -->
+  <div class="card" id="trendCard" style="display:none;">
+    <h2>⑦ 生死走势图（每组资料一条线：✅ 涨、❌ 跌）</h2>
+    <div class="hint">同名前缀的资料按日期连成一条波段线：生涨一格、死跌一格，一眼看出状态趋势。同一资料当天重复保存会自动覆盖为最新生死。</div>
+    <div id="trendBox" style="margin-top:10px;overflow-x:auto;"></div>
+  </div>
+
+  <!-- 历史查询 -->
+  <div class="card" id="histCard" style="display:none;">
+    <h2>⑧ 历史查询（按日期看每天的资料和生死）</h2>
+    <div class="row" id="histDates"></div>
+    <div id="histBox" style="margin-top:10px;"></div>
+  </div>
+
+  </details>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ZODIACS = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
+// 固定代称名单：批次按名字认，不按发送/粘贴顺序
+const BATCH_FIRST  = ["492单","刘俊","李强","周超","杨浩","萧睿"];
+const BATCH_SECOND = ["1994仙","1994单","1994右","1994数","曾道人","张老师","卖肉刘","林炎","小土豆","1994本","1994加","1994天"];
+const DEFAULT_MAP = {
+  "马":"01,13,25,37,49","蛇":"02,14,26,38","龙":"03,15,27,39","兔":"04,16,28,40",
+  "虎":"05,17,29,41","牛":"06,18,30,42","鼠":"07,19,31,43","猪":"08,20,32,44",
+  "狗":"09,21,33,45","鸡":"10,22,34,46","猴":"11,23,35,47","羊":"12,24,36,48"
+};
+const CAT_ORDER = [9,8,7,6];
+const CN_NUM = {9:"九",8:"八",7:"七",6:"六",5:"五",4:"四",3:"三",2:"二",1:"一",10:"十",11:"十一",12:"十二"};
+let mode = "zodiac"; // zodiac | num
+let lastResultText = "";
+// 当前输入模式的输入框
+function activeInput() { return document.getElementById(mode === "num" ? "inputNum" : "inputZodiac"); }
+function setInputText(v) { activeInput().value = v; }
+// 快捷按钮：把动物/类别/标记插入到当前光标位置
+function insertAtCursor(text) {
+  const el = activeInput();
+  const s = el.selectionStart, e = el.selectionEnd;
+  el.value = el.value.slice(0, s) + text + el.value.slice(e);
+  const p = s + text.length;
+  el.setSelectionRange(p, p);
+  try { el.focus({ preventScroll: true }); } catch(e) { el.focus(); }
+  if (mode === "num") previewNum(); // 点号码后立刻刷新顶部「当前这一组」
+}
+document.getElementById("dateTag").textContent =
+  "今天：" + new Date().toLocaleDateString("zh-CN", {year:"numeric",month:"long",day:"numeric"});
+
+/* ---------- 号码对照（固定内置，无需编辑） ---------- */
+function loadMap() { return {...DEFAULT_MAP}; }
+// 号码快捷按钮：按动物分行，每行一个动物的全部号码
+// 动物顺序：马 蛇 龙 兔 虎 牛 鼠 猪 狗 鸡 猴 羊（对应 01、02、03…12）
+const NUM_Z_ORDER = ["马","蛇","龙","兔","虎","牛","鼠","猪","狗","鸡","猴","羊"];
+function renderNumChips() {
+  const bar = document.getElementById("numChipbar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  const map = loadMap();
+  NUM_Z_ORDER.forEach(z => {
+    const row = document.createElement("div");
+    row.className = "numrow";
+    const label = document.createElement("div");
+    label.className = "zlabel"; label.textContent = z;
+    row.appendChild(label);
+    const nums = document.createElement("div");
+    nums.className = "nums";
+    // 该动物的号码，按数值从小到大
+    const list = ((map[z] || "").match(/\d+/g) || [])
+      .map(n => parseInt(n, 10)).filter(v => v >= 1 && v <= 49)
+      .sort((a, b) => a - b);
+    if (!list.length) {
+      nums.innerHTML = '<span style="font-size:12px;color:var(--sub)">未设置号码</span>';
+    } else {
+      list.forEach(v => {
+        const s = String(v).padStart(2, "0");
+        const b = document.createElement("button");
+        b.textContent = s;
+        b.title = "插入号码 " + s + "（" + z + "）";
+        b.onclick = () => insertAtCursor(s + " ");
+        nums.appendChild(b);
+      });
+    }
+    row.appendChild(nums);
+    bar.appendChild(row);
+  });
+}
+function buildNum2Z(map) {
+  const n2z = {};
+  ZODIACS.forEach(z => {
+    (map[z] || "").split(/[^0-9]+/).filter(Boolean).forEach(n => {
+      const v = parseInt(n, 10);
+      if (v >= 1 && v <= 49) n2z[v] = z;
+    });
+  });
+  return n2z;
+}
+// 号码模式的号码→动物解析：只取「X肖」标签之后、✅❌之前的号码，避免名字/类别数字混入
+function parseNumPart(line, n2z) {
+  const lm = line.match(/(十[一二]?|[一二三四五六七八九]|[0-9]+)\s*肖/);
+  let body = line;
+  if (lm) {
+    const at = line.indexOf(lm[0]) + lm[0].length;
+    body = line.slice(at); // 标签之后才是号码
+  }
+  body = body.replace(/[✅✔❌×]/g, " "); // 去掉结果符号
+  const zs = [];
+  (body.match(/\d+/g) || []).forEach(n => {
+    const v = parseInt(n, 10);
+    if (n2z[v]) zs.push(n2z[v]);
+  });
+  return zs;
+}
+// 号码实时预览：只显示「当前正在编辑的这一组」（最后一行）选了哪些号码，吸顶一目了然
+function previewNum() {
+  const box = document.getElementById("numPreview");
+  if (!box) return;
+  const el = document.getElementById("inputNum");
+  const text = el.value;
+  const n2z = buildNum2Z(loadMap());
+  // 光标所在行（正在编辑的组），没有光标时取最后一行
+  const caret = el.selectionStart != null ? el.selectionStart : text.length;
+  const before = text.slice(0, caret);
+  const allLines = text.split(/\n/);
+  let idx = before.split(/\n/).length - 1;
+  if (idx >= allLines.length) idx = allLines.length - 1;
+  const line = (allLines[idx] || "").trim();
+  let html = "<span class='sel-tip'>当前这一组：</span>";
+  if (!line) {
+    html += "<span class='sel-empty'>还没有选号码，展开下方号码表点选，或直接粘贴</span>";
+  } else {
+    // 取该行 1–49 的号码（去掉名字和 X肖 标签里的干扰数字）
+    const lm = line.match(/(十[一二]?|[一二三四五六七八九]|[0-9]+)\s*肖/);
+    let body = lm ? line.slice(line.indexOf(lm[0]) + lm[0].length) : line;
+    body = body.replace(/[✅✔❌×]/g, " ");
+    const nums = (body.match(/\d+/g) || []).map(n => parseInt(n, 10)).filter(v => v >= 1 && v <= 49);
+    if (!nums.length) {
+      html += "<span class='sel-empty'>这一行还没选号码</span>";
+    } else {
+      nums.forEach(v => {
+        const z = n2z[v];
+        html += "<span class='sel-num'>" + String(v).padStart(2, "0") +
+          (z ? " <span class='sel-z'>" + z + "</span>" : " <span style='color:#aaa'>?</span>") + "</span>";
+      });
+      const distinct = new Set(nums.map(v => n2z[v]).filter(Boolean)).size;
+      html += " <span style='font-size:12px;color:var(--sub)'>（" + nums.length + " 个号码，" + distinct + " 个动物）</span>";
+    }
+  }
+  box.innerHTML = html;
+}
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+/* ---------- 解析一行资料 ---------- */
+function parseLine(line, n2z, idx) {
+  // 结果标记：✅ 生；❌ 可叠加（❌❌ = 连死两次）
+  const okCount = (line.match(/[✅✔]/g) || []).length;
+  const crossCount = (line.match(/[❌]/g) || []).length;
+  let mark = "", crosses = 0;
+  if (crossCount > 0) { mark = "no"; crosses = crossCount; }
+  else if (okCount > 0) { mark = "ok"; }
+
+  // 动物集合
+  let zs = [];
+  if (mode === "zodiac") {
+    zs = line.replace(/[^鼠牛虎兔龙蛇马羊猴鸡狗猪]/g, "").split("");
+  } else {
+    zs = parseNumPart(line, n2z);
+  }
+  if (!zs.length) return null;
+
+  // 类别标签：九肖 / 八肖 / 9肖 ...（只用于比对，不决定档次）
+  const lm = line.match(/(十[一二]?|[一二三四五六七八九]|[0-9]+)\s*肖/);
+  let labelCat = null;
+  if (lm) {
+    const t = lm[1];
+    const cnMap = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10,"十一":11,"十二":12};
+    labelCat = cnMap[t] !== undefined ? cnMap[t] : parseInt(t, 10);
+  }
+
+  // 名字：类别标签之前的文字；没有标签时取第一个动物之前的文字
+  let name = "";
+  const li = line.search(/(十[一二]?|[一二三四五六七八九]|[0-9]+)\s*肖/);
+  if (lm && li > 0) name = line.slice(0, li).replace(/[✅❌✔×对\s:：]/g, "").trim();
+  else if (!lm) {
+    const posArr = ZODIACS.map(z => line.indexOf(z)).filter(i => i >= 0);
+    const first = posArr.length ? Math.min(...posArr) : -1;
+    if (first > 0) name = line.slice(0, first).replace(/[✅❌✔×对\s:：]/g, "").trim();
+  }
+  if (!name) name = "第 " + (idx + 1) + " 组";
+
+  const zsSet = new Set(zs);
+  const missing = ZODIACS.filter(z => !zsSet.has(z));
+  const distinct = zsSet.size;
+  // 档次以实际动物个数为准（标签只用于核对）：写九肖实际8个 → 归八肖
+  const cat = distinct;
+  const mismatch = !!lm && labelCat !== null && labelCat !== distinct;
+  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
+}
+
+/* ---------- 统计 ---------- */
+function loadData() {
+  const saved = localStorage.getItem("sx_data");
+  if (saved) { try { return JSON.parse(saved); } catch(e){} }
+  return [];
+}
+function saveData(d) { localStorage.setItem("sx_data", JSON.stringify(d)); }
+
+function tierName(cat) {
+  if (cat === 9) return "九肖";
+  if (cat === 8) return "八肖";
+  if (cat === 6 || cat === 7) return "六七肖";
+  return "其他";
+}
+function updateSavedInfo(store) {
+  const el = document.getElementById("savedInfo");
+  if (!store.length) { el.textContent = "已保存资料：暂无（粘贴资料会自动录入保存，可分多次追加）"; return; }
+  const c = { "九肖":0, "八肖":0, "六七肖":0, "其他":0 };
+  store.forEach(g => c[tierName(g.cat)]++);
+  el.innerHTML = "📦 已保存资料共 <b>" + store.length + "</b> 组：九肖 <b>" + c["九肖"] + "</b> 组 · 八肖 <b>" + c["八肖"] +
+    "</b> 组 · 六肖＋七肖 <b>" + c["六七肖"] + "</b> 组" + (c["其他"] ? " · 其他 " + c["其他"] + " 组" : "") +
+    "（资料自动录入保存，需要结果时点「开始统计」统一归类）";
+}
+
+function fmtDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
+// 全年日期（带年份），防止跨年同一天被混在一起
+function fullDate(d) { return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
+// 判断两个日期是否同一天：都有年份则精确比对（防跨年同月日混淆）；旧数据只有"M月D日"时退化为月日比对
+function sameDayKey(a, b) {
+  a = a || ""; b = b || "";
+  if (a.indexOf("年") >= 0 && b.indexOf("年") >= 0) return a === b;
+  const short = s => { const m = /(\d{1,2})月(\d{1,2})日/.exec(s); return m ? (+m[1]) + "月" + (+m[2]) + "日" : ""; };
+  const sa = short(a), sb = short(b);
+  return !!sa && sa === sb;
+}
+// 资料归属日期：录入的资料、确认的揭晓都归到这一天（默认今天，可切昨天/自定义补录）
+let activeFull = fullDate(new Date());
+function activeShort() { return fmtDate(dateFromFull(activeFull)); }
+function dateFromFull(s) {
+  const m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(s || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date();
+}
+function fullFromInput(v) { // yyyy-mm-dd -> yyyy年m月d日
+  const p = (v || "").split("-");
+  return p.length === 3 ? (+p[0]) + "年" + (+p[1]) + "月" + (+p[2]) + "日" : "";
+}
+function inputFromFull(s) { // yyyy年m月d日 -> yyyy-mm-dd
+  const m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(s || "");
+  return m ? m[1] + "-" + String(+m[2]).padStart(2, "0") + "-" + String(+m[3]).padStart(2, "0") : "";
+}
+function setActiveDate(full, silent) {
+  activeFull = full;
+  const t = fullDate(new Date()), y = fullDate(new Date(Date.now() - 864e5));
+  document.getElementById("dateToday").classList.toggle("on", full === t);
+  document.getElementById("dateYesterday").classList.toggle("on", full === y);
+  document.getElementById("dateCustom").value = inputFromFull(full);
+  const tag = full === t ? "今天" : full === y ? "昨天" : "补录";
+  document.getElementById("dateTag").textContent = "归属：" + full + "（" + tag + "）";
+  document.getElementById("dateBarHint").innerHTML = "录入的资料与确认的揭晓都归到 <b>" + full + "</b>；揭晓结果只判这一天的九肖。";
+  if (!silent) { try { renderDrawAll(loadData()); renderSaved(); } catch (e) {} }
+}
+function initDateBar() {
+  document.getElementById("dateToday").onclick = () => setActiveDate(fullDate(new Date()));
+  document.getElementById("dateYesterday").onclick = () => setActiveDate(fullDate(new Date(Date.now() - 864e5)));
+  document.getElementById("dateCustom").onchange = e => { const f = fullFromInput(e.target.value); if (f) setActiveDate(f); };
+  setActiveDate(activeFull, true);
+}
+/* ---------- 统计范围：今天 / 昨天 / 指定日期（默认今天） ----------
+   只影响「开始统计」的主统计结果与「仔细核对」；
+   判定、九肖生死趋势图、历史查询本来就按天分开，不受这个开关影响。
+   旧数据只有"M月D日"格式时，sameDayKey 退化为月日比对（与既定兼容策略一致）。 */
+let statScope = "today";
+let statCustomFull = fullDate(new Date());
+function scopeTargetFull() {
+  // 兜底一律取今天，绝不再退回"全部日期"
+  if (statScope === "yesterday") return fullDate(new Date(Date.now() - 864e5));
+  if (statScope === "custom") return statCustomFull;
+  return fullDate(new Date());
+}
+function filterStoreByScope(store) {
+  const target = scopeTargetFull();
+  // 永远按某一天过滤，不再有"全部日期"全量口径
+  return store.filter(g => sameDayKey(dayKey(g), target));
+}
+function setStatScope(scope) {
+  statScope = scope;
+  const dInput = document.getElementById("scopeDate");
+  if (scope === "custom") {
+    dInput.style.display = "";
+    if (!dInput.value) dInput.value = inputFromFull(statCustomFull);
+    const f = fullFromInput(dInput.value);
+    if (f) statCustomFull = f;
+  } else {
+    dInput.style.display = "none";
+  }
+  document.querySelectorAll("#scopeBtns button").forEach(b => b.classList.toggle("on", b.getAttribute("data-scope") === scope));
+  const t = fullDate(new Date()), y = fullDate(new Date(Date.now() - 864e5));
+  const hint = {
+    today: "只统计今天（" + t + "）的资料，其他天不参与",
+    yesterday: "只统计昨天（" + y + "）的资料，其他天不参与",
+    custom: "只统计 " + statCustomFull + " 的资料，其他天不参与" }[scope];
+  document.getElementById("scopeHint").textContent = hint;
+}
+// 今日揭晓记录：{ "2026年12月1日": "羊" }，每天一条
+function loadDraws() { try { return JSON.parse(localStorage.getItem("sx_draws") || "{}"); } catch(e) { return {}; } }
+function saveDraws(d) { localStorage.setItem("sx_draws", JSON.stringify(d)); }
+
+/* ---------- 录入即回填：从趋势图揭晓记录补 ✅/❌ ----------
+   口径：按名字各判各天。
+   · 判定日：只用该组「归属日期」当天的揭晓记录；那天没揭晓就不回填（等确认揭晓时再判）。
+   · 揭晓肖在该组九肖内 → ✅（只补一个，前面中几次都不累加）。
+   · 不在 → ❌，并从归属日期往前按名字各判各天数连续没中的天数，无了几天就补几个 ❌。
+   · 原本已带 ✅/❌ 的组不动；没有揭晓记录时不回填。 */
+function fullDateTs(s) {
+  const m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(s || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0;
+}
+function shiftFullDate(s, deltaDays) {
+  const ts = fullDateTs(s);
+  if (!ts) return "";
+  const d = new Date(ts); d.setDate(d.getDate() + deltaDays);
+  return fullDate(d);
+}
+function backfillOne(g, store, draws, drawDates) {
+  if (g.cat !== 9 || g.mark) return false;
+  const ownDate = g.dateFull || g.date || "";
+  const D = ownDate;                 // 只用归属日期当天的揭晓记录
+  const win = draws[D];
+  if (!win) return false;            // 那天没揭晓 → 不回填
+  if (g.zs.includes(win)) { g.mark = "ok"; g.crosses = 0; return true; }
+  // 连死：从判定日往前，按名字各判各天，连续没中累加
+  let crosses = 1, cur = D;
+  const hist = store.filter(x => x.name === g.name && x.cat === 9 && x !== g &&
+    (x.dateFull || x.date) !== ownDate && x.mark);
+  for (let i = 0; i < 60; i++) {
+    cur = shiftFullDate(cur, -1);
+    if (!cur || !draws[cur]) break;                       // 该日无揭晓记录，中断
+    const dayGroup = hist.find(x => (x.dateFull || x.date) === cur);
+    if (!dayGroup) break;                                 // 该名字该日没录入，中断
+    if (dayGroup.zs.includes(draws[cur])) break;          // 那天有了，中断
+    crosses++;
+  }
+  g.mark = "no"; g.crosses = crosses;
+  return true;
+}
+function backfillAfterInput(store, targets) {
+  const draws = loadDraws();
+  const drawDates = Object.keys(draws).filter(d => draws[d]).sort((a, b) => fullDateTs(a) - fullDateTs(b));
+  if (!drawDates.length || !targets.length) return 0;
+  let n = 0;
+  targets.forEach(g => { if (backfillOne(g, store, draws, drawDates)) n++; });
+  return n;
+}
+function markText(g) {
+  if (g.mark === "ok") return "✅";
+  if (g.mark === "no") return "❌".repeat(g.crosses || 1);
+  return "未揭晓";
+}
+function recvTag(g) {
+  return g.recv && g.recv > 1 ? '<span style="font-size:11px;color:#b8860b">· 已发' + g.recv + '次</span>' : "";
+}
+
+// 完全相同的资料（动物一样、缺的一样）只按一组统计：
+// 八肖/九肖 → 优先删除带 ✅ 的组、保留 ❌ 的组；六肖/七肖 → 自动删掉一组（保留最早发的）
+function preferNoOf(cat) { return cat === 9 || cat === 8; }
+function keepOne(arr, preferNo) {
+  const noArr = preferNo ? arr.filter(g => g.mark === "no") : [];
+  const pool = noArr.length ? noArr : arr.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  return pool[0];
+}
+function dedupeStat(list) {
+  if (!list.length) return { stat: [], removed: [], clusters: [] };
+  const byKey = {};
+  list.forEach(g => (byKey[g.key] = byKey[g.key] || []).push(g));
+  const preferNo = preferNoOf(list[0].cat);
+  const kept = [], removed = [], clusters = [];
+  Object.values(byKey).forEach(arr => {
+    if (arr.length === 1) { kept.push(arr[0]); return; }
+    const g0 = keepOne(arr, preferNo);
+    kept.push(g0);
+    const rem = arr.filter(g => g !== g0);
+    removed.push(...rem);
+    clusters.push({ arr, kept: g0, removed: rem });
+  });
+  return { stat: kept, removed, clusters };
+}
+
+// ===== 录入（只保存，不统计）=====
+function saveInput(silent) {
+  const text = activeInput().value;
+  if (!text.trim()) { if (!silent) toast("请先粘贴资料"); return 0; }
+  const n2z = buildNum2Z(loadMap());
+  const store = loadData();
+  let added = 0;
+  const today = activeShort();          // 归属日期（短），随日期开关变化
+  const todayFull = activeFull;         // 归属日期（完整），随日期开关变化
+  const ts = Date.now();
+  const dupNames = [];
+  const newGroups = []; // 本次录入的九肖组，录入后立即从趋势图回填生死
+  // 空行分段 = 一个录入批次（同一次粘贴也可含多批），用于"按批次统计"
+  const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  blocks.forEach((block, bi) => {
+    const batchId = ts + "_" + bi;
+    const lines = block.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    lines.forEach((line, i) => {
+      const g = parseLine(line, n2z, store.length + i);
+      if (!g) return;
+      g.date = today; g.dateFull = todayFull; g.ts = ts + i; g.batch = batchId; g.recv = 1;
+      const exist = store.findIndex(s => s.name === g.name && s.cat === g.cat && sameDayKey(s.dateFull || s.date, todayFull));
+      if (exist >= 0) {
+        g.recv = (store[exist].recv || 1) + 1;
+        g.batch = store[exist].batch || batchId;
+        // 保留原本已确认的生死标记；没标记的才等待回填
+        if (!g.mark && store[exist].mark) { g.mark = store[exist].mark; g.crosses = store[exist].crosses || 0; }
+        store[exist] = g;
+        dupNames.push(g.name + "（" + today + "第 " + g.recv + " 次发送，仍按 1 组统计）");
+      } else {
+        const sameSet = store.find(s => s.key === g.key);
+        store.push(g); added++;
+        if (sameSet) dupNames.push(g.name + " 的动物与 " + sameSet.name + " 完全相同，统计时自动按一组处理");
+      }
+      if (g.cat === 9 && !g.mark) newGroups.push(g);
+    });
+  });
+  // 录入后立即从趋势图揭晓记录回填未标记九肖的生死符号
+  const filled = backfillAfterInput(store, newGroups);
+  if (added || dupNames.length || filled) {
+    saveData(store);
+    setInputText("");
+    if (mode === "num") previewNum();
+    if (filled) toast("已按趋势图补上 " + filled + " 组九肖的生死符号");
+    else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
+    else if (!silent) toast("已自动录入保存 " + added + " 组资料（未统计）");
+  }
+  updateSavedInfo(store);
+  return added;
+}
+
+// ===== 自动录入：输入停顿 1.5 秒后自动保存 =====
+let autoSaveTimer = null;
+function scheduleAutoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    if (activeInput().value.trim()) saveInput(true);
+  }, 1500);
+}
+
+// ===== 统计（统一归类，手动触发）=====
+function runStats() {
+  const store = loadData();
+  // 旧数据补日期
+  store.forEach(g => { if (!g.date) { g.date = fmtDate(new Date()); g.ts = Date.now(); } });
+  if (!store.length) {
+    document.getElementById("result").innerHTML =
+      '<div class="empty">还没有资料：粘贴资料会自动录入，攒够后点「开始统计」统一归类</div>';
+    ["summaryCard","verifyCard","dupCard","missCard","trendCard","histCard"].forEach(id => document.getElementById(id).style.display = "none");
+    updateSavedInfo(store);
+    return;
+  }
+  // 用原始行重新解析，确保档次按「实际动物个数」而定（兼容旧数据）
+  const n2z = buildNum2Z(loadMap());
+  store.forEach(g => {
+    if (!g.raw) return;
+    const ng = parseLine(g.raw, n2z, 0);
+    if (!ng) return;
+    g.cat = ng.cat; g.labelCat = ng.labelCat; g.mismatch = ng.mismatch;
+    g.zs = ng.zs; g.missing = ng.missing; g.key = ng.key;
+  });
+  saveData(store);
+
+  // 档次不符：先提醒、暂停统计，等用户改对再算
+  const bad = store.filter(g => g.mismatch);
+  if (bad.length) {
+    renderMismatch(store, bad);
+    ["verifyCard","dupCard","missCard","trendCard","histCard"].forEach(id => document.getElementById(id).style.display = "none");
+    updateSavedInfo(store);
+    return;
+  }
+  document.getElementById("moreBox").style.display = "";
+  // 主统计按「统计范围」过滤：全部日期=原行为；今天/昨天/指定日期只算那一天的资料。
+  // 趋势图、历史查询、揭晓判定不受影响，仍用全量数据。
+  renderResult(filterStoreByScope(store));
+  updateSavedInfo(store);
+  renderMiss(store);
+  renderTrend(store);
+  renderHistory(store);
+  renderDrawAll(store);
+}
+
+// ===== 仔细核对：从原始资料逐字重新数动物，与主统计逐项比对，零误差校验 =====
+// 构建各统计段（八肖去重/九肖去重/✅/❌/合计/六七肖/必）。zsOf 决定每组动物来源：
+// 传 g.zs 得到主统计口径；传"从 raw 逐字重数"得到核对口径。去重/分档规则与主统计一致。
+function buildVerifySegments(list, zsOf) {
+  const items = list.map(g => {
+    const zs = zsOf(g);
+    const set = new Set(zs);
+    const cat = set.size;
+    const key = zs.slice().sort((a, b) => ZODIACS.indexOf(a) - ZODIACS.indexOf(b)).join("");
+    return { g, zs, cat, key, missing: ZODIACS.filter(z => !set.has(z)), mark: g.mark, ts: g.ts, name: g.name };
+  });
+  const tierOf = c => c === 9 ? "九肖" : c === 8 ? "八肖" : (c === 6 || c === 7) ? "六七肖" : "其他";
+  const byTier = {};
+  items.forEach(it => { const k = tierOf(it.cat); (byTier[k] = byTier[k] || []).push(it); });
+  const dedup = (arr) => {
+    const byKey = {};
+    arr.forEach(it => (byKey[it.key] = byKey[it.key] || []).push(it));
+    const out = [];
+    Object.values(byKey).forEach(a => {
+      if (a.length === 1) { out.push(a[0]); return; }
+      const preferNo = a[0].cat === 9 || a[0].cat === 8;
+      const no = preferNo ? a.filter(x => x.mark === "no") : [];
+      const pool = no.length ? no : a.slice().sort((x, y) => (x.ts || 0) - (y.ts || 0));
+      out.push(pool[0]);
+    });
+    return out;
+  };
+  const countZs = (arr) => {
+    const c = {}; ZODIACS.forEach(z => c[z] = 0);
+    arr.forEach(it => new Set(it.zs).forEach(z => c[z]++));
+    return c;
+  };
+  const t8 = dedup(byTier["八肖"] || []), t9 = dedup(byTier["九肖"] || []),
+        t67 = dedup(byTier["六七肖"] || []), tOther = dedup(byTier["其他"] || []);
+  const ok9 = t9.filter(x => x.mark === "ok"), no9 = t9.filter(x => x.mark === "no");
+  const main = t8.concat(t9);
+  const allDedup = t8.concat(t9).concat(t67).concat(tOther);
+  const bichu = allDedup.filter(x => /必|必中|必出|必开/.test(x.name));
+  const segs = [];
+  const add = (label, arr, perGroup) => segs.push({ label, n: arr.length, perGroup, cnt: countZs(arr) });
+  if (t8.length) add("八肖去重", t8, 8);
+  if (t9.length) {
+    add("九肖去重", t9, 9);
+    if (ok9.length) add("✅", ok9, 9);
+    if (no9.length) add("❌", no9, 9);
+  }
+  if (main.length) add("合计八＋九", main, null);
+  if (t67.length) add("六七肖", t67, null);
+  if (bichu.length) add("必", bichu, null);
+  return segs;
+}
+
+function runVerify() {
+  const storeAll = loadData();
+  if (!storeAll.length) { toast("请先录入资料再核对"); return; }
+  if (storeAll.some(g => g.mismatch)) { toast("有档次不符的资料，请先改对再核对"); return; }
+  // 核对按「统计范围」过滤；注意 storeAll 与过滤数组共享同一批对象引用，
+  // 修正属性会同步，最后保存必须用 storeAll 全量，防止把其他天的资料覆盖掉
+  const store = filterStoreByScope(storeAll);
+  if (!store.length) { toast("所选统计范围内没有资料"); return; }
+  const n2z = buildNum2Z(loadMap());
+  // 核对口径：完全不看保存的 g.zs，直接从每组原始文字逐字重新数动物
+  const recount = (g) => {
+    const raw = g.raw || "";
+    const zs = mode === "zodiac" ? (raw.match(/[鼠牛虎兔龙蛇马羊猴鸡狗猪]/g) || []) : parseNumPart(raw, n2z);
+    return [...new Set(zs)];
+  };
+  const primary = buildVerifySegments(store, g => g.zs);          // 主统计口径
+  const verify  = buildVerifySegments(store, g => recount(g));    // 逐字重数口径
+
+  // 定位：保存的动物 vs 原文重数，不一致的组
+  const diffs = [];
+  store.forEach(g => {
+    const a = [...new Set(g.zs)].sort().join(""), b = recount(g).slice().sort().join("");
+    if (a !== b) diffs.push({ g, parsed: [...new Set(g.zs)], recounted: recount(g) });
+  });
+
+  let allOk = true;
+  let html = "";
+  primary.forEach((ps, i) => {
+    const vs = verify[i];
+    const diffZs = ZODIACS.filter(z => ps.cnt[z] !== vs.cnt[z]);
+    const ok = diffZs.length === 0 && ps.n === vs.n;
+    if (!ok) allOk = false;
+    const sorted = ZODIACS.slice().sort((a, b) => vs.cnt[b] - vs.cnt[a]);
+    const body = sorted.map(z => z + vs.cnt[z] + (ps.cnt[z] === vs.cnt[z] ? " ✓" : " ⚠")).join("　");
+    let check = "";
+    if (ps.perGroup) {
+      const sum = ZODIACS.reduce((n, z) => n + vs.cnt[z], 0);
+      const expect = ps.n * ps.perGroup;
+      check = "<div style='font-size:12px;color:" + (sum === expect ? "#2e7d32" : "#c62828") + "'>验算：" +
+        ps.n + "组×" + ps.perGroup + "肖＝" + expect + "次，各肖合计" + sum + "次 " +
+        (sum === expect ? "✓" : "✗ 差" + (sum - expect)) + "</div>";
+    }
+    html += "<div style='margin-bottom:10px'><b>" + esc(ps.label) + "共" + ps.n + "组：" +
+      (ok ? "与主统计一致" : "⚠ 有差异") + "</b><div style='margin:3px 0'>" + body + "</div>" + check + "</div>";
+  });
+
+  let head;
+  if (allOk && diffs.length === 0) {
+    head = "<div style='background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px;margin-bottom:10px;font-weight:700;color:#2e7d32'>" +
+      "✓ 逐字重数与统计结果完全一致，零误差。</div>";
+  } else {
+    head = "<div style='background:#fdecea;border:1px solid #f5c6c2;border-radius:8px;padding:10px;margin-bottom:10px;font-weight:700;color:#c62828'>" +
+      "⚠ 发现不一致，已认真逐字复核，以原始资料重数结果为准。</div>";
+    if (diffs.length) {
+      head += "<div style='font-size:12px;margin-bottom:10px'><b>定位到 " + diffs.length + " 组资料与原文不符：</b><br>" +
+        diffs.map(d => esc(d.g.name) + "：原[" + d.parsed.join("") + "] → 重数[" + d.recounted.join("") +
+          "]（原文：" + esc(d.g.raw || "") + "）").join("<br>") + "</div>";
+      diffs.forEach(d => {
+        const zs = d.recounted, set = new Set(zs);
+        d.g.zs = zs;
+        d.g.cat = set.size;
+        d.g.key = zs.slice().sort((a, b) => ZODIACS.indexOf(a) - ZODIACS.indexOf(b)).join("");
+        d.g.missing = ZODIACS.filter(z => !set.has(z));
+      });
+      saveData(storeAll);
+      head += "<div style='font-size:12px;color:#2e7d32;margin-bottom:10px'>已按原文重数修正这 " + diffs.length +
+        " 组并保存。下方带 ⚠ 的行是修正前发现的问题（留作核对记录），页面「总体汇总」的结果已按修正后重新统计，为准。</div>";
+      runStats();
+    }
+  }
+  document.getElementById("verifyBox").innerHTML = head + html;
+  const card = document.getElementById("verifyCard");
+  card.style.display = "block";
+  // 不再自动滚动：点任何按钮后页面位置保持不变，避免跳动
+}
+
+// 档次不符提醒：结果最前面列出写错的组，点击弹窗改文字，确认后按改对的重新统计
+function renderMismatch(store, bad) {
+  const totalsEl = document.getElementById("totals");
+  let h = "<div style='font-weight:700;margin-bottom:8px'>⚠️ 档次不符提醒（写的肖数 ≠ 实际动物数，请核对是否写错）</div>";
+  bad.forEach(g => {
+    const idx = store.indexOf(g);
+    const labelTxt = g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?";
+    h += "<div class='mismatch-item' data-idx='" + idx + "' style='cursor:pointer;border:1px solid #f5c6c2;background:#fff;padding:8px 10px;border-radius:8px;margin-bottom:6px'>" +
+      "<b>" + esc(g.name) + "</b>　写" + labelTxt + "，实际 " + g.cat + " 个肖（缺" + g.missing.join("") + "）" +
+      " <span style='color:#b8860b'>→ 点击修改</span></div>";
+  });
+  h += "<div style='font-size:12px;color:var(--sub);margin-top:8px'>存在档次不符，统计已暂停——改对上面资料后再统计</div>";
+  totalsEl.innerHTML = h;
+  document.getElementById("summaryCard").style.display = "block";
+  document.getElementById("moreBox").style.display = "none";
+  totalsEl.querySelectorAll(".mismatch-item").forEach(el => {
+    el.onclick = () => openEditModal(parseInt(el.getAttribute("data-idx"), 10));
+  });
+}
+
+// 弹窗：文本框里直接编辑这行资料，确认后保存并用改对的资料重新统计
+function openEditModal(idx) {
+  const store = loadData();
+  const g = store[idx];
+  if (!g) return;
+  const overlay = document.createElement("div");
+  overlay.id = "editOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  overlay.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:420px'>" +
+      "<div style='font-weight:700;margin-bottom:8px'>修改资料：" + esc(g.name) + "</div>" +
+      "<textarea id='editText' rows='3' style='width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px'>" + esc(g.raw || "") + "</textarea>" +
+      "<div style='font-size:12px;color:var(--sub);margin:6px 0'>写的是" + (g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?") + "，实际 " + g.cat + " 个肖。直接改上面文字：改标签或增删动物都行。</div>" +
+      "<div style='text-align:right;margin-top:10px'>" +
+        "<button class='ghost' id='editCancel'>取消</button> " +
+        "<button id='editOk'>确认</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(overlay);
+  document.getElementById("editCancel").onclick = () => overlay.remove();
+  document.getElementById("editOk").onclick = () => {
+    const txt = document.getElementById("editText").value.trim();
+    if (!txt) { toast("资料不能为空"); return; }
+    const st = loadData();
+    if (st[idx]) st[idx].raw = txt;
+    saveData(st);
+    overlay.remove();
+    runStats();
+  };
+}
+
+// ===== 重置当天：清空当前归属日期的资料 + 揭晓记录，方便录错后重来 =====
+function resetCurrentDay() {
+  const day = activeFull;
+  const store = loadData();
+  const dayGroups = store.filter(g => sameDayKey(dayKey(g), day));
+  const draws = loadDraws();
+  const hasDraw = !!draws[day];
+  if (!dayGroups.length && !hasDraw) { toast("「" + day + "」没有资料也没有揭晓记录，无需重置"); return; }
+  const n9 = dayGroups.filter(g => g.cat === 9).length;
+  const n8 = dayGroups.filter(g => g.cat === 8).length;
+  const n67 = dayGroups.filter(g => g.cat === 6 || g.cat === 7).length;
+  const nOther = dayGroups.length - n9 - n8 - n67;
+  const parts = [];
+  if (n9) parts.push("九肖 " + n9);
+  if (n8) parts.push("八肖 " + n8);
+  if (n67) parts.push("六七肖 " + n67);
+  if (nOther) parts.push("其他 " + nOther);
+  const overlay = document.createElement("div");
+  overlay.id = "resetOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  overlay.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:420px'>" +
+      "<div style='font-weight:700;margin-bottom:8px'>重置：" + esc(day) + "</div>" +
+      "<div style='font-size:14px;line-height:1.8;color:var(--text)'>" +
+        "将删除这一天的资料：<b style='color:var(--red)'>" + dayGroups.length + " 组</b>（" + (parts.join("、") || "无") + "）" +
+        (hasDraw ? "<br>以及这一天的揭晓记录：<b style='color:var(--red)'>" + esc(draws[day]) + "</b>" : "") +
+      "</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin:8px 0'>删除后这一天彻底清空，可重新录入九肖并重新设定揭晓肖。<b>此操作不可撤销。</b></div>" +
+      "<div style='text-align:right;margin-top:10px'>" +
+        "<button class='ghost' id='resetCancel'>取消</button> " +
+        "<button id='resetOk'>确认删除</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(overlay);
+  document.getElementById("resetCancel").onclick = () => overlay.remove();
+  document.getElementById("resetOk").onclick = () => {
+    const st = loadData().filter(g => !sameDayKey(dayKey(g), day));
+    saveData(st);
+    const d = loadDraws(); delete d[day]; saveDraws(d);
+    if (drawSel) { drawSel = null; }
+    overlay.remove();
+    updateSavedInfo(st);
+    renderDrawAll(st);
+    try { runStats(); } catch (e) {}
+    toast("已重置 " + day + "：删除 " + dayGroups.length + " 组资料" + (hasDraw ? " 和揭晓记录" : "") + "，可重新录入");
+  };
+}
+
+function renderResult(groups) {
+  const result = document.getElementById("result");
+  const totalsEl = document.getElementById("totals");
+  result.innerHTML = "";
+
+  // 三个档次：九肖单独 / 八肖单独 / 六肖＋七肖合并；其余归「其他」
+  const tierDefs = [
+    { key: "九肖", label: "九肖（9 个动物）", test: c => c === 9 },
+    { key: "八肖", label: "八肖（8 个动物）", test: c => c === 8 },
+    { key: "六七肖", label: "六肖＋七肖（6 / 7 个动物，合并统计）", test: c => c === 6 || c === 7 },
+    { key: "其他", label: "其他", test: c => c !== 9 && c !== 8 && c !== 6 && c !== 7 }
+  ];
+  const tiers = tierDefs
+    .map(t => {
+      const list = groups.filter(g => t.test(g.cat));
+      const d = dedupeStat(list);
+      return { ...t, list, statList: d.stat, removed: d.removed, clusters: d.clusters };
+    })
+    .filter(t => t.list.length);
+
+  // 统计一组列表：总 / ✅ / ❌ 各动物计数
+  function stat(list) {
+    const cnt = {}, okCnt = {}, noCnt = {};
+    ZODIACS.forEach(z => { cnt[z]=0; okCnt[z]=0; noCnt[z]=0; });
+    list.forEach(g => { new Set(g.zs).forEach(z => cnt[z]++); });
+    list.filter(g => g.mark === "ok").forEach(g => { new Set(g.zs).forEach(z => okCnt[z]++); });
+    list.filter(g => g.mark === "no").forEach(g => { new Set(g.zs).forEach(z => noCnt[z]++); });
+    return { cnt, okCnt, noCnt };
+  }
+  // 从多到少（0 次垫底，12 动物全列）
+  function sortedStr(cnt) {
+    return ZODIACS.slice().sort((a, b) => cnt[b] - cnt[a]).map(z => z + cnt[z]).join("、");
+  }
+
+  // ===== 模板版式：批次 → 相同组合 → 档次去重 → 合计 → 必 =====
+  const mname = (g) => g.name + (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "");
+  // 相同组合里显示完整资料名（补回被解析掉的"八肖/九肖/六肖/七肖"）
+  const fullName = (g) => g.name + (/肖/.test(g.name) ? "" : (CN_NUM[g.cat] || g.cat) + "肖") +
+    (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "");
+  // 还原用户原始输入的那一整行资料（一组一行，逐字显示，含符号）
+  const rawLine = (g) => {
+    if (g.raw && g.raw.trim()) return g.raw.trim();
+    const catTxt = (CN_NUM[g.cat] || g.cat) + "肖";
+    const mk = g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "";
+    return g.name + catTxt + g.zs.join("") + mk;
+  };
+  const cntStr = (list) => sortedStr(stat(list).cnt);
+
+  let answerHtml = "";
+  let textOut = "【动物统计结果】\n";
+  const para = (label, body) => {
+    answerHtml += "<div style='margin-bottom:6px'>" + (label ? "<b>" + label + "</b><br>" : "") + body + "</div>";
+    if (label) textOut += label + "\n";
+    textOut += body + "\n";
+  };
+  // 相同组合：每组一行，组间空一行；符号原样保留；缺的动物用括号
+  const emitClusters = (t) => {
+    if (!t.clusters.length) return;
+    answerHtml += "<div style='margin:6px 0 4px'><b>" + t.key + "相同组合：</b></div>";
+    textOut += "\n" + t.key + "相同组合：\n";
+    t.clusters.forEach(c => {
+      const line = c.arr.map(fullName).join("、") + "（缺" + c.arr[0].missing.join("") + "）";
+      answerHtml += "<div style='margin:0 0 9px'>" + line + "</div>";
+      textOut += "\n" + line + "\n";
+    });
+    textOut += "\n";
+  };
+
+  // 1) 按档次归类，固定顺序：八肖 → 九肖 → 合计 → 六七肖 → 必。
+  //    批次按「固定代称名单」认，不按发送/粘贴顺序：名单1=第一批，名单2=第二批。
+  //    不在名单里的资料不单列批次段，只计入全档去重。
+  const nameHit = (g, names) => names.some(n => g.name === n || g.name.indexOf(n) === 0 || n.indexOf(g.name) === 0 && g.name.length >= 2);
+  const batchOf = (g) => nameHit(g, BATCH_FIRST) ? 1 : nameHit(g, BATCH_SECOND) ? 2 : 0;
+  // 原样列出一组资料（每组一行），用于批次段和去重段前"列出统计的是哪些资料"
+  const listRows = (list) => {
+    list.forEach(g => {
+      const ln = rawLine(g);
+      answerHtml += "<div style='margin:0 0 1px;font-size:12px;color:#555'>" + ln + "</div>";
+      textOut += ln + "\n";
+    });
+    answerHtml += "<div style='height:5px'></div>";
+    textOut += "\n";
+  };
+  const emitBatches = (catTest, label) => {
+    const first  = groups.filter(g => catTest(g) && batchOf(g) === 1);
+    const second = groups.filter(g => catTest(g) && batchOf(g) === 2);
+    if (!first.length && !second.length) return;
+    if (first.length) {
+      listRows(first);
+      para("刚发" + first.length + "组" + label + "：", cntStr(first) + "。");
+      textOut += "\n";
+    }
+    if (second.length) {
+      listRows(second);
+      para("刚发" + second.length + "组" + label + "：", cntStr(second) + "。");
+      textOut += "\n";
+    }
+    if (first.length && second.length) {
+      const merged = first.concat(second);
+      para("前两次合并 " + merged.length + "组" + label + "：", cntStr(merged) + "。");
+      textOut += "\n";
+    }
+  };
+
+  const t8 = tiers.find(t => t.key === "八肖"), t9 = tiers.find(t => t.key === "九肖");
+  const t67 = tiers.find(t => t.key === "六七肖");
+  const allDedup = tiers.flatMap(t => t.statList); // 必统计仍用全部
+
+  // 八肖：不列相同组合；批次段 → 首八肖单独统计 → 最后列出去重后的八肖统计
+  if (t8) {
+    emitBatches(g => g.cat === 8, "八肖");
+    // 首八肖单独统计：列出资料中含"首"的八肖，给组数和动物次数
+    const shouList = t8.list.filter(g => /首/.test(g.name));
+    if (shouList.length) {
+      listRows(shouList);
+      para("首八肖" + shouList.length + "组：", cntStr(shouList) + "。");
+      textOut += "\n";
+    }
+    // 最后：去重后的八肖统计（先列出参与统计的资料）
+    listRows(t8.statList);
+    para("八肖去重共" + t8.statList.length + "组：", cntStr(t8.statList) + "。");
+  }
+  // 九肖：单独统计，无批次段；先列资料 → 相同组合 → 去重 → ✅ → ❌
+  if (t9) {
+    listRows(t9.list);
+    emitClusters(t9);
+    const okL = t9.statList.filter(g => g.mark === "ok"), noL = t9.statList.filter(g => g.mark === "no");
+    para("九肖去重共" + t9.statList.length + "组：", cntStr(t9.statList) + "。");
+    if (okL.length) para("", "✅" + okL.length + "组：" + cntStr(okL) + "。");
+    if (noL.length) para("", "❌" + noL.length + "组：" + cntStr(noL) + "。");
+  }
+  // 合计：去重后的八肖 + 去重后的九肖放一起，六七肖不纳入
+  const mainDedup = [t8, t9].filter(Boolean).flatMap(t => t.statList);
+  if (mainDedup.length) {
+    const n8 = t8 ? t8.statList.length : 0, n9 = t9 ? t9.statList.length : 0;
+    para("去重后八肖" + n8 + "组＋去重后九肖" + n9 + "组，共" + mainDedup.length + "组：", cntStr(mainDedup) + "。");
+  }
+  // 六七肖：六肖、七肖合并一档，位置固定在合计之后（无批次段）；先列参与统计的资料
+  if (t67) {
+    emitClusters(t67);
+    listRows(t67.statList);
+    para("六七肖" + t67.statList.length + "组：", cntStr(t67.statList) + "。");
+  }
+  // 其他
+  tiers.filter(t => t.key === "其他").forEach(t => {
+    para("其他" + t.statList.length + "组：", cntStr(t.statList) + "。");
+  });
+  // 必资料单独统计（跨档次）；先列参与统计的资料
+  const bichu = allDedup.filter(g => /必|必中|必出|必开/.test(g.name));
+  if (bichu.length) {
+    listRows(bichu);
+    para("必" + bichu.length + "组：", cntStr(bichu) + "。");
+  }
+
+  // 汇总（顶部显示一句话答案）
+  totalsEl.innerHTML = "<div style='background:#fdecea;border:1px solid #f5c6c2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.9'>" + answerHtml + "</div>";
+  document.getElementById("summaryCard").style.display = "block";
+
+  // 分档次明细区块
+  let any = false;
+  const hasMain = tiers.some(t => t.key !== "其他");
+  tiers.forEach(t => {
+    if (t.key === "其他" && hasMain) return;
+    any = true;
+    const list = t.list; // 全部组（明细展示用）
+    const sList = t.statList; // 去重后参与统计的组
+    const okList = sList.filter(g => g.mark === "ok");
+    const noList = sList.filter(g => g.mark === "no");
+    const hasMark = okList.length + noList.length > 0;
+    const { cnt, okCnt, noCnt } = stat(sList);
+    const max = Math.max(1, ...Object.values(cnt));
+
+    const sec = document.createElement("div");
+    sec.className = "cat";
+    sec.innerHTML =
+      '<div class="cat-title"><span class="badge">' + t.label + '</span>' +
+      '<span class="cnt">' + sList.length + ' 组（按一组统计' +
+      (t.removed.length ? '，去重 ' + t.removed.length + ' 组' : '') + '）' +
+      (hasMark ? ' · ✅ ' + okList.length + ' 组 · ❌ ' + noList.length + ' 组' : '') +
+      '</span></div>';
+
+    let agg = "";
+    ZODIACS.slice()
+      .sort((a, b) => cnt[b] - cnt[a])
+      .forEach(z => {
+      const sub = hasMark ? '<span class="sub">(✅' + okCnt[z] + '/❌' + noCnt[z] + ')</span>' : "";
+      agg += '<div class="agg-item' + (cnt[z] === list.length ? ' top' : '') + '">' +
+             '<span class="bz">' + z + '</span>' +
+             '<span class="bar-track"><span class="bar-fill" style="width:' + (cnt[z]/max*100) + '%"></span></span>' +
+             '<span class="bn">' + cnt[z] + '</span>' + sub + '</div>';
+    });
+    sec.innerHTML += '<div class="agg">' + agg + '</div>';
+
+    // 每组明细（可折叠）
+    let detail = '<details class="glist"><summary>展开查看 ' + list.length + ' 组明细</summary>';
+    list.forEach(g => {
+      const mc = g.mark === "ok" ? '<span class="mark-ok">✅</span>'
+               : g.mark === "no" ? '<span class="mark-no">' + markText(g) + '</span>' : "";
+      detail += '<div class="group"><span><span class="g-name">' + g.name + '</span> ' + mc + recvTag(g) +
+                '</span><span class="g-zs">' + g.zs.join("") +
+                '</span><span class="g-zs" style="color:var(--sub)">缺：' + g.missing.join("") + '</span></div>';
+    });
+    detail += '</details>';
+    sec.innerHTML += detail;
+
+    // 必子统计
+    const bc = list.filter(g => /必|必中|必出|必开/.test(g.name));
+    if (bc.length) {
+      const sBc = stat(bc);
+      sec.innerHTML += '<div style="margin-top:8px;font-size:13px;font-weight:700">⭐ 必资料（' + bc.length +
+        ' 组）：' + sortedStr(sBc.cnt) + '</div><div class="hint">' +
+        bc.map(g => g.name + (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "") + "[" + g.zs.join("") + "]").join("；") + '</div>';
+    }
+
+    // 同档内分动物数分段显示（如六肖、七肖各一段）
+    const byCat = {};
+    sList.forEach(g => { (byCat[g.cat] = byCat[g.cat] || []).push(g); });
+    const catKeys = Object.keys(byCat).map(Number).sort((a, b) => a - b);
+    if (catKeys.length > 1) {
+      catKeys.forEach(c => {
+        const sub = stat(byCat[c]);
+        sec.innerHTML += '<div style="margin-top:8px;font-size:13px;font-weight:700">▸ ' + CN_NUM[c] + '肖（' +
+          byCat[c].length + ' 组）：' + sortedStr(sub.cnt) + '</div>';
+      });
+    }
+    result.appendChild(sec);
+  });
+  if (!any) result.innerHTML = '<div class="empty">解析失败</div>';
+  lastResultText = textOut;
+
+  // 缺肖 & 重复资料卡片
+  const dupCard = document.getElementById("dupCard");
+  const dupBox = document.getElementById("dupBox");
+  dupCard.style.display = "block";
+  let dhtml = "<div style='font-size:13px;font-weight:700;margin-bottom:6px'>各组缺肖：</div>";
+  dhtml += groups.map(g =>
+    "<div class='group'><span class='g-name'>" + g.name + (g.mark === "ok" ? " <span class='mark-ok'>✅</span>" : g.mark === "no" ? " <span class='mark-no'>❌</span>" : "") +
+    "</span><span class='g-zs'>" + g.zs.join("") + "</span><span class='g-zs' style='color:var(--red);font-weight:700'>缺：" + g.missing.join("") + "</span></div>"
+  ).join("");
+  dhtml += "<div style='font-size:13px;font-weight:700;margin:12px 0 6px'>重复资料（动物完全相同 → 只按一组统计）：</div>";
+  const dupMap2 = {};
+  groups.forEach(g => { (dupMap2[g.key] = dupMap2[g.key] || []).push(g); });
+  const dups = Object.values(dupMap2).filter(arr => arr.length > 1);
+  dhtml += dups.length
+    ? dups.map(arr => {
+        const preferNo = preferNoOf(arr[0].cat);
+        const keptG = keepOne(arr, preferNo);
+        const del = arr.filter(g => g !== keptG);
+        const rule = preferNo ? "优先删✅保❌" : "自动删一组（保留最早发的）";
+        const nm = (g) => g.name + (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "");
+        return "<div class='group' style='border-color:#e5a09a;background:#fdf1ef'><span class='g-name'>" +
+          arr.map(nm).join(" ＝ ") +
+          "</span><span class='g-zs'>" + arr[0].zs.join("") + "</span>" +
+          "<span class='g-zs' style='color:var(--red);font-weight:700'>缺：" + arr[0].missing.join("") + "</span>" +
+          "<span style='font-size:12px;color:#b8860b;font-weight:700'>" + rule +
+          "：保留 " + nm(keptG) +
+          "，删除 " + del.map(nm).join("、") + "</span></div>";
+      }).join("")
+    : "<div class='empty' style='padding:8px 0'>没有动物完全相同的资料</div>";
+  dupBox.innerHTML = dhtml;
+}
+
+/* ---------- 今日揭晓 + 九肖生死追踪 ---------- */
+let drawSel = null;
+function dayKey(g) { return g.dateFull || g.date || ""; }
+function renderDrawButtons() {
+  // 同一个动物按钮渲染到两个容器：页面里的隐藏容器 + 揭晓弹窗内的容器，保持选中态同步
+  ["drawZbtns", "modalZbtns"].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    if (!box.childElementCount) {
+      ZODIACS.forEach(z => {
+        const b = document.createElement("button");
+        b.className = "small"; b.textContent = z;
+        b.onclick = () => { drawSel = z; renderDrawButtons(); };
+        box.appendChild(b);
+      });
+    }
+    Array.from(box.children).forEach((b, i) => b.classList.toggle("sel", ZODIACS[i] === drawSel));
+  });
+}
+// 顶部「🎯 揭晓」：弹出浮层选动物 + 确认；确认后浮层内直接显示当天生/死名单
+function openDrawModal() {
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  renderDrawAll(loadData());
+  let ov = document.getElementById("drawModal");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "drawModal";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px";
+  const curDraw = loadDraws()[activeFull];
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:440px;max-height:86vh;overflow:auto'>" +
+      "<div style='font-weight:700;font-size:15px;margin-bottom:8px'>🎯 揭晓 · <span style='color:var(--red)'>" + esc(activeFull) + "</span></div>" +
+      "<div class='hint' style='margin:0 0 10px'>只对<b>归属日期这一天录入的九肖</b>判生死：含揭晓动物=生，不含=死（覆盖原标记）。" + (curDraw ? "当天已揭晓 <b>" + esc(curDraw) + "</b>，重新点选并确认会覆盖。" : "") + "</div>" +
+      "<div class='row' id='modalZbtns'></div>" +
+      "<div style='text-align:right;margin-top:12px'>" +
+        "<button class='ghost' id='modalDrawCancel'>关闭</button> " +
+        "<button id='modalDrawOk'>确认揭晓</button>" +
+      "</div>" +
+      "<div id='modalDrawResult' style='margin-top:12px'></div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  renderDrawButtons(); // 渲染弹窗内的 12 动物（renderDrawButtons 已支持 modalZbtns）
+  document.getElementById("modalDrawCancel").onclick = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); }); // 点遮罩关闭
+  document.getElementById("modalDrawOk").onclick = () => {
+    confirmDraw(); // 判定逻辑完全不变
+    // 确认后在浮层内显示当天生/死名单（复用页面上的判定结果）
+    const res = document.getElementById("modalDrawResult");
+    if (res) {
+      const draws = loadDraws(), d = draws[activeFull];
+      if (d) {
+        const allStore = loadData();
+        const jx = allStore.filter(g => g.cat === 9 && dayKey(g) === activeFull);
+        const ok = jx.filter(g => g.mark === "ok"), no = jx.filter(g => g.mark === "no");
+        const line = arr => arr.length ? arr.map(g => esc(g.name) + " <span class='trail'>" + markTrail(g.name, allStore) + "</span>").join("　") : "无";
+        res.innerHTML = "<div style='border-top:1px dashed var(--line);padding-top:10px;font-size:13px;line-height:2'>" +
+          "<b>揭晓「" + esc(d) + "」· " + activeFull + "：</b>共 " + jx.length + " 组<br>" +
+          "<span style='color:#2e9e5b;font-weight:700'>✅ 生（" + ok.length + "组）：</span>" + line(ok) + "<br>" +
+          "<span style='color:var(--red);font-weight:700'>❌ 死（" + no.length + "组）：</span>" + line(no) +
+          TRAIL_HINT + "</div>";
+      }
+    }
+  };
+}
+function confirmDraw() {
+  const store = loadData();
+  if (!drawSel) { toast("请先点选揭晓的动物"); return; }
+  const todayFull = activeFull; // 揭晓归属到当前选中的日期
+  const jiuxiao = store.filter(g => g.cat === 9 && dayKey(g) === todayFull);
+  if (!jiuxiao.length) { toast("「" + todayFull + "」还没有录入九肖资料，请先录入再确认揭晓"); return; }
+  let right = 0, wrong = 0;
+  jiuxiao.forEach(g => {
+    if (g.zs.includes(drawSel)) { g.mark = "ok"; g.crosses = 0; right++; }
+    else { g.mark = "no"; g.crosses = 1; wrong++; }
+  });
+  saveData(store);
+  const draws = loadDraws();
+  draws[todayFull] = drawSel;
+  saveDraws(draws);
+  // 连死天数：按名字各判各天，往前追溯连续没中的天数
+  const jx = store.filter(g => g.cat === 9);
+  const byNameDate = {};
+  jx.forEach(g => { byNameDate[g.name + "|" + dayKey(g)] = g; });
+  jiuxiao.forEach(g => {
+    if (g.mark !== "no") return;
+    let c = 1, d = todayFull;
+    for (let i = 0; i < 60; i++) {
+      d = shiftFullDate(d, -1);
+      if (!d || !draws[d]) break;
+      const pg = byNameDate[g.name + "|" + d];
+      if (!pg) break;
+      if (pg.zs.includes(draws[d])) break;
+      c++;
+    }
+    g.crosses = c;
+  });
+  saveData(store);
+  toast("已确认「" + todayFull + "」揭晓「" + drawSel + "」：" + jiuxiao.length + " 组九肖，生 " + right + " 组、死 " + wrong + " 组");
+  runStats();
+  renderDrawAll(loadData());
+}
+/* 名字后的历史生死符号串：取全局日期轴最近 limit 天，与趋势图色块同源（零误差）。
+   绿✅=生、红❌=死、灰·=未录入/未揭晓未判定；最后一个是最近一天。 */
+function markTrail(name, store, limit) {
+  limit = limit || 5;
+  const jx = store.filter(g => g.cat === 9);
+  const dateTs = {};
+  jx.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
+  const dates = Object.keys(dateTs).sort((a, b) => (fullDateTs(a) || dateTs[a]) - (fullDateTs(b) || dateTs[b]));
+  const dayMap = {};
+  jx.forEach(g => { if (g.name === name) dayMap[dayKey(g)] = g; });
+  return dates.slice(-limit).map(d => {
+    const g = dayMap[d];
+    if (g && g.mark === "ok") return "<span style='color:#2e9e5b;font-weight:700'>✅</span>";
+    if (g && g.mark === "no") return "<span style='color:var(--red);font-weight:700'>❌</span>";
+    return "<span style='color:#bbb'>·</span>";
+  }).join("");
+}
+const TRAIL_HINT = "<div style='font-size:11px;color:#999;margin-top:6px'>名字后符号＝最近5天生死（从早到晚，最后是今天）：" +
+  "<span style='color:#2e9e5b'>✅生</span> <span style='color:var(--red)'>❌死</span> <span style='color:#bbb'>·未判定</span></div>";
+
+function renderDrawAll(store) {
+  renderDrawButtons();
+  const todayFull = activeFull, dayTag = todayFull === fullDate(new Date()) ? "今天" : todayFull === fullDate(new Date(Date.now() - 864e5)) ? "昨天" : "补录";
+  const draws = loadDraws();
+  const todayDraw = draws[todayFull];
+  document.getElementById("drawStatus").innerHTML = todayDraw
+    ? dayTag + "（" + todayFull + "）揭晓：<b>" + todayDraw + "</b>（同日重新点选并确认会覆盖）"
+    : dayTag + "（" + todayFull + "）尚未确认揭晓结果";
+  // 当前归属日期的九肖生死结果
+  const tb = document.getElementById("drawTodayBox");
+  const todayJX = store.filter(g => g.cat === 9 && dayKey(g) === todayFull);
+  if (!todayJX.length) {
+    tb.innerHTML = '<div class="empty" style="padding:8px 0">' + dayTag + "（" + todayFull + "）还没有录入九肖资料</div>";
+  } else if (!todayDraw) {
+    tb.innerHTML = '<div class="hint">' + dayTag + "（" + todayFull + "）录入了 " + todayJX.length + ' 组九肖，确认揭晓后将自动判生死。</div>';
+  } else {
+    const ok = todayJX.filter(g => g.mark === "ok"), no = todayJX.filter(g => g.mark === "no");
+    const allStore = loadData();
+    const line = (arr) => arr.length ? arr.map(g => esc(g.name) + " <span class='trail'>" + markTrail(g.name, allStore) + "</span>").join("　") : "无";
+    tb.innerHTML = "<div style='font-size:13px;line-height:2'>" +
+      "<span style='color:#2e9e5b;font-weight:700'>✅ 生（含" + todayDraw + "，" + ok.length + "组）：</span>" + line(ok) + "<br>" +
+      "<span style='color:var(--red);font-weight:700'>❌ 死（不含" + todayDraw + "，" + no.length + "组）：</span>" + line(no) +
+      TRAIL_HINT + "</div>";
+  }
+  renderDrawTrend(store, draws);
+}
+let drawView = "grid"; // "grid" 折行网格 | "month" 月度汇总
+function setDrawView(v) {
+  drawView = v;
+  renderDrawAll(loadData());
+}
+function toggleMonthDetail(el) { el.classList.toggle("open"); }
+function renderDrawTrend(store, draws) {
+  const box = document.getElementById("drawTrendBox");
+  const jx = store.filter(g => g.cat === 9);
+  if (!jx.length) { box.innerHTML = '<div class="empty" style="padding:8px 0">还没有九肖资料</div>'; return; }
+  // 全部日期轴（按每组最早时间戳排序），跨全年不截断
+  const dateTs = {};
+  jx.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
+  // 排序按日期先后（补录历史也不会乱）；旧格式无年份的日期退回按录入时间
+  const dates = Object.keys(dateTs).sort((a, b) => (fullDateTs(a) || dateTs[a]) - (fullDateTs(b) || dateTs[b]));
+  // 是否跨年：决定日期标签要不要带年份后两位
+  const years = {};
+  dates.forEach(d => { const m = d.match(/(\d+)年/); if (m) years[m[1]] = 1; });
+  const crossYear = Object.keys(years).length > 1;
+  // 每个名字一行
+  const byName = {};
+  jx.forEach(g => { (byName[g.name] = byName[g.name] || {})[dayKey(g)] = g; });
+  // 排序：胜率高→低；胜率相同则判定期数多→前；完全未揭晓判定的不显示在趋势图
+  const nameRank = Object.keys(byName).map(name => {
+    const dayMap = byName[name];
+    const rows = dates.filter(d => dayMap[d]);
+    const okN = rows.filter(d => dayMap[d].mark === "ok").length;
+    const noN = rows.filter(d => dayMap[d].mark === "no").length;
+    const decided = okN + noN;
+    return { name, decided, rate: decided ? Math.round(okN / decided * 100) : null };
+  }).filter(x => x.decided > 0);
+  nameRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
+  const names = nameRank.map(x => x.name);
+  // 视图切换按钮
+  let html = "<div class='draw-switch'>" +
+    "<button class='dw-btn" + (drawView === "grid" ? " on" : "") + "' onclick='setDrawView(\"grid\")'>折行网格（每天）</button>" +
+    "<button class='dw-btn" + (drawView === "month" ? " on" : "") + "' onclick='setDrawView(\"month\")'>月度汇总（每月）</button>" +
+    "</div>";
+  // 图例
+  html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>生（含揭晓动物）</span>" +
+    "<span><i style='background:var(--red)'></i>无（不含）</span>" +
+    "<span><i style='background:#e3e6ee'></i>当天未录入/未揭晓</span></div>";
+  if (!names.length) {
+    html += "<div class='empty' style='padding:8px 0'>还没有已揭晓判定的九肖资料，确认揭晓后会自动显示在这里</div>";
+    box.innerHTML = html;
+    return;
+  }
+  if (drawView === "month") {
+    html += "<div class='draw-hint'>每格＝一个月，颜色深浅＝当月胜率；点月份格子展开那个月的每日色块（带日期）。</div>";
+  } else {
+    html += "<div class='draw-hint'>每个小格＝一天，色块下方标着日期，从左到右按日期先后；点名字展开每天明细。</div>";
+  }
+  // 单个色块（两种视图共用），cls/tip 口径与原逻辑完全一致
+  function blkOf(d, dayMap, draws) {
+    const g = dayMap[d];
+    let cls = "none", tip = d + "：未录入";
+    if (g) {
+      const win = draws[d];
+      if (g.mark === "ok") { cls = "ok"; tip = d + "：生" + (win ? "（揭晓" + win + "）" : ""); }
+      else if (g.mark === "no") { cls = "no"; tip = d + "：死" + (win ? "（揭晓" + win + "）" : ""); }
+      else tip = d + "：未揭晓";
+    }
+    // 日期标签：月/日；跨年时带上年份后两位
+    const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
+    let label = d;
+    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
+    return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
+  }
+  names.forEach(name => {
+    const dayMap = byName[name];
+    // 胜负率：只按已判定期数算（未揭晓不计入分母）——两视图共用
+    const rows = dates.filter(d => dayMap[d]);
+    const okN = rows.filter(d => dayMap[d].mark === "ok").length;
+    const noN = rows.filter(d => dayMap[d].mark === "no").length;
+    const decided = okN + noN;
+    const rate = decided ? Math.round(okN / decided * 100) : null;
+    const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
+    const rateHtml = "<span class='draw-rate' title='生 " + okN + " 期 ÷ (生 " + okN + " ＋ 死 " + noN + " 期) = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
+      "<span style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>生" + okN + "死" + noN + "</small></span>";
+    let bodyHtml = "";
+
+    if (drawView === "month") {
+      // ===== 月度汇总：按 年+月 分组，12 格网格 =====
+      const byMonth = {};
+      rows.forEach(d => {
+        const m = d.match(/(\d+)年(\d+)月/);
+        if (!m) return;
+        const key = m[1] + "年" + m[2] + "月";
+        (byMonth[key] = byMonth[key] || []).push(d);
+      });
+      const monthKeys = Object.keys(byMonth).sort((a, b) => {
+        const pa = a.match(/(\d+)年(\d+)月/), pb = b.match(/(\d+)年(\d+)月/);
+        return (pa[1] - pb[1]) || (pa[2] - pb[2]);
+      });
+      let cells = "";
+      monthKeys.forEach(key => {
+        const ds = byMonth[key];
+        const mok = ds.filter(d => dayMap[d].mark === "ok").length;
+        const mno = ds.filter(d => dayMap[d].mark === "no").length;
+        const mdec = mok + mno;
+        const mrate = mdec ? Math.round(mok / mdec * 100) : null;
+        const bg = mrate === null ? "#f2f3f5" : mrate >= 60 ? "#e3f5e9" : mrate >= 40 ? "#fff6e0" : "#fdeaea";
+        const col = mrate === null ? "var(--sub)" : mrate >= 60 ? "#2e9e5b" : mrate >= 40 ? "#b8860b" : "#c0392b";
+        const yrs = monthKeys.map(k => k.match(/^(\d+)年/)[1]);
+        const label = (yrs[0] !== yrs[yrs.length - 1] ? key.match(/^(\d+)年/)[1].slice(-2) + "年" : "") + key.replace(/^\d+年/, "");
+        const tipM = key + "：生 " + mok + " ÷ (生 " + mok + " ＋ 死 " + mno + ") = " + (mrate === null ? "暂无判定" : mrate + "%");
+        const dayBlks = ds.map(d => blkOf(d, dayMap, draws)).join("");
+        cells += "<div class='mcell' style='background:" + bg + "' onclick='toggleMonthDetail(this)' title='" + tipM + "'>" +
+          "<b style='color:" + col + "'>" + label + " " + (mrate === null ? "—" : mrate + "%") + "</b>" +
+          "<small>生" + mok + "死" + mno + "</small>" +
+          "<div class='mday'>" + dayBlks + "</div>" +
+          "</div>";
+      });
+      bodyHtml = "<div class='mgrid'>" + cells + "</div>";
+    } else {
+      // ===== 折行网格：每天一格，自动换行 =====
+      const blks = dates.map(d => blkOf(d, dayMap, draws)).join("");
+      bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
+    }
+
+    html += "<div class='draw-card'>" +
+      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml + "</div>" +
+      bodyHtml;
+    // 明细（两视图共用）
+    const detail = rows.map(d => {
+      const g = dayMap[d], win = draws[d];
+      const tag = g.mark === "ok" ? "✅生" : g.mark === "no" ? "❌死" : "未揭晓";
+      return d + " " + tag + (win ? "（揭晓" + win + "）" : "");
+    }).join("　");
+    const detailRate = " · 胜负率 " + (rate === null ? "暂无判定" : rate + "%（生" + okN + "/死" + noN + "，未揭晓" + (rows.length - decided) + "期不计）");
+    html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
+    html += "</div>"; // draw-card
+  });
+  box.innerHTML = html;
+}
+function toggleDrawDetail(el) {
+  const card = el.closest(".draw-card");
+  const d = card && card.querySelector(".draw-detail");
+  if (d) d.style.display = (d.style.display === "none" ? "block" : "none");
+}
+let missSel = null;
+function renderMiss(store) {
+  document.getElementById("missCard").style.display = "block";
+  const btnBox = document.getElementById("missBtns");
+  if (!btnBox.childElementCount) {
+    ZODIACS.forEach(z => {
+      const b = document.createElement("button");
+      b.className = "ghost small"; b.textContent = "缺" + z;
+      b.onclick = () => { missSel = z; showMiss(loadData()); };
+      btnBox.appendChild(b);
+    });
+  }
+  if (missSel) showMiss(store);
+}
+function showMiss(store) {
+  const box = document.getElementById("missBox");
+  if (!missSel) { box.innerHTML = '<div class="empty">点击上面的动物按钮查询（只统计九肖）</div>'; return; }
+
+  // 只看九肖
+  const jx = store.filter(g => g.cat === 9);
+  const lacking = jx.filter(g => !g.zs.includes(missSel));
+
+  // 自动更新生死：没该动物且带✅ → 转❌；已带❌ → 再加一个❌（同一动物每天只更新一次）
+  const today = fmtDate(new Date());
+  let upd = {};
+  try { upd = JSON.parse(localStorage.getItem("sx_missupd") || "{}"); } catch(e) {}
+  const changes = [];
+  if (!(upd.date === today && upd.z === missSel)) {
+    lacking.forEach(g => {
+      if (g.mark === "ok") {
+        g.mark = "no"; g.crosses = 1;
+        changes.push(g.name + "：✅ → ❌（昨天生，今天没有" + missSel + "，转为死）");
+      } else if (g.mark === "no") {
+        g.crosses = (g.crosses || 1) + 1;
+        changes.push(g.name + "：" + "❌".repeat(g.crosses - 1) + " → " + "❌".repeat(g.crosses) + "（死再加一）");
+      }
+    });
+    if (changes.length) {
+      saveData(store);
+      localStorage.setItem("sx_missupd", JSON.stringify({ date: today, z: missSel }));
+      toast("已自动更新生死：" + changes.join("；"));
+      runStats(); // 重新渲染全部统计与走势
+      return;
+    }
+  }
+
+  // 展示：哪些九肖没有该动物
+  const byDate = {};
+  lacking.forEach(g => (byDate[g.date] = byDate[g.date] || []).push(g));
+  const dates = Object.keys(byDate).sort((a, b) => {
+    const ta = Math.min(...byDate[a].map(g => g.ts || 0));
+    const tb = Math.min(...byDate[b].map(g => g.ts || 0));
+    return ta - tb;
+  });
+  let html = "<div style='font-size:14px;font-weight:700;margin-bottom:8px'>没有「" + missSel + "」的九肖（共 " +
+    lacking.length + " 组，八肖和六七肖不统计）：</div>";
+  if (!dates.length) { html += "<div class='empty' style='padding:8px 0'>所有九肖都包含「" + missSel + "」</div>"; box.innerHTML = html; return; }
+  const todayStr = fmtDate(new Date());
+  dates.forEach(d => {
+    const list = byDate[d];
+    html += "<div class='group' style='align-items:flex-start'><span class='g-name'>" + d +
+      (d === todayStr ? "（今天）" : "") + "，共 " + list.length + " 组没有" + missSel + "</span>" +
+      "<span class='g-zs' style='color:var(--red);font-weight:700'>" +
+      list.map(g => g.name + " " + markText(g) + "（缺" + g.missing.join("") + "）").join("；") +
+      "</span></div>";
+  });
+  html += "<div class='hint'>⭐ 查询即揭晓确认：没有该动物的九肖，带✅的自动转为❌，带❌的自动再加一个❌（每个动物每天只更新一次，走势图和历史记录同步刷新）。</div>";
+  box.innerHTML = html;
+}
+
+/* ---------- ⑦ 生死走势图 ---------- */
+const PALETTE = ["#d93025","#1a56db","#0f7b46","#b8860b","#7b2d8b","#00838f","#c2185b","#5f6368","#e65100","#2e7d32","#4527a0","#00695c","#8d6e00","#ad1457"];
+function renderTrend(store) {
+  document.getElementById("trendCard").style.display = "block";
+  // 按前缀名字分组，跨日期连线
+  const byName = {};
+  store.forEach(g => { (byName[g.name] = byName[g.name] || []).push(g); });
+  // 日期轴（按最早时间戳排序）
+  const dateTs = {};
+  store.forEach(g => { if (!dateTs[g.date] || g.ts < dateTs[g.date]) dateTs[g.date] = g.ts || 0; });
+  const dates = Object.keys(dateTs).sort((a, b) => dateTs[a] - dateTs[b]);
+  const di = {}; dates.forEach((d, i) => di[d] = i);
+
+  const series = Object.entries(byName).map(([name, arr]) => {
+    arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    let s = 0;
+    const pts = arr.map(g => ({ i: di[g.date], v: (s += g.mark === "ok" ? 1 : g.mark === "no" ? -1 : 0), mark: g.mark, date: g.date }));
+    return { name, pts, last: s };
+  });
+
+  const allV = series.flatMap(s => s.pts.map(p => p.v));
+  const yMax = Math.max(1, ...allV), yMin = Math.min(-1, ...allV);
+  const W = Math.max(420, 90 + dates.length * 80), H = 240, padL = 46, padR = 20, padT = 20, padB = 44;
+  const y = v => padT + (yMax - v) / (yMax - yMin) * (H - padT - padB);
+  const x = i => padL + (dates.length === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (dates.length - 1));
+
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;min-width:' + Math.min(W, 420) + 'px">';
+  for (let v = yMax; v >= yMin; v--) {
+    const yy = y(v);
+    svg += '<line x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '" stroke="' + (v === 0 ? '#b0b4c0' : '#eceef4') + '" stroke-width="' + (v === 0 ? 1.6 : 1) + '"' + (v === 0 ? ' stroke-dasharray="0"' : "") + '/>';
+    svg += '<text x="' + (padL - 8) + '" y="' + (yy + 4) + '" font-size="11" fill="#7a7f8c" text-anchor="end">' + v + '</text>';
+  }
+  svg += '<text x="' + (padL - 8) + '" y="' + (y(0.55) + 4) + '" font-size="10" fill="#0f7b46" text-anchor="end">✅上</text>';
+  svg += '<text x="' + (padL - 8) + '" y="' + (y(-0.55) + 4) + '" font-size="10" fill="#c62828" text-anchor="end">❌下</text>';
+  dates.forEach((d, i) => {
+    svg += '<text x="' + x(i) + '" y="' + (H - 22) + '" font-size="12" fill="#22242a" text-anchor="middle" font-weight="600">' + d + '</text>';
+  });
+  series.forEach((s, si) => {
+    const c = PALETTE[si % PALETTE.length];
+    const pv = s.pts.map(p => x(p.i) + ',' + y(p.v)).join(' ');
+    if (s.pts.length > 1) svg += '<polyline points="' + pv + '" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round"/>';
+    s.pts.forEach(p => {
+      svg += '<circle cx="' + x(p.i) + '" cy="' + y(p.v) + '" r="4.5" fill="' + (p.mark === "ok" ? '#0f7b46' : '#d93025') + '" stroke="' + c + '" stroke-width="2"><title>' + s.name + ' ' + p.date + ' ' + (p.mark === "ok" ? "✅" : "❌") + ' 净值' + p.v + '</title></circle>';
+    });
+    // 线末端标名字
+    const lp = s.pts[s.pts.length - 1];
+    svg += '<text x="' + (x(lp.i) + 8) + '" y="' + (y(lp.v) - 6) + '" font-size="11" fill="' + c + '" font-weight="700">' + s.name + '</text>';
+  });
+  svg += '</svg>';
+
+  let html = svg + "<div style='font-size:13px;font-weight:700;margin:10px 0 6px'>各资料生死记录（按日期先后）：</div>";
+  series.forEach((s, si) => {
+    const c = PALETTE[si % PALETTE.length];
+    html += "<div class='group'><span class='g-name' style='color:" + c + "'>" + s.name + "</span>" +
+      "<span class='g-zs'>" + s.pts.map(p => p.date + (p.mark === "ok" ? "✅" : "❌")).join(" → ") + "</span>" +
+      "<span style='font-weight:700;color:" + (s.last >= 0 ? "#0f7b46" : "#c62828") + "'>当前净值 " + (s.last > 0 ? "+" : "") + s.last + "</span></div>";
+  });
+  document.getElementById("trendBox").innerHTML = html;
+}
+
+/* ---------- ⑧ 历史查询（按日期） ---------- */
+let histSel = null;
+function histMarkTag(g) {
+  return g.mark === "ok"
+    ? '<span class="mark-ok" style="font-size:16px">✅</span>'
+    : g.mark === "no"
+    ? '<span class="mark-no" style="font-size:16px">' + markText(g) + '</span>'
+    : '<span style="color:var(--sub)">未揭晓</span>';
+}
+
+/* ---------- 📋 资料管理台：三档次按钮 → 整档文字编辑 ----------
+   操作日期跟随「统计范围」开关（scopeTargetFull）。
+   点档次按钮 → 弹出该档次当天的全部原始行 → 直接改/加/删 → 保存后整档替换并重算。 */
+const MANAGE_TIERS = [
+  { key: 9,  title: "🔴 九肖",   color: "#c1272d", bg: "#fdecea", catTest: c => c === 9 },
+  { key: 8,  title: "🟠 八肖",   color: "#e8a93c", bg: "#fff8e8", catTest: c => c === 8 },
+  { key: 67, title: "🟢 六七肖", color: "#2e9e5b", bg: "#e8f5ee", catTest: c => c === 6 || c === 7 }
+];
+function manageTargetFull() { return scopeTargetFull(); }  // 跟随统计范围
+function manageTierGroups(store, tier, full) {
+  // 该日期 + 该档次的资料（用 sameDayKey 兼容旧短日期）
+  return store.filter(g => tier.catTest(g.cat) && sameDayKey(dayKey(g), full));
+}
+function renderManage(store) {
+  document.getElementById("manageCard").style.display = "block";
+  const full = manageTargetFull();
+  document.getElementById("manageHint").innerHTML =
+    "操作日期：<b style='color:var(--text)'>" + esc(full) + "</b>（跟随上方「统计范围」）。点档次按钮 → 弹出该档次全部资料，直接改文字／加行／删行，保存后自动重新统计。";
+  const box = document.getElementById("manageTiers");
+  box.innerHTML = "";
+  MANAGE_TIERS.forEach(t => {
+    const n = manageTierGroups(store, t, full).length;
+    const btn = document.createElement("button");
+    btn.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid " + t.color +
+      ";border-radius:12px;padding:14px 16px;background:" + t.bg + ";cursor:pointer";
+    btn.innerHTML = "<span style='font-size:20px'>" + t.title.slice(0,2) + "</span>" +
+      "<span style='flex:1;font-weight:800;font-size:15px;color:var(--text)'>" + t.title.slice(2) + "</span>" +
+      "<span style='font-size:12px;color:var(--sub)'>已存 " + n + " 组</span>" +
+      "<span style='color:" + t.color + ";font-weight:800;font-size:18px'>›</span>";
+    btn.onclick = () => openTierEdit(t);
+    box.appendChild(btn);
+  });
+}
+function openTierEdit(t) {
+  const store = loadData();
+  const full = manageTargetFull();
+  const groups = manageTierGroups(store, t, full);
+  // 弹窗内展示该档次每一行原始文字（按原顺序），可直接编辑
+  const text = groups.map(g => g.raw || "").filter(Boolean).join("\n");
+  const ov = document.createElement("div");
+  ov.id = "tierEditOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px'>" +
+      "<div style='font-weight:800;margin-bottom:6px'>" + t.title + " · " + esc(full) + "</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>每行一组，可直接<b>改文字</b>、<b>加一行</b>新增、<b>删一行</b>移除。格式：名字＋X肖＋动物＋符号（✅/❌）。</div>" +
+      "<textarea id='tierEditText' rows='9' style='width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.7;border:1px solid var(--line);border-radius:8px;resize:vertical'>" + esc(text) + "</textarea>" +
+      "<div id='tierEditWarn' style='font-size:12px;color:var(--red);margin-top:6px'></div>" +
+      "<div style='text-align:right;margin-top:10px'>" +
+        "<button class='ghost' id='tierEditCancel'>取消</button> <button id='tierEditOk'>保存并重新统计</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("tierEditCancel").onclick = () => ov.remove();
+  document.getElementById("tierEditOk").onclick = () => {
+    const txt = document.getElementById("tierEditText").value;
+    if (!runTierSave(t, full, txt)) return;   // 有错则不关闭
+    ov.remove();
+  };
+}
+// 整档保存：解析每一行 → 重建该档次该日期的资料 → 整档替换 → 九肖重判 → 保存并重算
+function runTierSave(t, full, txt) {
+  const lines = txt.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const n2z = buildNum2Z(loadMap());
+  const newGroups = [];
+  const bad = [];
+  lines.forEach((line, i) => {
+    const ng = parseLine(line, n2z, i);
+    if (!ng) { bad.push("第 " + (i+1) + " 行没识别出动物：" + line); return; }
+    // 档次判定按实际动物数：不在本档的行提示，避免跨档混乱
+    if (!t.catTest(ng.cat)) { bad.push("第 " + (i+1) + " 行是" + tierName(ng.cat) + "（" + ng.cat + "个肖），不属于" + t.title.slice(2)); return; }
+    newGroups.push(ng);
+  });
+  if (bad.length) {
+    document.getElementById("tierEditWarn").innerHTML = bad.map(esc).join("<br>");
+    return false;
+  }
+  const store = loadData();
+  const short = fmtDate(dateFromFull(full));
+  const ts = Date.now();
+  // 保留旧行 ts/recv，尽量沿用（按名字匹配）
+  const oldByName = {};
+  manageTierGroups(store, t, full).forEach(g => { oldByName[g.name] = g; });
+  const rebuilt = newGroups.map((ng, i) => {
+    const old = oldByName[ng.name];
+    const g = {
+      name: ng.name, raw: ng.raw, cat: ng.cat, labelCat: ng.labelCat, labeled: ng.labeled,
+      mismatch: ng.mismatch, zs: ng.zs.slice(), missing: ng.missing.slice(), key: ng.key,
+      mark: ng.mark, crosses: ng.crosses, dateFull: full, date: short,
+      ts: old ? old.ts : ts + i, recv: old ? (old.recv||1) : 1, batch: old ? old.batch : ("mng_" + ts)
+    };
+    return g;
+  });
+  // 九肖：当天已揭晓 → 按揭晓自动重判（含=生，不含=死+连死天数）
+  if (t.key === 9) {
+    const win = loadDraws()[full];
+    if (win) {
+      const byNameDate = {};
+      store.forEach(x => { if (x.cat === 9) byNameDate[x.name + "|" + dayKey(x)] = x; });
+      rebuilt.forEach(g => {
+        if (g.zs.includes(win)) { g.mark = "ok"; g.crosses = 0; }
+        else {
+          g.mark = "no";
+          let c = 1, d = full;
+          for (let i = 0; i < 60; i++) {
+            d = shiftFullDate(d, -1);
+            if (!d || !loadDraws()[d]) break;
+            const pg = byNameDate[g.name + "|" + d];
+            if (!pg) break;
+            if ((pg.zs||[]).includes(loadDraws()[d])) break;
+            c++;
+          }
+          g.crosses = c;
+        }
+      });
+    }
+  }
+  // 整档替换：删除该日期该档次旧资料 → 插入重建资料（保持其余档次/日期不动）
+  const rest = store.filter(g => !(t.catTest(g.cat) && sameDayKey(dayKey(g), full)));
+  const next = rest.concat(rebuilt);
+  saveData(next);
+  refreshAfterManage(next);
+  toast("已保存 " + t.title.slice(2) + " " + rebuilt.length + " 组，统计已按新资料更新");
+  return true;
+}
+// 保存后统一刷新：已保存提示、趋势图、揭晓名单、统计；并重画管理台按钮组数
+function refreshAfterManage(store) {
+  updateSavedInfo(store);
+  renderDrawAll(store);
+  try { runStats(); } catch (e) {}
+  renderManage(loadData());
+}
+function renderHistory(store) {
+  document.getElementById("histCard").style.display = "block";
+  const box = document.getElementById("histDates");
+  const dateTs = {};
+  store.forEach(g => { if (!dateTs[g.date] || g.ts < dateTs[g.date]) dateTs[g.date] = g.ts || 0; });
+  const dates = Object.keys(dateTs).sort((a, b) => dateTs[a] - dateTs[b]);
+  if (!histSel || !dates.includes(histSel)) histSel = dates[dates.length - 1];
+  box.innerHTML = "";
+  dates.forEach(d => {
+    const b = document.createElement("button");
+    b.className = "small" + (d === histSel ? "" : " ghost");
+    const n = store.filter(g => g.date === d).length;
+    b.textContent = d + "（" + n + "组）";
+    b.onclick = () => { histSel = d; showHistory(store); };
+    box.appendChild(b);
+  });
+  showHistory(store);
+}
+function showHistory(store) {
+  const box = document.getElementById("histBox");
+  const list = store.filter(g => g.date === histSel)
+    .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const nOk = list.filter(g => g.mark === "ok").length;
+  const nNo = list.filter(g => g.mark === "no").length;
+  let html = "<div style='font-size:14px;font-weight:700;margin-bottom:8px'>" + histSel + "：共 " + list.length +
+    " 组" + (nOk + nNo ? "，✅ " + nOk + " 组 · ❌ " + nNo + " 组" : "") + "</div>";
+  html += list.map(g => {
+    const bg = g.mark === "ok" ? "background:#e8f5ee;border-color:#9fd6b5"
+             : g.mark === "no" ? "background:#fdecea;border-color:#f0b6b0" : "";
+    return "<div class='group' style='" + bg + ";align-items:flex-start'><span style='min-width:110px'>" +
+      "<span class='g-name'>" + g.name + "</span> " + recvTag(g) + "<br>" + histMarkTag(g) + "</span>" +
+      "<span class='g-zs'>" + g.zs.join(" ") + "</span>" +
+      "<span class='g-zs' style='color:var(--red);font-weight:700'>缺：" + g.missing.join("") + "</span></div>";
+  }).join("");
+  box.innerHTML = html;
+}
+
+/* ---------- 备份 / 恢复（跨设备、换地址搬运资料） ---------- */
+const BAK_PREFIX = "DPBG1:";
+function openBackupModal() {
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  const payload = {
+    v: 1,
+    data: loadData(),
+    draws: loadDraws(),
+    missupd: (() => { try { return JSON.parse(localStorage.getItem("sx_missupd") || "{}"); } catch(e){ return {}; } })(),
+    exportAt: new Date().toLocaleString("zh-CN")
+  };
+  let token;
+  try {
+    token = BAK_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  } catch(e) { toast("备份生成失败：" + e.message); return; }
+  const ov = document.createElement("div");
+  ov.id = "bakOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px'>" +
+      "<div style='font-weight:800;margin-bottom:6px'>💾 备份资料</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>已打包 <b>" + payload.data.length + "</b> 组资料、" + Object.keys(payload.draws).length + " 天揭晓。点「全选复制」，把整段文字存到微信收藏或备忘录。换设备／换地址后粘贴即可恢复。</div>" +
+      "<textarea id='bakText' rows='7' style='width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.5;border:1px solid var(--line);border-radius:8px;resize:vertical;word-break:break-all'>" + esc(token) + "</textarea>" +
+      "<div style='text-align:right;margin-top:10px'>" +
+        "<button class='ghost' id='bakClose'>关闭</button> <button id='bakCopy'>全选复制</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("bakClose").onclick = () => ov.remove();
+  document.getElementById("bakCopy").onclick = () => {
+    const ta = document.getElementById("bakText");
+    ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    let done = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(() => { toast("已复制，去微信收藏或备忘录粘贴保存"); done = true; }).catch(() => {});
+    }
+    setTimeout(() => { if (!done) { try { document.execCommand("copy"); toast("已复制"); } catch(e){ toast("请长按文本框手动全选复制"); } } }, 120);
+  };
+}
+function parseBackup(text) {
+  const t = String(text || "").replace(/\s+/g, "");
+  if (!t.startsWith(BAK_PREFIX)) throw new Error("这不是大胖的备份文本（缺少开头标记）");
+  const json = decodeURIComponent(escape(atob(t.slice(BAK_PREFIX.length))));
+  const obj = JSON.parse(json);
+  if (!obj || obj.v !== 1 || !Array.isArray(obj.data)) throw new Error("备份内容不完整或版本不兼容");
+  return obj;
+}
+function doRestoreApply(obj) {
+  clearTimeout(autoSaveTimer);
+  saveData(obj.data || []);
+  saveDraws(obj.draws || {});
+  try { localStorage.setItem("sx_missupd", JSON.stringify(obj.missupd || {})); } catch(e){}
+  setInputText("");
+  missSel = null; histSel = null; drawSel = null;
+  const store = loadData();
+  updateSavedInfo(store);
+  renderDrawAll(store);
+  try { runStats(); } catch(e){}
+  if (document.getElementById("manageCard").style.display !== "none") renderManage(store);
+  toast("恢复完成：" + store.length + " 组资料已还原，统计已更新");
+}
+function openRestoreModal() {
+  const ov = document.createElement("div");
+  ov.id = "restoreOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px'>" +
+      "<div style='font-weight:800;margin-bottom:6px'>📥 恢复资料</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>粘贴之前保存的备份文本，点「检查备份」。恢复会<b>覆盖当前全部资料和揭晓记录</b>。</div>" +
+      "<textarea id='rsText' rows='7' placeholder='在这里粘贴备份文本…' style='width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.5;border:1px solid var(--line);border-radius:8px;resize:vertical;word-break:break-all'></textarea>" +
+      "<div id='rsInfo' style='font-size:12px;color:var(--sub);margin-top:8px;min-height:18px'></div>" +
+      "<div style='text-align:right;margin-top:10px' id='rsBtns'>" +
+        "<button class='ghost' id='rsCancel'>取消</button> <button id='rsCheck'>检查备份</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  let parsed = null;
+  document.getElementById("rsCancel").onclick = () => ov.remove();
+  document.getElementById("rsCheck").onclick = () => {
+    const info = document.getElementById("rsInfo");
+    try { parsed = parseBackup(document.getElementById("rsText").value); }
+    catch(e) { parsed = null; info.innerHTML = "<span style='color:var(--red)'>" + esc(e.message) + "</span>"; return; }
+    const nDraw = Object.keys(parsed.draws || {}).length;
+    info.innerHTML = "备份有效：<b>" + parsed.data.length + "</b> 组资料、" + nDraw + " 天揭晓" + (parsed.exportAt ? "（" + esc(parsed.exportAt) + "）" : "") + "。确定<b>覆盖</b>当前数据吗？";
+    document.getElementById("rsBtns").innerHTML =
+      "<button class='ghost' id='rsCancel2'>取消</button> <button id='rsConfirm'>确认覆盖恢复</button>";
+    document.getElementById("rsCancel2").onclick = () => ov.remove();
+    document.getElementById("rsConfirm").onclick = () => { doRestoreApply(parsed); ov.remove(); };
+  };
+}
+
+/* ---------- 交互 ---------- */
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800);
+}
+function setMode(m) {
+  mode = m;
+  document.getElementById("modeZodiac").classList.toggle("on", m === "zodiac");
+  document.getElementById("modeNum").classList.toggle("on", m === "num");
+  document.getElementById("zodiacInputArea").style.display = m === "zodiac" ? "block" : "none";
+  document.getElementById("numInputArea").style.display = m === "num" ? "block" : "none";
+  if (m === "num") { renderNumChips(); previewNum(); }
+}
+document.getElementById("btnRefresh").onclick = () => {
+  // 加时间戳强制绕过缓存，加载最新版；保留在线链接的 sharecode 参数
+  const u = new URL(window.location.href);
+  u.searchParams.set("_t", Date.now());
+  window.location.replace(u.toString());
+};
+document.getElementById("modeZodiac").onclick = () => setMode("zodiac");
+document.getElementById("modeNum").onclick = () => setMode("num");
+// 号码输入实时预览
+document.getElementById("inputNum").addEventListener("input", previewNum);
+document.getElementById("inputNum").addEventListener("click", previewNum);
+document.getElementById("inputNum").addEventListener("keyup", previewNum);
+// 统计范围开关
+document.querySelectorAll("#scopeBtns button").forEach(b => {
+  b.onclick = () => setStatScope(b.getAttribute("data-scope"));
+});
+document.getElementById("scopeDate").onchange = e => {
+  const f = fullFromInput(e.target.value);
+  if (f) { statCustomFull = f; setStatScope("custom"); }
+};
+document.getElementById("btnStats").onclick = () => {
+  // 点「开始统计」时，若输入框还有没录入的资料，先录入再统计，避免"填了示例却没结果"
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  runStats();
+};
+document.getElementById("btnVerify").onclick = () => {
+  // 点「仔细核对」时同样先录入未保存的资料，确保核对的是最新的完整资料
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  runVerify();
+};
+document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 揭晓
+document.getElementById("btnDraw").onclick = openDrawModal;       // 按钮行里的「今日揭晓」也统一打开弹窗
+document.getElementById("btnManage").onclick = () => {
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  renderManage(loadData());
+};
+// 自动录入：粘贴/输入资料停顿后自动保存（动物框 + 号码框）
+["inputZodiac","inputNum"].forEach(id => {
+  document.getElementById(id).addEventListener("input", scheduleAutoSave);
+});
+document.getElementById("btnClear").onclick = () => {
+  setInputText("");
+  if (mode === "num") previewNum();
+  toast("输入框已清空，已保存的资料不受影响");
+};
+document.getElementById("btnResetDay").onclick = resetCurrentDay;
+document.getElementById("btnBackup").onclick = openBackupModal;
+document.getElementById("btnRestore").onclick = openRestoreModal;
+document.getElementById("btnWipe").onclick = () => {
+  saveData([]);
+  setInputText("");
+  document.getElementById("result").innerHTML = '<div class="empty">还没有统计：资料会自动录入保存，攒够后点「开始统计」统一归类</div>';
+  document.getElementById("summaryCard").style.display = "none";
+  document.getElementById("verifyCard").style.display = "none";
+  document.getElementById("dupCard").style.display = "none";
+  document.getElementById("missCard").style.display = "none";
+  document.getElementById("trendCard").style.display = "none";
+  document.getElementById("histCard").style.display = "none";
+  missSel = null;
+  histSel = null;
+  drawSel = null;
+  localStorage.removeItem("sx_draws");
+  Array.from(document.getElementById("drawZbtns").children).forEach(b => b.classList.remove("sel"));
+  document.getElementById("drawStatus").innerHTML = "";
+  document.getElementById("drawTodayBox").innerHTML = "";
+  document.getElementById("drawTrendBox").innerHTML = "";
+  updateSavedInfo([]);
+  toast("已清空全部保存的资料");
+};
+document.getElementById("btnCopy").onclick = () => {
+  if (!lastResultText) { toast("请先统计"); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(lastResultText) : Promise.reject())
+    .then(() => toast("已复制到剪贴板"))
+    .catch(() => toast("复制失败，请手动选择文本复制"));
+};
+document.getElementById("btnDemo").onclick = () => {
+  setInputText(
+"汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅\n492九肖鼠虎牛猪鸡龙马狗蛇✅\n添九肖牛马龙猴鸡鼠狗蛇虎✅\n事业九肖虎猪牛鸡鼠蛇猴马龙✅\n365首九肖马龙鼠虎狗猴鸡兔蛇✅\n502九肖鼠马虎兔蛇狗猴牛龙✅\n572九肖龙猴鼠牛兔蛇狗马猪✅\n89九肖蛇虎鸡猪兔龙鼠猴牛✅\n招牌九肖兔龙虎牛鼠鸡猴狗猪✅\n94首九肖鸡狗兔龙鼠牛猴猪虎❌❌\n取款机九肖虎马狗龙鸡牛猴猪鼠❌\n315九肖狗龙牛蛇猪猴兔马鸡❌❌\n168九肖蛇狗猴兔猪鸡马龙虎❌");
+  toast("示例已填入，点「录入保存」或等待自动录入");
+};
+renderNumChips();
+previewNum();
+initDateBar();
+setStatScope("today");   // 默认范围=今天，生成提示文字
+renderDrawAll(loadData());
+updateSavedInfo(loadData());
+// 打开页面只恢复已保存资料的信息，不自动统计；需要结果时点「开始统计」
+if (loadData().length) {
+  document.getElementById("result").innerHTML =
+    '<div class="empty">已恢复 ' + loadData().length + ' 组已保存资料，点「开始统计」统一归类查看结果</div>';
+}
+</script>
+</body>
+</html>
