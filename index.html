@@ -277,9 +277,10 @@
       <div class="op-main">
         <button id="btnStats" class="op-gold">开始统计</button>
       </div>
-      <div class="op-grid g3">
+      <div class="op-grid g2">
+        <button id="btnSearch" class="op-sub">🔍 搜索资料</button>
         <button id="btnManage" class="op-sub">📋 资料管理</button>
-        <button id="btnVerify" class="op-sub">🔍 仔细核对</button>
+        <button id="btnVerify" class="op-sub">仔细核对</button>
         <button id="btnCopy" class="op-sub">📑 复制统计结果</button>
       </div>
       <div class="op-grid g3">
@@ -2151,7 +2152,95 @@ function openQuestionModal() {
   refreshInfo(); refreshList();
 }
 
-/* ---------- 交互 ---------- */
+/* ---------- 🔍 搜索资料 ---------- */
+function openSearchModal() {
+  const ov = document.createElement("div");
+  ov.id = "searchOv";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto'>" +
+      "<div style='font-weight:700;font-size:15px;margin-bottom:6px'>🔍 搜索资料 · <span style='color:var(--red)'>" + esc(activeFull) + "</span></div>" +
+      "<div class='hint' style='margin:0 0 8px'>搜「当天」资料。输入组名（如 4929）查它缺哪几肖；也可按错符号筛，如「带两个错的」或「❌❌」。</div>" +
+      "<textarea id='searchInput' style='width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:60px' placeholder='例如：&#10;4929 缺少哪三肖&#10;带两个错符号的&#10;九肖 缺'></textarea>" +
+      "<div style='text-align:right;margin-top:8px'>" +
+        "<button class='ghost' id='searchCancel'>关闭</button> " +
+        "<button id='searchGo'>🔍 搜索</button>" +
+      "</div>" +
+      "<div id='searchResult' style='margin-top:10px'></div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("searchCancel").onclick = () => ov.remove();
+  document.getElementById("searchGo").onclick = runSearch;
+}
+
+function parseSearchQuery(q) {
+  const res = { crossN: 0, catF: null, toks: [] };
+  // 错符号数量：「两个错」「3次错」「❌❌」
+  const cm = q.match(/[一两二三四五六七八九十0-9]{1,3}\s*(?:个|次)?\s*(?:错|❌)/);
+  if (cm) {
+    const t = cm[0].match(/[一两二三四五六七八九十0-9]/)[0];
+    const m = { "一":1,"两":2,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10 };
+    res.crossN = m[t] !== undefined ? m[t] : (parseInt(t, 10) || 0);
+  }
+  if (!res.crossN) {
+    const rc = (q.match(/❌/g) || []).length;
+    if (rc) res.crossN = rc;
+  }
+  // 档次筛选
+  if (/九肖|9肖/.test(q)) res.catF = 9;
+  else if (/八肖|8肖/.test(q)) res.catF = 8;
+  else if (/六七肖|七肖|六肖|7肖|6肖/.test(q)) res.catF = "67";
+  // 名字关键词：去掉指令词后取剩余片段
+  let kw = q
+    .replace(/[一两二三四五六七八九十0-9]{1,3}\s*(?:个|次)?\s*(?:错|❌)/g, " ")
+    .replace(/缺[少]?哪?[一二三四五六七八九十两0-9]*\s*肖?/g, " ")
+    .replace(/[0-9]+\s*肖/g, " ")
+    .replace(/九肖|八肖|七肖|六肖|9肖|8肖|6肖|7肖/g, " ")
+    .replace(/今天|当天|今日|资料|符号|哪些|哪几|哪个|搜索|带错|带|的|有|找|查|看看|请|我|想|全部|所有|名单|记录|情况|几组|多少/g, " ");
+  res.toks = kw.split(/[\s,，、。]+/).filter(t => t.length >= 1);
+  return res;
+}
+
+function runSearch() {
+  const q = document.getElementById("searchInput").value.trim();
+  const box = document.getElementById("searchResult");
+  if (!q) { box.innerHTML = "<div class='empty'>请先输入要搜索的内容</div>"; return; }
+  const day = activeFull;
+  const pq = parseSearchQuery(q);
+  let hits = loadData().filter(g => sameDayKey(dayKey(g), day));
+  const total0 = hits.length;
+  if (pq.catF === 9) hits = hits.filter(g => g.cat === 9);
+  else if (pq.catF === 8) hits = hits.filter(g => g.cat === 8);
+  else if (pq.catF === "67") hits = hits.filter(g => g.cat === 6 || g.cat === 7);
+  if (pq.crossN) hits = hits.filter(g => g.mark === "no" && (g.crosses || 1) >= pq.crossN);
+  if (pq.toks.length) {
+    hits = hits.filter(g => pq.toks.some(t => (g.name || "").includes(t) || (g.raw || "").includes(t)));
+  }
+  const conds = [];
+  if (pq.toks.length) conds.push("名字含「" + pq.toks.join("/") + "」");
+  if (pq.catF === 9) conds.push("九肖档");
+  else if (pq.catF === 8) conds.push("八肖档");
+  else if (pq.catF === "67") conds.push("六七肖档");
+  if (pq.crossN) conds.push("❌≥" + pq.crossN);
+  let html = "<div style='font-size:13px;font-weight:700;margin-bottom:6px'>" + esc(day) + " 共 " + total0 + " 组，找到 <b style='color:var(--red)'>" + hits.length + "</b> 组" +
+    (conds.length ? "<span style='font-weight:400;color:var(--sub)'>（条件：" + conds.join(" ＋ ") + "）</span>" : "<span style='font-weight:400;color:var(--sub)'>（无筛选条件，列出当天全部）</span>") + "</div>";
+  if (!hits.length) {
+    html += "<div class='empty'>当天没有匹配的资料。<br>搜索只查「" + day + "」这一天；要查别的日子，先在上方把<b>资料归属日期</b>切过去再搜。</div>";
+  } else {
+    html += hits.map(g => {
+      const catTxt = g.cat === 9 ? "九肖" : g.cat === 8 ? "八肖" : (g.cat === 6 || g.cat === 7) ? g.cat + "肖" : g.cat + "肖";
+      const mk = g.mark === "ok" ? "<span class='mark-ok'>✅</span>" : g.mark === "no" ? "<span class='mark-no'>" + "❌".repeat(g.crosses || 1) + "</span>" : "<span style='color:#999;font-size:11px'>未判定</span>";
+      return "<div class='group'>" +
+        "<span class='g-name'>" + esc(g.name) + "（" + catTxt + "）</span>" + mk +
+        "<span class='g-zs'>" + g.zs.join("") + "</span>" +
+        "<span class='g-zs' style='color:var(--red);font-weight:700'>缺：" + g.missing.join("") + "（缺 " + g.missing.length + " 肖）</span>" +
+      "</div>";
+    }).join("");
+  }
+  box.innerHTML = html;
+}
+
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.style.display = "block";
@@ -2214,6 +2303,7 @@ document.getElementById("btnClear").onclick = () => {
 };
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
 document.getElementById("btnBackup").onclick = openBackupModal;
+document.getElementById("btnSearch").onclick = openSearchModal;
 document.getElementById("btnQuestion").onclick = openQuestionModal;
 document.getElementById("btnRestore").onclick = openRestoreModal;
 document.getElementById("btnWipe").onclick = () => {
