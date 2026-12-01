@@ -270,7 +270,6 @@
       </div>
       <div class="op-subs">
         <button id="btnVerify" class="op-sub">仔细核对</button>
-        <button id="btnDraw" class="op-sub">今日开奖</button>
         <button id="btnManage" class="op-sub">📋 资料管理</button>
         <button id="btnCopy" class="op-sub">复制统计结果</button>
         <button id="btnClear" class="op-sub">清空输入框</button>
@@ -2185,8 +2184,7 @@ document.getElementById("btnVerify").onclick = () => {
   if (activeInput().value.trim()) saveInput(false);
   runVerify();
 };
-document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 开奖
-document.getElementById("btnDraw").onclick = openDrawModal;       // 按钮行里的「今日开奖」也统一打开弹窗
+document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 开奖（唯一入口）
 document.getElementById("btnManage").onclick = () => {
   clearTimeout(autoSaveTimer);
   if (activeInput().value.trim()) saveInput(false);
