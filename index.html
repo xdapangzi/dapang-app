@@ -278,6 +278,7 @@
       </div>
       <div class="op-more">
         <span class="op-more-label">更多</span>
+        <button id="btnQuestion" class="op-sub">💬 有疑问</button>
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
         <button id="btnRestore" class="op-sub">📥 恢复资料</button>
         <button id="btnResetDay" class="op-sub">重置当天</button>
@@ -2014,6 +2015,130 @@ function openRestoreModal() {
   };
 }
 
+/* ---------- 💬 有疑问（疑问清单 / 一键重算 / 复制发给AI助手） ---------- */
+function loadQuestions() { try { return JSON.parse(localStorage.getItem("sx_questions") || "[]"); } catch(e){ return []; } }
+function saveQuestions(qs) { try { localStorage.setItem("sx_questions", JSON.stringify(qs)); } catch(e){} }
+// 从疑问文字里定位相关资料（按资料名字匹配，全库搜索、跨日期）
+function findGroupsByText(txt, store) {
+  const t = String(txt || "");
+  if (!t.trim()) return [];
+  const seen = new Set(); const hits = [];
+  store.forEach(g => {
+    if (!g.name || !t.includes(g.name)) return;
+    const k = g.name + "|" + g.key;
+    if (seen.has(k)) return;
+    seen.add(k); hits.push(g);
+  });
+  return hits;
+}
+function openQuestionModal() {
+  clearTimeout(autoSaveTimer);
+  if (activeInput().value.trim()) saveInput(false);
+  const store = loadData();
+  const ov = document.createElement("div");
+  ov.id = "questionOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto'>" +
+      "<div style='font-weight:800;margin-bottom:6px'>💬 有疑问</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>写下你对统计结果／资料归类的疑问（最好带上<b>组名</b>），APP 自动定位相关资料。</div>" +
+      "<textarea id='qText' rows='4' placeholder='例：492 这组怎么归到九肖了？应该是八肖&#10;例：123 的对错不对，帮我重新统计' style='width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.5;border:1px solid var(--line);border-radius:8px;resize:vertical'></textarea>" +
+      "<div id='qInfo' style='font-size:12px;color:var(--sub);margin-top:6px;min-height:18px'></div>" +
+      "<div style='display:flex;gap:8px;margin-top:8px'>" +
+        "<button id='qRestat' style='flex:1'>🔄 重新统计</button>" +
+        "<button id='qGoEdit' style='flex:1'>✏️ 去改资料</button>" +
+        "<button id='qCopy' style='flex:1'>📋 复制发给助手</button>" +
+      "</div>" +
+      "<div style='border-top:1px dashed var(--line);margin:12px 0 8px'></div>" +
+      "<div style='display:flex;align-items:center;gap:8px'>" +
+        "<div style='flex:1;font-weight:800;font-size:13px'>疑问清单</div>" +
+        "<button class='ghost' id='qSave'>保存这条疑问</button>" +
+      "</div>" +
+      "<div id='qList' style='margin-top:6px'></div>" +
+      "<div style='text-align:right;margin-top:10px'><button class='ghost' id='qClose'>关闭</button></div>" +
+    "</div>";
+  document.body.appendChild(ov);
+
+  const ta = document.getElementById("qText");
+  const info = document.getElementById("qInfo");
+  function refreshInfo() {
+    const hits = findGroupsByText(ta.value, loadData());
+    if (!ta.value.trim()) { info.textContent = ""; return; }
+    info.innerHTML = hits.length
+      ? "已定位 <b>" + hits.length + "</b> 条资料：" + hits.slice(0, 6).map(g => esc(g.name) + "(" + tierName(g.cat) + "·" + esc(g.dateFull || g.date) + ")").join("、") + (hits.length > 6 ? " 等" : "")
+      : "<span style='color:var(--sub)'>没识别到组名，仍可重新统计或复制发给助手</span>";
+  }
+  ta.addEventListener("input", refreshInfo);
+
+  function refreshList() {
+    const qs = loadQuestions();
+    const box = document.getElementById("qList");
+    if (!qs.length) { box.innerHTML = "<div style='font-size:12px;color:var(--sub)'>暂无疑问记录</div>"; return; }
+    box.innerHTML = qs.slice().reverse().map(q =>
+      "<div style='display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)'>" +
+        "<span data-qact='toggle' data-qid='" + q.id + "' style='cursor:pointer;font-size:15px;color:" + (q.done ? "var(--green,#2e9e5b)" : "var(--sub)") + "'>" + (q.done ? "☑" : "☐") + "</span>" +
+        "<span style='flex:1;font-size:13px;line-height:1.4;word-break:break-all;" + (q.done ? "text-decoration:line-through;color:var(--sub)" : "") + "'>" + esc(q.text) + "</span>" +
+        "<span style='font-size:11px;color:var(--sub);white-space:nowrap'>" + esc(q.date || "") + "</span>" +
+        "<span data-qact='del' data-qid='" + q.id + "' style='cursor:pointer;font-size:12px;color:var(--red)'>删</span>" +
+      "</div>").join("");
+  }
+  document.getElementById("qList").addEventListener("click", e => {
+    const el = e.target.closest("[data-qact]");
+    if (!el) return;
+    const qs = loadQuestions();
+    const id = Number(el.dataset.qid);
+    const i = qs.findIndex(q => q.id === id);
+    if (i < 0) return;
+    if (el.dataset.qact === "toggle") qs[i].done = !qs[i].done;
+    else qs.splice(i, 1);
+    saveQuestions(qs); refreshList();
+  });
+
+  document.getElementById("qRestat").onclick = () => {
+    ov.remove();
+    try { runStats(); } catch(e){}
+    toast("已重新统计" + (scopeTargetFull() ? "（" + scopeTargetFull() + "）" : ""));
+  };
+  document.getElementById("qGoEdit").onclick = () => {
+    const hits = findGroupsByText(ta.value, loadData());
+    if (!hits.length) { toast("疑问里没识别到组名，先填上组名再试"); return; }
+    const g = hits[0];
+    const tier = MANAGE_TIERS.find(t => t.catTest(g.cat));
+    if (!tier) { toast("该资料档次不在九肖/八肖/六七肖内"); return; }
+    ov.remove();
+    renderManage(loadData());
+    const card = document.getElementById("manageCard");
+    if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    openTierEdit(tier);
+  };
+  document.getElementById("qCopy").onclick = () => {
+    const hits = findGroupsByText(ta.value, loadData());
+    const pack = "【大胖疑问】日期:" + scopeTargetFull() +
+      "\n疑问:" + ta.value.trim() +
+      (hits.length ? "\n相关资料:\n" + hits.map(g => "- " + (g.raw || (g.name + " " + g.zs.join(""))) + "（" + tierName(g.cat) + "，" + (g.dateFull || g.date) + "，标记:" + (g.mark || "未判定") + "）").join("\n") : "\n相关资料: 未识别到（请补组名）");
+    let done = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pack).then(() => { toast("已复制，切到助手对话框粘贴发送"); done = true; }).catch(() => {});
+    }
+    setTimeout(() => { if (!done) {
+      const tmp = document.createElement("textarea");
+      tmp.value = pack; document.body.appendChild(tmp); tmp.select();
+      try { document.execCommand("copy"); toast("已复制，切到助手对话框粘贴发送"); }
+      catch(e) { toast("复制失败，请手动截图发给助手"); }
+      tmp.remove();
+    } }, 120);
+  };
+  document.getElementById("qSave").onclick = () => {
+    const t = ta.value.trim();
+    if (!t) { toast("先写疑问再保存"); return; }
+    const qs = loadQuestions();
+    qs.push({ id: Date.now(), text: t, date: scopeTargetFull(), done: false });
+    saveQuestions(qs); refreshList(); toast("疑问已保存到清单");
+  };
+  document.getElementById("qClose").onclick = () => ov.remove();
+  refreshInfo(); refreshList();
+}
+
 /* ---------- 交互 ---------- */
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -2078,6 +2203,7 @@ document.getElementById("btnClear").onclick = () => {
 };
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
 document.getElementById("btnBackup").onclick = openBackupModal;
+document.getElementById("btnQuestion").onclick = openQuestionModal;
 document.getElementById("btnRestore").onclick = openRestoreModal;
 document.getElementById("btnWipe").onclick = () => {
   saveData([]);
