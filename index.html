@@ -656,12 +656,6 @@ textarea{min-height:0;}
     <div class="totals" id="totals"></div>
   </div>
 
-  <!-- 今日错肖清单：官方开奖后自动判定，列出当天判错的九肖完整资料，可一键复制 -->
-  <div class="card" id="wrongCard" style="display:none;">
-    <h2>❌ 今日错肖清单</h2>
-    <div id="wrongBox"></div>
-  </div>
-
   <!-- 仔细核对报告 -->
   <div class="card" id="verifyCard" style="display:none;">
     <h2>🔍 仔细核对报告</h2>
@@ -3148,30 +3142,20 @@ function wrongListOfDay(day) {
 }
 function renderWrongList(day) {
   day = day || activeFull;
-  const card = document.getElementById("wrongCard");
-  const box = document.getElementById("wrongBox");
-  if (!card || !box) return;
   const rows = wrongListOfDay(day);
   const topBtn = document.getElementById("btnCopyWrongTop");
   if (!rows.length) {
-    card.style.display = "none";
     lastWrongText = "";
     if (topBtn) { topBtn.style.display = "none"; topBtn.textContent = ""; }
     return;
   }
-  card.style.display = "block";
-  if (topBtn) {
-    // 按钮直接写出当天第一组错的九肖名字，例如「❌ 492九肖等9组」，一看就知道是复制当天错的九肖
-    const firstName = String(rows[0].name || "").replace(/九?肖$/, "") || "错肖";
-    const label = rows.length > 1 ? ("❌ " + firstName + "九肖等" + rows.length + "组") : ("❌ " + firstName + "九肖");
-    topBtn.textContent = label;
-    topBtn.title = "一键复制当天判错的 " + rows.length + " 组九肖";
-    topBtn.style.display = "inline-block";
-  }
+  // 按钮直接写出当天第一组错的九肖名字，例如「❌ 492九肖等9组」，一看就知道是复制当天错的九肖
+  const firstName = String(rows[0].name || "").replace(/九?肖$/, "") || "错肖";
+  const label = rows.length > 1 ? ("❌ " + firstName + "九肖等" + rows.length + "组") : ("❌ " + firstName + "九肖");
+  topBtn.textContent = label;
+  topBtn.title = "一键复制当天判错的 " + rows.length + " 组九肖";
+  topBtn.style.display = "inline-block";
   const draw = loadDraws()[day];
-  const title = (day || "当天") + " · 官方开奖" + (draw ? "「" + draw + "」" : "") + " · 判错 " + rows.length + " 组";
-  box.innerHTML = "<div style='font-size:12px;color:var(--sub);margin-bottom:6px'>" + esc(title) + "</div>" +
-    rows.map(r => "<div style='font-size:13px;line-height:1.7;padding:2px 0;color:#c22'>" + esc(r.line) + "</div>").join("");
   lastWrongText = "【" + day + " 错肖清单】官方开奖" + (draw ? "「" + draw + "」" : "") + "，共" + rows.length + "组判错：\n" +
     rows.map(r => r.line).join("\n");
 }
