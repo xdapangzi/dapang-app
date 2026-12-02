@@ -654,8 +654,14 @@ textarea{min-height:0;}
 
   <!-- 汇总 -->
   <div class="card" id="summaryCard" style="display:none;">
-    <h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px">③ 总体汇总 <button id="btnCopyTop" style="font-size:12px;padding:6px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap">📋 一键复制</button></h2>
+    <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">③ 总体汇总 <div style="display:flex;gap:8px;margin-left:auto"><button id="btnCopyTop" style="font-size:12px;padding:6px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap">📋 一键复制</button><button id="btnCopyWrongTop" style="display:none;font-size:12px;padding:6px 12px;border:1px solid #d33;border-radius:8px;background:#fff2f2;color:#c22;cursor:pointer;font-weight:700;white-space:nowrap" title="一键复制当天全部错肖"></button></div></h2>
     <div class="totals" id="totals"></div>
+  </div>
+
+  <!-- 今日错肖清单：官方开奖后自动判定，列出当天判错的九肖完整资料，可一键复制 -->
+  <div class="card" id="wrongCard" style="display:none;">
+    <h2>❌ 今日错肖清单</h2>
+    <div id="wrongBox"></div>
   </div>
 
   <!-- 仔细核对报告 -->
@@ -1329,6 +1335,8 @@ function runStats() {
   renderTrend(store);
   renderHistory(store);
   renderDrawAll(store);
+  // 今日错肖清单：按统计范围的目标日期刷新（官方开奖判完后自动列出判错的九肖）
+  try { renderWrongList(scopeTargetFull()); } catch (e) {}
 }
 
 // ===== 仔细核对：从原始资料逐字重新数生肖，与主统计逐项比对，零误差校验 =====
@@ -3198,6 +3206,69 @@ function copyReportArchive() {
     .catch(() => toast("复制失败，请手动选择文本复制"));
 }
 
+// ===== 今日错肖清单：官方开奖自动判完后，列出当天判错的九肖完整资料 =====
+let lastWrongText = "";
+function wrongListOfDay(day) {
+  const store = loadData();
+  const seen = {};
+  const rows = [];
+  store.filter(g => g.cat === 9 && g.mark === "no" && sameDayKey(dayKey(g), day)).forEach(g => {
+    if (seen[g.key]) return;                       // 同名同生肖重复只列一次
+    seen[g.key] = 1;
+    let base = g.raw && g.raw.trim() ? g.raw.trim() : (g.name + "九肖" + g.zs.join(""));
+    base = String(base).replace(/[✅✔❌×✗]+$/g, "").trim();   // 去掉原始行尾旧符号
+    // 保证名字后带"九肖"两字（用户要求必须写 492九肖 这种）
+    const catTxt = (CN_NUM[9] || "九") + "肖";
+    let line = base;
+    if (!/九\s*肖/.test(line)) {
+      // 名字后若无"九肖"，补上
+      const m = line.match(/^(.*?九肖|.*?)([鼠牛虎兔龙蛇马羊猴鸡狗猪].*)?$/);
+      if (m) line = m[1] + catTxt + (m[2] || "");
+    }
+    const cross = Math.max(1, g.crosses || 1);
+    rows.push({ line: line + "❌".repeat(cross), name: g.name, cross: cross });
+  });
+  return rows;
+}
+function renderWrongList(day) {
+  day = day || activeFull;
+  const card = document.getElementById("wrongCard");
+  const box = document.getElementById("wrongBox");
+  if (!card || !box) return;
+  const rows = wrongListOfDay(day);
+  const topBtn = document.getElementById("btnCopyWrongTop");
+  if (!rows.length) {
+    card.style.display = "none";
+    lastWrongText = "";
+    if (topBtn) { topBtn.style.display = "none"; topBtn.textContent = ""; }
+    return;
+  }
+  card.style.display = "block";
+  if (topBtn) {
+    // 按钮直接写出当天第一组错的九肖名字，例如「❌ 492九肖等9组」，一看就知道是复制当天错的九肖
+    const firstName = String(rows[0].name || "").replace(/九?肖$/, "") || "错肖";
+    const label = rows.length > 1 ? ("❌ " + firstName + "九肖等" + rows.length + "组") : ("❌ " + firstName + "九肖");
+    topBtn.textContent = label;
+    topBtn.title = "一键复制当天判错的 " + rows.length + " 组九肖";
+    topBtn.style.display = "inline-block";
+  }
+  const draw = loadDraws()[day];
+  const title = (day || "当天") + " · 官方开奖" + (draw ? "「" + draw + "」" : "") + " · 判错 " + rows.length + " 组";
+  box.innerHTML = "<div style='font-size:12px;color:var(--sub);margin-bottom:6px'>" + esc(title) + "</div>" +
+    rows.map(r => "<div style='font-size:13px;line-height:1.7;padding:2px 0;color:#c22'>" + esc(r.line) + "</div>").join("");
+  lastWrongText = "【" + day + " 错肖清单】官方开奖" + (draw ? "「" + draw + "」" : "") + "，共" + rows.length + "组判错：\n" +
+    rows.map(r => r.line).join("\n");
+}
+function copyWrongList() {
+  if (!lastWrongText) { toast("当天还没有判错的九肖"); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(lastWrongText) : Promise.reject())
+    .then(() => toast("已复制 " + rows_count() + " 组错肖"))
+    .catch(() => toast("复制失败，请手动选择文本复制"));
+}
+function rows_count() {
+  try { return wrongListOfDay(activeFull).length; } catch (e) { return "若干"; }
+}
+
 // ===== 夜间自动存档：每天 23:30 ~ 24:00 之间，页面开着时自动把当天汇总存一份 =====
 // 纯网页只有在打开时才会运行脚本；关掉网页无法在后台自己定时，这点无法绕过。
 // 逻辑：进入时间窗且当天尚未自动存过，且有当天资料 → 临时切到「今天」跑一次统计，
@@ -4154,6 +4225,8 @@ document.getElementById("btnCopyTop").onclick = () => {
 };
 // 历史查询里的「复制这天汇总」
 document.getElementById("btnCopyHist").onclick = copyReportArchive;
+// 汇总标题旁的「复制当天错的九肖」
+document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
 document.getElementById("btnDemo").onclick = () => {
   setInputText(
 "汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅\n492九肖鼠虎牛猪鸡龙马狗蛇✅\n添九肖牛马龙猴鸡鼠狗蛇虎✅\n事业九肖虎猪牛鸡鼠蛇猴马龙✅\n365首九肖马龙鼠虎狗猴鸡兔蛇✅\n502九肖鼠马虎兔蛇狗猴牛龙✅\n572九肖龙猴鼠牛兔蛇狗马猪✅\n89九肖蛇虎鸡猪兔龙鼠猴牛✅\n招牌九肖兔龙虎牛鼠鸡猴狗猪✅\n94首九肖鸡狗兔龙鼠牛猴猪虎❌❌\n取款机九肖虎马狗龙鸡牛猴猪鼠❌\n315九肖狗龙牛蛇猪猴兔马鸡❌❌\n168九肖蛇狗猴兔猪鸡马龙虎❌");
@@ -4181,6 +4254,8 @@ setTimeout(() => {
 }, 600);
 // 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
 startNightlyWatcher();
+// 打开页面时若当天已判定过错肖，直接显示清单
+try { renderWrongList(scopeTargetFull()); } catch (e) {}
 </script>
 </body>
 </html>
