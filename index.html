@@ -235,6 +235,15 @@
   .dc-zgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
   .dc-z { background: #fff; border: 1px solid var(--line); color: var(--text); padding: 9px 0; font-size: 15px; font-weight: 700; border-radius: 8px; line-height: 1.1; }
   .dc-z.sel { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 2px 6px rgba(217,48,37,.3); }
+
+  /* 生肖概率折叠：默认收起，不占位置 */
+  .dc-prob { margin-top: 7px; border-top: 1px dashed #eef0f5; padding-top: 6px; }
+  .dc-prob > summary { font-size: 11.5px; color: #8a8f9c; padding: 2px 0; font-weight: 600; }
+  .dc-prob > summary::-webkit-details-marker { display: none; }
+  .dc-prob > summary::marker { content: ""; }
+  .dc-prob > summary::after { content: " ▾"; font-size: 10px; }
+  .dc-prob[open] > summary::after { content: " ▴"; }
+  .dc-prob[open] > summary { color: var(--text); margin-bottom: 4px; }
   .dc-fgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .dc-f { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 5px 1px 4px; text-align: center; line-height: 1.15; color: var(--text); }
   .dc-f .z { font-size: 15px; font-weight: 700; }
@@ -334,7 +343,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .trend-fold[open] summary::after{content:" ▴";}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
-.datebar input[type=date]{width:auto;flex:0 0 auto;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
+.datebar input[type=date]{width:132px;flex:0 0 132px;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
 .mode button{font-size:13px;padding:9px 0;}
 textarea{min-height:0;}
 #inputZodiac{min-height:168px;}
@@ -361,11 +370,10 @@ textarea{min-height:0;}
     <h2>① 选择输入方式 <span class="tag" id="dateTag"></span></h2>
     <!-- 资料归属日期：录入的资料和确认的开奖都归到这一天 -->
     <div class="datebar">
-      <b>资料归属日期：</b>
       <button class="small" id="dateToday">归属今天</button>
       <button class="small ghost" id="dateYesterday">归属昨天</button>
       <input type="date" id="dateCustom" title="选任意日期（补录历史用）">
-      <span class="hint" id="dateBarHint" style="margin-left:auto;"></span>
+      <span class="hint" id="dateBarHint" style="flex-basis:100%;margin:1px 0 0;"></span>
     </div>
     <div class="mode">
       <button id="modeZodiac" class="on">直接输生肖（推荐）</button>
@@ -375,7 +383,6 @@ textarea{min-height:0;}
     <!-- 生肖输入区 -->
     <div id="zodiacInputArea" style="margin-top:10px;">
       <h2>② 直接输入生肖（每组一行）</h2>
-      <div class="hint">直接在下方输入或整行粘贴即可，每行一组：名字＋类别（如「汉奸九肖」）＋生肖＋结尾符号（✅/❌）。</div>
       <textarea id="inputZodiac" placeholder="例如：&#10;汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅&#10;492九肖鼠虎牛猪鸡龙马狗蛇✅&#10;94首九肖鸡狗兔龙鼠牛猴猪虎❌"></textarea>
     </div>
 
@@ -385,7 +392,6 @@ textarea{min-height:0;}
       <!-- 当前已选号码：吸顶实时显示 -->
       <div id="numPreview" class="num-selected-bar"></div>
       <textarea id="inputNum" placeholder="例如：&#10;492九肖01 05 13 24 36 38 45 49 07 19✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
-      <div class="hint">可直接粘贴，或展开下方号码表点选；号码会自动转成生肖。</div>
       <details id="numPadBox">
         <summary>点此展开号码表选号（01–49，按生肖分行：马、蛇、龙、兔、虎、牛、鼠、猪、狗、鸡、猴、羊）</summary>
         <div class="numrows" id="numChipbar"></div>
@@ -719,6 +725,9 @@ function tierName(cat) {
 }
 function updateSavedInfo(store) {
   const el = document.getElementById("savedInfo");
+  // 没有九肖资料时，整张对错追踪卡不占位置；一旦有资料立刻出现
+  const _dcCard = document.getElementById("drawCard");
+  if (_dcCard) _dcCard.style.display = store.some(g => g.cat === 9) ? "" : "none";
   if (!store.length) { el.textContent = "已保存资料：暂无（粘贴资料会自动录入保存，可分多次追加）"; return; }
   const c = { "九肖":0, "八肖":0, "六七肖":0, "其他":0 };
   store.forEach(g => c[tierName(g.cat)]++);
@@ -761,7 +770,7 @@ function setActiveDate(full, silent) {
   document.getElementById("dateCustom").value = inputFromFull(full);
   const tag = full === t ? "今天" : full === y ? "昨天" : "补录";
   document.getElementById("dateTag").textContent = "归属：" + full + "（" + tag + "）";
-  document.getElementById("dateBarHint").innerHTML = "录入的资料与确认的开奖都归到 <b>" + full + "</b>；开奖结果只判这一天的九肖。";
+  document.getElementById("dateBarHint").innerHTML = "开奖结果只判这一天的九肖";
   if (!silent) { try { renderDrawAll(loadData()); renderSaved(); } catch (e) {} }
 }
 function initDateBar() {
@@ -1570,8 +1579,10 @@ function openDrawModal() {
             "<input type='text' id='dcSearch' placeholder='搜日期 / 期号 / 生肖 / 号码'>" +
             "<label><input type='checkbox' id='dcUnfilled' style='width:15px;height:15px'>只看未填</label>" +
           "</div>" +
-          "<div class='dc-fgrid' id='dcFgrid'></div>" +
-          "<div id='dcStat'></div>" +
+          "<details class='dc-prob' id='dcProb'><summary>📊 生肖概率 · 号码走势</summary>" +
+            "<div class='dc-fgrid' id='dcFgrid'></div>" +
+            "<div id='dcStat'></div>" +
+          "</details>" +
           "<div id='dcList' style='margin-top:8px'><div class='dc-empty'>加载中…</div></div>" +
           "<div id='dcMoreBox'></div>" +
         "</div>" +
@@ -1583,6 +1594,8 @@ function openDrawModal() {
   document.getElementById("dcSearch").oninput = e => {
     drawLogQ = e.target.value; drawLogShown = 40;
     if (/^\d{1,2}$/.test(drawLogQ.trim())) dcFilter = ""; // 搜号码时自动取消生肖筛选，直接看号码统计
+    const dp = document.getElementById("dcProb");
+    if (dp && drawLogQ.trim()) dp.open = true; // 一搜索就把概率面板展开，结果直接可见
     dcRenderFilters(); dcRenderStat(); dcRenderList();
   };
   document.getElementById("dcUnfilled").onchange = e => { drawLogUnfilled = e.target.checked; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
@@ -1652,6 +1665,9 @@ const TRAIL_HINT = "<div style='font-size:11px;color:#999;margin-top:6px'>名字
   "<span style='color:#2e9e5b'>✅对</span> <span style='color:var(--red)'>❌错</span> <span style='color:#bbb'>·未判定</span></div>";
 
 function renderDrawAll(store) {
+  // 没有九肖资料时整卡不占位置（有资料才出现）
+  const _dc = document.getElementById("drawCard");
+  if (_dc) _dc.style.display = store.some(g => g.cat === 9) ? "" : "none";
   renderDrawButtons();
   const todayFull = activeFull, dayTag = todayFull === fullDate(new Date()) ? "今天" : todayFull === fullDate(new Date(Date.now() - 864e5)) ? "昨天" : "补录";
   const draws = loadDraws();
