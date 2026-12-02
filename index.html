@@ -852,8 +852,24 @@ function previewNum() {
 }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
+/* ---------- 清洗行首水印：大胖 + 日期时间，只留「名字 + 几肖 + 生肖 + 对错符号」 ---------- */
+function cleanLine(s) {
+  let t = String(s);
+  t = t.replace(/大\s*胖/g, "");                                   // 大胖（可带空格）
+  t = t.replace(/[\[【（(]\s*\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}[\s:：]\d{1,2}:\d{2}(:\d{2})?\s*[\]】）)]/g, ""); // [2026-12-02 19:35:20]
+  t = t.replace(/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}\s+\d{1,2}:\d{2}(:\d{2})?/g, "");  // 2026-12-02 19:35:00
+  t = t.replace(/\d{4}年\d{1,2}月\d{1,2}日?\s*\d{1,2}:\d{2}(:\d{2})?/g, "");      // 2026年12月2日 19:35
+  t = t.replace(/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}/g, "");        // 2026-12-02
+  t = t.replace(/\d{1,2}[\/\-]\d{1,2}\s+\d{1,2}:\d{2}(:\d{2})?/g, "");          // 12-02 19:35
+  t = t.replace(/(上午|下午|中午|凌晨|晚上|AM|PM)\s*/gi, "");       // 中文/英文时段
+  t = t.replace(/(^|\s)\d{1,2}:\d{2}(:\d{2})?(?=\s|$)/g, "$1"); // 独立时间点 19:35
+  t = t.replace(/\s{2,}/g, " ").trim();
+  return t;
+}
+
 /* ---------- 解析一行资料 ---------- */
 function parseLine(line, n2z, idx) {
+  line = cleanLine(line);
   // 结果标记：✅ 对；❌ 可叠加（❌❌ = 连错两次）
   const okCount = (line.match(/[✅✔]/g) || []).length;
   const crossCount = (line.match(/[❌]/g) || []).length;
