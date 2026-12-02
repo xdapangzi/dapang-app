@@ -336,10 +336,13 @@
   .rule-hint { font-size: 10.5px; color: #a8aeb8; margin: -3px 0 8px; }
   .rule-row { background: #fff; border: 1px solid #f0f1f4; border-radius: 10px; padding: 9px 11px 8px; margin-bottom: 7px; }
   .rule-row .t1 { display: flex; align-items: baseline; gap: 8px; }
-  .rule-row .nm { font-size: 14.5px; font-weight: 800; letter-spacing: .3px; min-width: 52px; }
-  .rule-row .zz { font-size: 13.5px; font-weight: 800; color: #c0392b; }
+  .rule-row.gd .nm { flex: 0 0 104px; }
+  .rule-row .nm { font-size: 14px; font-weight: 800; letter-spacing: .3px; min-width: 52px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rule-row .zz { font-size: 13.5px; font-weight: 800; color: #c0392b; flex: 1 1 auto; min-width: 0; line-height: 1.45; }
+  .rule-row.wide .t1 { flex-wrap: wrap; row-gap: 3px; }
+  .rule-row.wide .zz { order: 3; flex: 1 0 100%; }
   .rule-row .pc { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--red); font-variant-numeric: tabular-nums; }
-  .rule-row .ok { margin-left: auto; font-size: 11px; font-weight: 700; color: #c0392b; background: #fdecea; border: 1px solid #f6d3cd; border-radius: 4px; padding: 1px 6px; letter-spacing: .2px; }
+  .rule-row .ok { margin-left: auto; font-size: 11px; font-weight: 700; color: #c0392b; background: #fdecea; border: 1px solid #f6d3cd; border-radius: 4px; padding: 1px 6px; letter-spacing: .2px; white-space: nowrap; flex: 0 0 auto; }
   .rule-none { font-size: 12px; color: #9aa0a8; text-align: center; padding: 22px 0; }
   .rule-row .pc.mid { color: #e07a1f; }
   .rule-row .pc.low { color: #8a9099; }
@@ -524,7 +527,7 @@ textarea{min-height:0;}
   <div class="hd-acts">
     <button id="btnDrawTop" class="hd-btn hd-primary">开奖</button>
     <button id="btnRuleTop" class="hd-btn">查规律</button>
-    <button id="btnRefresh" class="hd-btn" title="重新加载最新版">⟳</button>
+    <button id="btnRefresh" class="hd-btn">刷新</button>
   </div>
 </header>
 
@@ -2006,19 +2009,30 @@ function ruleMerge(list, lunar) {
   out.forEach(o => {
     if (o.days < 2) return;
     if (lunar) {
-      const l2 = lunarName(o.kEnd);
-      const i = l2.indexOf("月");
-      o.label = o.label + "~" + (i >= 0 ? l2.slice(i + 1) : l2);
+      o.label = o.label + " ~ " + lunarName(o.kEnd);
     } else {
-      o.label = o.label + "~" + String(o.kEnd).slice(3);
+      o.label = o.label + " ~ " + String(o.kEnd);
     }
-    o.label += "";
   });
   return out.sort((a, b) => b.n - a.n || ruleKv(a.k) - ruleKv(b.k));
 }
-function ruleAllRows(list, tag) {
-  return list.map(x => "<div class='rule-row'><div class='t1'><span class='nm'>" + x.label +
-    "</span><span class='zz'>" + x.z + "</span><span class='ok'>" + x.n + tag + "</span></div></div>").join("");
+/* 生肖太长一行放不下时，整块挪到第二行，避免最后只剩一个字 */
+function ruleFixRows(root) {
+  root.querySelectorAll(".rule-row").forEach(r => {
+    if (r.className.indexOf("wide") >= 0) return;
+    const z = r.querySelector(".zz");
+    if (!z) return;
+    const lh = parseFloat(getComputedStyle(z).lineHeight) || 19;
+    if (z.getBoundingClientRect().height > lh * 1.5) r.className += " wide";
+  });
+}
+function ruleAllRows(list, tag, lunar) {
+  return list.map(x => {
+    const many = String(x.z).split("、").length >= 6;
+    return "<div class='rule-row" + (lunar ? " lu" : " gd") + (many ? " wide" : "") +
+      "'><div class='t1'><span class='nm'>" + x.label +
+      "</span><span class='zz'>" + x.z + "</span><span class='ok'>" + x.n + tag + "</span></div></div>";
+  }).join("");
 }
 function ruleFestList(recs) {
   const out = [], fests = (RULES && RULES.fests) || {};
@@ -2166,11 +2180,12 @@ function ruleRender() {
     (ruleLunar ? "中国节日、农历日子看农历这一栏。" : "双十一、圣诞这类固定公历日期看公历这一栏。") + "</div>";
 
   const list = ruleMerge(ruleAllList(recs, ruleLunar, tier.P, tier.need), ruleLunar);
-  h += "<div class='rule-list" + (tier.soft ? " soft" : "") + "'>" + (list.length ? ruleAllRows(list, tier.tag) : "<div class='rule-none'>没有符合条件的日期</div>") + "</div>";
+  h += "<div class='rule-list" + (tier.soft ? " soft" : "") + "'>" + (list.length ? ruleAllRows(list, tier.tag, ruleLunar) : "<div class='rule-none'>没有符合条件的日期</div>") + "</div>";
   h += "<div class='rule-foot'>共 " + list.length + " 条（" + tier.name + "口径）。澳门数据从 2020 年 5 月起，5 月之前的日期最多 6 年。</div>";
 
   h += "<div class='rule-set'>每日打开提醒<button id='ruleNoticeBtn' class='" + (noticeOn ? "on" : "") + "'>" + (noticeOn ? "已开" : "已关") + "</button></div>";
   body.innerHTML = h;
+  ruleFixRows(body);
 
   body.querySelectorAll(".rule-src button").forEach(b => {
     b.onclick = () => {
