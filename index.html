@@ -884,7 +884,8 @@ function parseLine(line, n2z, idx) {
   // 所以录入时不写 mark/crosses，留空等待 backfill / applyDrawForDate 回填。
   const okCount = (line.match(/[✅✔]/g) || []).length;
   const crossCount = (line.match(/[❌]/g) || []).length;
-  const hintMark = crossCount > 0 ? "no" : okCount > 0 ? "ok" : "";  // 仅作上一期提示，不参与当天判定
+  const hintMark = crossCount > 0 ? "no" : okCount > 0 ? "ok" : "";  // 上一期连错符号（手写优先），不参与当天判定
+  const hintCross = crossCount;                                      // 手写❌个数＝上一期连错期数
   let mark = "", crosses = 0;
 
   // 生肖集合
@@ -922,7 +923,39 @@ function parseLine(line, n2z, idx) {
   // 档次以实际生肖个数为准（标签只用于核对）：写九肖实际8个 → 归八肖
   const cat = distinct;
   const mismatch = !!lm && labelCat !== null && labelCat !== distinct;
-  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
+  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, hintCross, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
+}
+
+// 上一期同名资料的对错 + 连错期数：返回 {mark:'ok'/'no'/'', cross:N}
+// 用于资料行后自动标符号。手写符号优先（用户Video里AI已标好），否则从上一期同名资料的判定续上。
+function prevResultOf(store, name, dayFull) {
+  const t0 = fullDateTs(dayFull);
+  let best = null, bt = -1;
+  store.forEach(g => {
+    if (g.name !== name || g.cat !== 9) return;
+    const d = g.dateFull || g.date || "";
+    const t = fullDateTs(d);
+    if (!t || t >= t0) return;
+    if (t > bt) { bt = t; best = g; }
+  });
+  if (!best) return { mark: "", cross: 0 };
+  const mark = best.mark || best.prevMark || "";
+  return { mark: mark, cross: mark === "no" ? Math.max(1, best.crosses || 1) : 0 };
+}
+// 计算某条资料应显示的符号（上一期连错期数）：优先手写 symbols，其次上一期同名判定
+function symOf(g, store) {
+  if (g.hintMark === "ok") return { mark: "ok", cross: 0 };
+  if (g.hintMark === "no") return { mark: "no", cross: Math.max(1, g.hintCross || 1) };
+  const p = prevResultOf(store, g.name, g.dateFull || g.date);
+  if (p.mark === "ok") return { mark: "ok", cross: 0 };
+  if (p.mark === "no") return { mark: "no", cross: Math.max(1, p.cross) };
+  return { mark: "", cross: 0 };
+}
+// 符号文本：对了 1 个✅；错了 N 期 N 个❌
+function symText(sym) {
+  if (sym.mark === "ok") return "✅";
+  if (sym.mark === "no") return "❌".repeat(Math.max(1, sym.cross));
+  return "";
 }
 
 /* ---------- 九肖资料预置（11/30、12/1 两天，首次打开自动写入，不覆盖已有同名同日资料） ---------- */
@@ -1005,14 +1038,14 @@ function renderSavedList() {
   const list = store.filter(g => g.cat === 9 && sameDayKey(dayKey(g), activeFull));
   if (!list.length) { box.innerHTML = ""; return; }
   const rows = list.map(g => {
-    const pm = prevMarkOfName(store, g.name, activeFull);
-    const mk = pm === "ok" ? "<span style='color:#2e9e5b'>✅</span>"
-             : pm === "no" ? "<span style='color:var(--red)'>❌</span>"
+    const sym = symOf(g, store);
+    const mk = sym.mark === "ok" ? "<span style='color:#2e9e5b'>✅</span>"
+             : sym.mark === "no" ? "<span style='color:var(--red)'>" + symText(sym) + "</span>"
              : "<span style='color:#c3c8d0'>·</span>";
     return "<div class='sl-row'><span class='sl-nm'>" + esc(g.name) + "</span>" +
       "<span class='sl-zs'>" + g.zs.join("") + "</span><span class='sl-mk'>" + mk + "</span></div>";
   }).join("");
-  box.innerHTML = "<div class='sl-t'>当天录入 " + list.length + " 组 · 行尾符号＝<b>上一期同名资料</b>的对错（自动判断，不用手写；· 表示上一期没有同名资料）</div>" + rows;
+  box.innerHTML = "<div class='sl-t'>当天录入 " + list.length + " 组 · 行尾符号＝<b>上一期连错期数</b>（✅上期对；❌几个＝连错几期，直到对了才回✅；· 表示没有上期记录）</div>" + rows;
 }
 
 function fmtDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
@@ -1560,33 +1593,48 @@ function renderResult(groups) {
   // 相同组合里显示完整资料名（补回被解析掉的"八肖/九肖/六肖/七肖"）
   const fullName = (g) => g.name + (/肖/.test(g.name) ? "" : (CN_NUM[g.cat] || g.cat) + "肖") +
     (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "");
-  // 还原用户原始输入的那一整行资料（一组一行，逐字显示，含符号）
-  const rawLine = (g) => {
-    if (g.raw && g.raw.trim()) return g.raw.trim();
-    const catTxt = (CN_NUM[g.cat] || g.cat) + "肖";
-    const mk = g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "";
-    return g.name + catTxt + g.zs.join("") + mk;
+  // 还原一行资料：去掉行尾旧符号，重新标上「上一期连错期数」符号（对1个✅，错N期N个❌）
+  const stripSym = (s) => String(s).replace(/[✅✔❌×✗]+$/g, "").trim();
+  const rowLine = (g) => {
+    let base = g.raw && g.raw.trim() ? g.raw.trim() : (g.name + (CN_NUM[g.cat] || g.cat) + "肖" + g.zs.join(""));
+    base = stripSym(base);
+    return base + symText(symOf(g, _pmStore));
   };
   const cntStr = (list) => sortedStr(stat(list).cnt);
 
   let answerHtml = "";
   let textOut = "【分类统计结果】";
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
-  // 视频同款分段：一档一段 = 该档资料逐行 + 紧跟一句结论（12生肖全列，从多到少）
+  // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
+  // 结论后再按连错期数分组：上期✅ / 连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
   const seg = (title, list) => {
     if (!list.length) return;
     const s2 = stat(list);
-    const okL = list.filter(g => PM(g) === "ok"), noL = list.filter(g => PM(g) === "no");
     const hLine = title + "（共" + list.length + "组）";
     const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。";
+    const rowsHtml = list.map(g => '<div>' + rowLine(g) + '</div>').join('');
+    const rowsTxt = list.map(g => rowLine(g)).join("\n");
     answerHtml += '<div class="vseg" style="margin:10px 0 14px">' +
       '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + hLine + '</div>' +
-      '<div style="font-size:12px;line-height:1.65;color:#333">' +
-      list.map(g => '<div>' + rawLine(g) + '</div>').join('') + '</div>' +
+      '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
       '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:5px;font-size:12px">' + cLine + '</div>';
-    textOut += "\n\n" + hLine + "\n" + list.map(g => rawLine(g)).join("\n") + "\n" + cLine;
-    if (okL.length) { const x = "上期✅" + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
-    if (noL.length) { const x = "上期❌" + noL.length + "组：" + concStr(stat(noL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
+    textOut += "\n\n" + hLine + "\n" + rowsTxt + "\n" + cLine;
+    // 按连错期数分组
+    const okL = [], crossMap = {};
+    list.forEach(g => {
+      const sym = symOf(g, _pmStore);
+      if (sym.mark === "ok") okL.push(g);
+      else if (sym.mark === "no") { const k = Math.max(1, sym.cross); (crossMap[k] = crossMap[k] || []).push(g); }
+    });
+    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
+    const crossKeys = Object.keys(crossMap).map(Number).sort((a,b)=>a-b);
+    crossKeys.forEach(k => {
+      const arr = crossMap[k];
+      const x = "❌".repeat(k) + " 连错" + k + "期 " + arr.length + "组：" + concStr(stat(arr).cnt) + "。";
+      answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px">'+x+'</div>'; textOut += "\n"+x;
+    });
+    const allNo = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
+    if (allNo.length > 1) { const x = "所有❌合计 " + allNo.length + "组：" + concStr(stat(allNo).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px;font-weight:600">'+x+'</div>'; textOut += "\n"+x; }
     answerHtml += '</div>';
   };
   const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
