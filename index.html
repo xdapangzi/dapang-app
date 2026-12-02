@@ -2198,6 +2198,7 @@ function openBackupModal() {
     v: 1,
     data: loadData(),
     draws: loadDraws(),
+    mandraws: loadManDraws(),
     missupd: (() => { try { return JSON.parse(localStorage.getItem("sx_missupd") || "{}"); } catch(e){ return {}; } })(),
     exportAt: new Date().toLocaleString("zh-CN")
   };
@@ -2241,6 +2242,7 @@ function doRestoreApply(obj) {
   clearTimeout(autoSaveTimer);
   saveData(obj.data || []);
   saveDraws(obj.draws || {});
+  saveManDraws(obj.mandraws || {});
   try { localStorage.setItem("sx_missupd", JSON.stringify(obj.missupd || {})); } catch(e){}
   setInputText("");
   missSel = null; histSel = null; drawSel = null;
@@ -2884,6 +2886,7 @@ document.getElementById("btnWipe").onclick = () => {
   histSel = null;
   drawSel = null;
   localStorage.removeItem("sx_draws");
+  localStorage.removeItem("sx_manualDraws");
   Array.from(document.getElementById("drawZbtns").children).forEach(b => b.classList.remove("sel"));
   document.getElementById("drawStatus").innerHTML = "";
   document.getElementById("drawTodayBox").innerHTML = "";
