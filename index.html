@@ -1946,6 +1946,24 @@ function ruleAllList(recs, lunar, P, need) {
   P = P || 1;
   need = need || 1;
   const asc = ruleAsc(recs), dates = asc.map(r => String(r.d));
+  /* 年份范围跟着数据走：澳门 2020 起，香港 2015 起 */
+  let ruleYearMin = 9999, ruleYearMax = 0;
+  asc.forEach(r => {
+    const y = parseInt(String(r.d).slice(0, 4), 10);
+    if (y > 0) { if (y < ruleYearMin) ruleYearMin = y; if (y > ruleYearMax) ruleYearMax = y; }
+  });
+  if (!ruleYearMax) { ruleYearMin = 2020; ruleYearMax = 2026; }
+  /* 只看最近 6 年：从今天往回数 6 个已经发生的年份，未来日期不要求 */
+  const RULE_YEARS = 6, todayStr = isoToday();
+  const ruleYears = k => {
+    const arr = [];
+    for (let y = ruleYearMax; y >= ruleYearMin && arr.length < RULE_YEARS; y--) {
+      const day = y + "-" + k;
+      if (day > todayStr) continue;
+      arr.push(day);
+    }
+    return arr.reverse();
+  };
   const pick = day => {
     let lo = 0, hi = dates.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (dates[m] < day) lo = m + 1; else hi = m; }
@@ -1957,23 +1975,20 @@ function ruleAllList(recs, lunar, P, need) {
   if (lunar) {
     if (!LUNAR) return [];
     Object.keys(LUNAR).forEach(d => {
+      if (String(d) > todayStr) return;
       const k = LUNAR[d];
       if (!k || String(k).charAt(0) === "R") return;
       (groups[k] = groups[k] || []).push(d);
     });
+    Object.keys(groups).forEach(k => { groups[k] = groups[k].sort().slice(-RULE_YEARS); });
   } else {
     for (let m = 1; m <= 12; m++) {
       for (let d = 1; d <= 31; d++) {
         const md = (m < 10 ? "0" : "") + m + "-" + (d < 10 ? "0" : "") + d;
         const t = new Date("2024-" + md);
         if (isNaN(t.getTime()) || t.getMonth() + 1 !== m) continue;
-        const arr = [];
-        for (let y = 2020; y <= 2026; y++) {
-          const dt = new Date(y + "-" + md);
-          if (isNaN(dt.getTime()) || dt.getMonth() + 1 !== m) continue;
-          arr.push(y + "-" + md);
-        }
-        groups[md] = arr;
+        const arr = ruleYears(md);
+        if (arr.length) groups[md] = arr;
       }
     }
   }
@@ -2176,12 +2191,12 @@ function ruleRender() {
   }
 
   h += "<div class='rule-info'>" + tier.desc +
-    "中间断一年就不列，至少 <b>6 年</b>记录。" +
+    "按<b>最近 6 年</b>算，中间断一年就不列。" +
     (ruleLunar ? "中国节日、农历日子看农历这一栏。" : "双十一、圣诞这类固定公历日期看公历这一栏。") + "</div>";
 
   const list = ruleMerge(ruleAllList(recs, ruleLunar, tier.P, tier.need), ruleLunar);
   h += "<div class='rule-list" + (tier.soft ? " soft" : "") + "'>" + (list.length ? ruleAllRows(list, tier.tag, ruleLunar) : "<div class='rule-none'>没有符合条件的日期</div>") + "</div>";
-  h += "<div class='rule-foot'>共 " + list.length + " 条（" + tier.name + "口径）。澳门数据从 2020 年 5 月起，5 月之前的日期最多 6 年。</div>";
+  h += "<div class='rule-foot'>共 " + list.length + " 条（" + tier.name + "口径）。按最近 6 年算；澳门 2020 年 5 月前的日期最多 5 年，不列。</div>";
 
   h += "<div class='rule-set'>每日打开提醒<button id='ruleNoticeBtn' class='" + (noticeOn ? "on" : "") + "'>" + (noticeOn ? "已开" : "已关") + "</button></div>";
   body.innerHTML = h;
