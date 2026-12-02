@@ -606,6 +606,9 @@ textarea{min-height:0;}
       <div class="op-main">
         <button id="btnStats" class="op-gold">开始统计</button>
       </div>
+      <div class="op-main">
+        <button id="btnDayQuery" class="op-gold" style="background:#fff;color:#b8860b;border:2px solid #d4a017">📅 查任意一天的统计资料</button>
+      </div>
       <div class="op-grid g2">
         <button id="btnSearch" class="op-sub">🔍 搜索资料</button>
         <button id="btnManage" class="op-sub">📋 资料管理</button>
@@ -646,15 +649,6 @@ textarea{min-height:0;}
     <h2>📋 资料管理台</h2>
     <div class="hint" id="manageHint">操作日期：—。点档次按钮，弹出该档次全部资料，直接改文字／加行／删行，保存后自动重新统计。</div>
     <div id="manageTiers" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;"></div>
-  </div>
-
-  <!-- 按日期查任意一天：统计资料 + 错九肖，常驻显眼，一键复制 -->
-  <div class="card" id="dayQCard" style="display:none;">
-    <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📅 查任意一天的资料（统计 + 错九肖，可复制）
-      <span style="font-size:12px;font-weight:400;color:var(--sub)">默认昨天，点日期切换</span>
-    </h2>
-    <div class="row" id="dayQDates" style="margin:6px 0 10px;flex-wrap:wrap"></div>
-    <div id="dayQBody"></div>
   </div>
 
   <!-- 汇总 -->
@@ -1342,8 +1336,6 @@ function runStats() {
   renderDrawAll(store);
   // 今日错肖清单：按统计范围的目标日期刷新（官方开奖判完后自动列出判错的九肖）
   try { renderWrongList(scopeTargetFull()); } catch (e) {}
-  // 按日期查任意一天卡片：统计后刷新
-  try { renderDayQ(); } catch (e) {}
 }
 
 // ===== 仔细核对：从原始资料逐字重新数生肖，与主统计逐项比对，零误差校验 =====
@@ -3304,16 +3296,35 @@ function copyAnyText(t, msg) {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
     .then(() => toast(msg)).catch(() => toast("复制失败，请手动选择文本复制"));
 }
+function openDayQueryModal() {
+  const dates = allDataDates();
+  const ov = document.createElement("div");
+  ov.id = "dayQOv";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  const yest = fullDate(new Date(Date.now() - 864e5));
+  dayQSel = dates.indexOf(yest) >= 0 ? yest : (dates[0] || null);
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto'>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'>" +
+        "<div style='font-weight:700;font-size:16px'>📅 查任意一天的统计资料</div>" +
+        "<button class='ghost' id='dayQClose' style='font-size:13px;padding:4px 10px'>关闭</button>" +
+      "</div>" +
+      "<div class='hint' style='margin:0 0 10px'>点下面的日期，查看那天的全部统计记录，并可一键复制统计结果 / 当天错的九肖。</div>" +
+      "<div class='row' id='dayQDates' style='margin:0 0 12px;flex-wrap:wrap'></div>" +
+      "<div id='dayQBody'></div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("dayQClose").onclick = () => ov.remove();
+  renderDayQ();
+}
 function renderDayQ() {
-  const card = document.getElementById("dayQCard");
   const datesBox = document.getElementById("dayQDates");
   const body = document.getElementById("dayQBody");
-  if (!card || !datesBox || !body) return;
+  if (!datesBox || !body) return;   // 弹窗没打开就不渲染
   const dates = allDataDates();
-  if (!dates.length) { card.style.display = "none"; return; }
-  card.style.display = "block";
-  const yest = fullDate(new Date(Date.now() - 864e5));
-  if (!dayQSel || dates.indexOf(dayQSel) < 0) dayQSel = dates.indexOf(yest) >= 0 ? yest : dates[0];
+  if (!dates.length) { body.innerHTML = "<div class='hint' style='margin:0'>还没有任何资料或存档。</div>"; return; }
+  if (!dayQSel || dates.indexOf(dayQSel) < 0) dayQSel = dates[0];
   datesBox.innerHTML = "";
   dates.forEach(d => {
     const n = loadData().filter(g => sameDayKey(dayKey(g), d)).length;
@@ -3328,23 +3339,23 @@ function renderDayQ() {
   const draw = loadDraws()[day];
   const repTxt = reportTextOf(day);
   const wrongRows = wrongListOfDay(day);
-  let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>" + esc(day) + " · 资料 " + n +
+  let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>" + esc(day) + " · 资料 " + n +
     " 组 · 官方开奖" + (draw ? "「" + esc(draw) + "」" : "（未录入）") + "</div>";
-  // 统计资料
-  html += "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'>" +
-    "<span style='font-size:14px;font-weight:700'>📄 这天的统计资料</span>" +
-    (repTxt ? "<button class='small' id='btnQCopyStat'>📋 复制统计资料</button>" : "") + "</div>";
+  // 统计记录 + 复制按钮；错九肖 + 复制按钮，两块并排按钮
+  html += "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'>" +
+    (repTxt ? "<button id='btnQCopyStat' style='font-size:12px;padding:7px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap'>📋 复制统计结果</button>" : "") +
+    (wrongRows.length ? "<button id='btnQCopyWrong' style='font-size:12px;padding:7px 12px;border:1px solid #d33;border-radius:8px;background:#fff2f2;color:#c22;cursor:pointer;font-weight:700;white-space:nowrap'>❌ 复制这天的错九肖</button>" : "") +
+    "</div>";
+  // 统计资料全文
+  html += "<div style='font-size:14px;font-weight:700;margin:6px 0'>📄 " + esc(day) + " 的统计记录</div>";
   if (repTxt) {
-    html += "<details style='margin-bottom:12px'><summary style='cursor:pointer;color:var(--sub);font-size:12px'>预览这天的统计资料（点开）</summary>" +
-      "<div style='background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;margin-top:6px'>" + esc(repTxt) + "</div></details>";
+    html += "<div style='background:#fffdf8;border:1px solid #f0d9a8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto'>" + esc(repTxt) + "</div>";
   } else {
-    html += "<div class='hint' style='margin:0 0 12px'>这天还没生成统计存档。" +
-      (n ? "<button class='small' id='btnQGenStat' style='margin-left:6px'>生成统计资料</button>" : "") + "</div>";
+    html += "<div class='hint' style='margin:0 0 8px'>这天还没生成统计记录。" +
+      (n ? "<button class='small' id='btnQGenStat' style='margin-left:6px'>生成统计记录</button>" : "") + "</div>";
   }
-  // 错九肖
-  html += "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'>" +
-    "<span style='font-size:14px;font-weight:700'>❌ 这天错的九肖" + (wrongRows.length ? "（" + wrongRows.length + "组）" : "") + "</span>" +
-    (wrongRows.length ? "<button class='small' id='btnQCopyWrong' style='border-color:#d33;color:#c22;background:#fff2f2'>📋 复制错九肖</button>" : "") + "</div>";
+  // 错九肖全文
+  html += "<div style='font-size:14px;font-weight:700;margin:12px 0 6px'>❌ " + esc(day) + " 错的九肖" + (wrongRows.length ? "（" + wrongRows.length + "组）" : "") + "</div>";
   if (wrongRows.length) {
     html += "<div style='background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.7'>" +
       wrongRows.map(r => "<div style='color:#c22;padding:1px 0'>" + esc(r.line) + "</div>").join("") + "</div>";
@@ -3353,7 +3364,7 @@ function renderDayQ() {
   }
   body.innerHTML = html;
   const cStat = document.getElementById("btnQCopyStat");
-  if (cStat) cStat.onclick = () => copyAnyText(repTxt, "已复制 " + day + " 的统计资料");
+  if (cStat) cStat.onclick = () => copyAnyText(repTxt, "已复制 " + day + " 的统计结果");
   const cWrong = document.getElementById("btnQCopyWrong");
   if (cWrong) cWrong.onclick = () => copyAnyText(wrongTextOfDay(day), "已复制 " + day + " 的 " + wrongRows.length + " 组错九肖");
   const gen = document.getElementById("btnQGenStat");
@@ -4272,6 +4283,7 @@ document.getElementById("btnManage").onclick = () => {
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
 document.getElementById("btnBackup").onclick = openBackupModal;
 document.getElementById("btnSearch").onclick = openSearchModal;
+document.getElementById("btnDayQuery").onclick = openDayQueryModal;
 document.getElementById("btnQuestion").onclick = openQuestionModal;
 document.getElementById("btnRestore").onclick = openRestoreModal;
 document.getElementById("btnWipe").onclick = () => {
@@ -4337,8 +4349,6 @@ setTimeout(() => {
 startNightlyWatcher();
 // 打开页面时若当天已判定过错肖，直接显示清单
 try { renderWrongList(scopeTargetFull()); } catch (e) {}
-// 按日期查任意一天卡片：打开页面即显示（默认昨天）
-try { renderDayQ(); } catch (e) {}
 </script>
 </body>
 </html>
