@@ -254,7 +254,7 @@
   .dc-prob > summary::after { content: " ▾"; font-size: 10px; }
   .dc-prob[open] > summary::after { content: " ▴"; }
   .dc-prob[open] > summary { color: var(--text); margin-bottom: 4px; }
-  .dc-fgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .dc-fgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
   .dc-f { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 5px 1px 4px; text-align: center; line-height: 1.15; color: var(--text); }
   .dc-f .z { font-size: 15px; font-weight: 700; }
   .dc-f .n { font-size: 9.5px; color: var(--sub); margin-top: 1px; }
@@ -294,10 +294,10 @@
   .dc-flab em { font-style: normal; font-weight: 400; color: var(--sub); }
   .dc-pos { display: flex; gap: 4px; }
   .dc-pos button { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 6px 0; color: #333; white-space: nowrap; }
-  .dc-pos button.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
-  .dc-f { padding: 5px 2px; }
-  .dc-f .n { font-size: 9px; }
-  .dc-f .n2 { font-size: 8.5px; color: #a3a8b4; margin-top: 1px; }
+  .dc-pos button.on { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; }
+  .dc-f { padding: 3px 0 3px; border-radius: 7px; letter-spacing: -.2px; }
+  .dc-f .n { font-size: 8.5px; }
+  .dc-f .n2 { font-size: 7.5px; color: #a3a8b4; margin-top: 0; }
   .dc-f.on .n2 { color: rgba(255,255,255,.78); }
   /* 彩球记录行（对齐开奖网站样式） */
   .dc-balls { display: flex; gap: 4px; margin-top: 5px; }
@@ -308,6 +308,13 @@
   .dc-ball.blue { background: #1f6fd0; }
   .dc-ball.green { background: #0f9d58; }
   .dc-ball.off { opacity: .26; }
+  /* 球级筛选：位置筛选留空、生肖筛选淡化、命中生肖白底标出 */
+  .dc-ball.ph { background: transparent; }
+  .dc-ball.ph i, .dc-ball.ph em { visibility: hidden; }
+  .dc-ball.dim { opacity: .13; }
+  .dc-ball em.on { background: #fff; color: #1f2329; font-weight: 800; border-radius: 3px; padding: 0 3px; }
+  .dc-sum { font-size: 11px; color: var(--sub); margin: 6px 0 4px; display: flex; align-items: center; gap: 8px; }
+  .dc-rst { margin-left: auto; color: var(--red); font-weight: 700; border: 1px solid rgba(224,57,46,.35); background: #fff; border-radius: 20px; padding: 2px 10px; font-size: 11px; }
   .dc-ball.q { outline: 2px solid #fff; box-shadow: 0 0 0 2px #2b2f36; }
   .dc-row .no { color: #2b2f36; }
   .dc-sync { background: #fff8e6; border: 1px solid #f0c36a; border-radius: 9px; padding: 7px 10px; font-size: 11.5px; line-height: 1.65; margin-bottom: 8px; }
@@ -2626,9 +2633,9 @@ function dcRenderFilters() {
     const names = ["平一", "平二", "平三", "平四", "平五", "平六", "特码"];
     posBox.innerHTML = names.map((n, i) =>
       "<button class='" + (dcPos === i ? "on" : "") + "' data-p='" + i + "'>" + n + "</button>").join("") +
-      "<button class='" + (dcPos === -1 ? "on" : "") + "' data-p='-1'>还原</button>";
+      "<button class='" + (dcPos === -1 ? "on" : "") + "' data-p='-1'>全部</button>";
     posBox.querySelectorAll("button[data-p]").forEach(b => {
-      b.onclick = () => { dcPos = +b.dataset.p; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
+      b.onclick = () => { dcPos = +b.dataset.p; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
     });
   }
 
@@ -2648,7 +2655,7 @@ function dcRenderFilters() {
     box.querySelectorAll("button[data-z]").forEach(b => {
       b.onclick = () => {
         dcFilter = dcFilter === b.dataset.z ? "" : b.dataset.z;
-        drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList();
+        dcRenderFilters(); dcRenderStat(); dcRenderList();
       };
     });
   }
@@ -2684,11 +2691,7 @@ function dcRenderFilters() {
   }
 
   const c = document.getElementById("dcLogCount");
-  if (c) {
-    const base = dcYear ? all.filter(r => String(r.d).slice(0, 4) === dcYear).length : all.length;
-    c.textContent = "共 " + all.length + " 期" + (dcYear ? " · " + dcYear + " 年 " + base + " 期" : "") +
-      (dcFilter ? " · 含「" + dcFilter + "」" : "");
-  }
+  if (c) c.textContent = "";
 }
 
 function dcStatFor(z) {
@@ -2815,7 +2818,7 @@ function dcAutoSync() {
   }
   if (!rec) {
     dcRenderToday();
-    dcRenderSync("📡 最新开奖：第 " + latest.i + " 期 " + latest.d + "「" + latest.s + "」。本日暂无数据，可手动补录，出号后自动覆盖。", false);
+    dcRenderSync("📡 第 " + latest.i + " 期 " + latest.d + "「" + latest.s + "」· 本日未开奖，可右上角补录", false);
     return;
   }
   // 自动填入：状态行会立即显示结果，不再刷长绿条
@@ -2886,10 +2889,6 @@ function dcRenderList() {
     const full = isoToFull(r.d);
     if (drawLogUnfilled && draws[full]) return false;
     if (dcYear && String(r.d).slice(0, 4) !== dcYear) return false;
-    if (dcFilter) {
-      if (dcPos >= 0) { if ((r.z || [])[dcPos] !== dcFilter) return false; }
-      else if ((r.z || []).indexOf(dcFilter) < 0) return false;
-    }
     if (!q) return true;
     if (r.d.includes(q)) return true;
     if (String(r.i) === q) return true;
@@ -2900,23 +2899,32 @@ function dcRenderList() {
   });
   const shown = rows.slice(0, drawLogShown);
   const posName = dcPos >= 0 ? ["平一", "平二", "平三", "平四", "平五", "平六", "特码"][dcPos] : "";
-  let html = "<div style='font-size:11px;color:var(--sub);margin:6px 0 2px'>筛选出 " + rows.length + " 期" +
-    (rows.length > shown.length ? "，显示前 " + shown.length + " 期" : "") +
-    (dcFilter ? " · 含「" + dcFilter + "」" : "") +
-    (posName ? (dcFilter ? " · " + posName + "位" : " · 仅突出" + posName + "位，未筛选") : "") +
-    (dcYear ? " · " + dcYear + " 年" : "") + "</div>";
+  const hitN = dcFilter
+    ? allRecs.filter(r => dcPos >= 0 ? ((r.z || [])[dcPos] === dcFilter) : ((r.z || []).indexOf(dcFilter) >= 0)).length
+    : 0;
+  let html = "<div class='dc-sum'>" +
+    (dcFilter
+      ? "含「" + dcFilter + "」共 " + hitN + " 期" + (posName ? "（" + posName + "位）" : "（任意位置）")
+      : "共 " + rows.length + " 期" + (posName ? " · 只看" + posName + "位" : "")) +
+    (rows.length > shown.length ? " · 显示前 " + shown.length + " 期" : "") +
+    (dcYear ? " · " + dcYear + " 年" : "") +
+    (dcFilter || dcPos >= 0 ? " <span class='dc-rst' id='dcReset'>还原</span>" : "") +
+    "</div>";
   html += shown.map(r => {
     const full = isoToFull(r.d);
     const has = draws[full];
     const title = (r.i ? "第" + r.i + "期" : "手动") + "(开奖时间:" + r.d + ")";
     const balls = (r.n || []).map((n, k) => {
       const nn = String(n).padStart(2, "0");
-      const off = dcPos >= 0 && k !== dcPos;
+      const z = (r.z || [])[k] || "";
       const hitQ = qNum !== null && n === qNum;
-      return "<span class='dc-ball " + waveOf(n) + (off ? " off" : "") + (hitQ ? " q" : "") + "'>" +
-        "<i>" + nn + "</i><em>" + ((r.z || [])[k] || "") + "</em></span>";
+      if (dcPos >= 0 && k !== dcPos) return "<span class='dc-ball ph'><i>--</i><em>x</em></span>";
+      const dim = dcFilter && z !== dcFilter;
+      const on = dcFilter && z === dcFilter;
+      return "<span class='dc-ball " + waveOf(n) + (dim ? " dim" : "") + (hitQ ? " q" : "") + "'>" +
+        "<i>" + nn + "</i><em" + (on ? " class='on'" : "") + ">" + z + "</em></span>";
     }).join("");
-    return "<div class='dc-row" + (dcFilter && (r.z || []).indexOf(dcFilter) >= 0 ? " hit" : "") + "'>" +
+    return "<div class='dc-row'>" +
       "<div class='dc-row-top'>" +
         "<span class='no'>" + title + "</span>" +
         (dcSource === "hk" ? "" :
@@ -2927,6 +2935,8 @@ function dcRenderList() {
       "</div>";
   }).join("");
   box.innerHTML = html;
+  const rst = document.getElementById("dcReset");
+  if (rst) rst.onclick = () => { dcFilter = ""; dcPos = -1; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
   box.querySelectorAll("button[data-fill]").forEach(btn => {
     btn.onclick = () => {
       applyDrawForDate(btn.dataset.fill, btn.dataset.z);
