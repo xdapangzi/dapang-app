@@ -1149,6 +1149,7 @@ function saveInput(silent) {
     else if (!silent) toast("已自动录入保存 " + added + " 组资料（未统计）");
   }
   updateSavedInfo(store);
+  autoJudgeAfterInput();
   return added;
 }
 
@@ -3795,6 +3796,29 @@ function applyDrawForDate(day, z) {
   renderDrawAll(loadData());
 }
 
+/* ---------- 录入后自动判定：官方开奖一到就自动判，不用再点「开奖」 ---------- */
+let jxAutoBusy = false;
+async function autoJudgeAfterInput() {
+  if (jxAutoBusy) return;
+  const store = loadData();
+  const jx = store.filter(g => g.cat === 9 && sameDayKey(dayKey(g), activeFull));
+  if (!jx.length) return;
+  const draws = loadDraws();
+  if (draws[activeFull]) {                       // 已有开奖（含手动补录）→ 只补未判定的，不覆盖
+    if (jx.some(g => !g.mark)) applyDrawForDate(activeFull, draws[activeFull]);
+    return;
+  }
+  if (jx.every(g => g.mark)) return;             // 全部判过 → 不动
+  jxAutoBusy = true;
+  try {
+    const log = await ruleLog("mo");             // 官方澳门开奖（draws.json）
+    const rec = (log || []).find(r => isoToFull(r.d) === activeFull);
+    if (!rec) return;                            // 官方还没出这天的记录，等下次打开再判
+    applyDrawForDate(activeFull, rec.s);
+  } catch (e) {
+  } finally { jxAutoBusy = false; }
+}
+
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.style.display = "block";
@@ -3898,6 +3922,7 @@ document.getElementById("btnDemo").onclick = () => {
   toast("示例已填入，点「录入保存」或等待自动录入");
 };
 seedJX();
+setTimeout(() => { autoJudgeAfterInput(); }, 1800);
 renderNumChips();
 previewNum();
 initDateBar();
