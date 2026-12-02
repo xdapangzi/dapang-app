@@ -284,6 +284,32 @@
   .dc-row .balls b { color: var(--red); }
   .dc-fill { margin-left: auto; background: #fff; border: 1px solid var(--red); color: var(--red); font-size: 11px; padding: 4px 9px; border-radius: 6px; white-space: nowrap; font-weight: 600; }
   .dc-filled { color: #0f7b46; font-weight: 700; font-size: 11px; margin-left: auto; white-space: nowrap; }
+  /* 筛选面板：位置 / 生肖 / 年份 */
+  /* 澳门 / 香港 数据源切换 */
+  .dc-src { display: flex; gap: 6px; margin-bottom: 8px; }
+  .dc-src button { flex: 1; padding: 7px 0; font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); background: #fff; border-radius: 8px; color: #555; }
+  .dc-src button.on { background: #1f2329; color: #fff; border-color: #1f2329; }
+  .dc-fgrp { margin-top: 8px; }
+  .dc-flab { font-size: 10.5px; color: #8a8f9c; font-weight: 700; margin-bottom: 4px; display: flex; align-items: baseline; gap: 6px; }
+  .dc-flab em { font-style: normal; font-weight: 400; color: var(--sub); }
+  .dc-pos { display: flex; gap: 4px; }
+  .dc-pos button { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 6px 0; color: #333; white-space: nowrap; }
+  .dc-pos button.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .dc-f { padding: 5px 2px; }
+  .dc-f .n { font-size: 9px; }
+  .dc-f .n2 { font-size: 8.5px; color: #a3a8b4; margin-top: 1px; }
+  .dc-f.on .n2 { color: rgba(255,255,255,.78); }
+  /* 彩球记录行（对齐开奖网站样式） */
+  .dc-balls { display: flex; gap: 4px; margin-top: 5px; }
+  .dc-ball { flex: 1; min-width: 0; border-radius: 5px; text-align: center; padding: 4px 0 3px; line-height: 1.05; color: #fff; }
+  .dc-ball i { display: block; font-style: normal; font-size: 16px; font-weight: 800; letter-spacing: .2px; }
+  .dc-ball em { display: block; font-style: normal; font-size: 9px; opacity: .92; margin-top: 1px; }
+  .dc-ball.red { background: #e0392e; }
+  .dc-ball.blue { background: #1f6fd0; }
+  .dc-ball.green { background: #0f9d58; }
+  .dc-ball.off { opacity: .26; }
+  .dc-ball.q { outline: 2px solid #fff; box-shadow: 0 0 0 2px #2b2f36; }
+  .dc-row .no { color: #2b2f36; }
   .dc-sync { background: #fff8e6; border: 1px solid #f0c36a; border-radius: 9px; padding: 7px 10px; font-size: 11.5px; line-height: 1.65; margin-bottom: 8px; }
   .dc-sync.ok { background: #eefaf3; border-color: #9ad9b8; }
   .dc-search { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -1619,6 +1645,10 @@ function openDrawModal() {
         "<div class='dc-head-acts'><button class='dc-hand' id='dcManualOpen'>手动确认开奖</button><button class='dc-close' id='dcClose'>关闭</button></div></div>" +
       "<div class='dc-body'>" +
         "<div class='dc-sec'>" +
+          "<div class='dc-src'>" +
+            "<button data-src='mo' class='on'>澳门开奖记录</button>" +
+            "<button data-src='hk'>香港开奖记录</button>" +
+          "</div>" +
           "<div class='dc-sec-t'>开奖记录 <span id='dcLogCount'></span></div>" +
           "<div class='hint' id='dcStatus' style='margin:0 0 8px'></div>" +
           "<div id='dcSync'></div>" +
@@ -1626,8 +1656,10 @@ function openDrawModal() {
             "<input type='text' id='dcSearch' placeholder='搜日期 / 期号 / 生肖 / 号码'>" +
             "<label><input type='checkbox' id='dcUnfilled' style='width:15px;height:15px'>只看未填</label>" +
           "</div>" +
-          "<details class='dc-prob' id='dcProb'><summary>📊 生肖概率 · 号码走势</summary>" +
-            "<div class='dc-fgrid' id='dcFgrid'></div>" +
+          "<div class='dc-fgrp'><div class='dc-flab'>位置</div><div class='dc-pos' id='dcPosRow'></div></div>" +
+          "<div class='dc-fgrp'><div class='dc-flab'>生肖 <em id='dcFilterInfo'>点生肖看今年 / 近100期概率</em></div><div class='dc-fgrid' id='dcFgrid'></div></div>" +
+          "<div class='dc-fgrp'><div class='dc-flab'>年份</div><div class='dc-pos' id='dcYearRow'></div></div>" +
+          "<details class='dc-prob' id='dcProb'><summary>📊 号码走势 · 明细</summary>" +
             "<div id='dcStat'></div>" +
           "</details>" +
           "<div id='dcList' style='margin-top:8px'><div class='dc-empty'>加载中…</div></div>" +
@@ -1646,6 +1678,13 @@ function openDrawModal() {
     dcRenderFilters(); dcRenderStat(); dcRenderList();
   };
   document.getElementById("dcUnfilled").onchange = e => { drawLogUnfilled = e.target.checked; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
+  // 每次打开默认澳门记录
+  dcSource = "mo";
+  dcFilter = ""; dcPos = -1; dcYear = ""; dcYearMore = false;
+  ov.querySelectorAll(".dc-src button").forEach(b => {
+    b.classList.toggle("on", b.dataset.src === "mo");
+    b.onclick = () => dcSwitchSource(b.dataset.src);
+  });
   document.getElementById("dcManualOpen").onclick = openManualDraw;
   // 换了一天就用那天的开奖做默认选中，同一天再打开保留上次点选
   if (dcSelDate !== activeFull) { dcSelDate = activeFull; drawSel = loadDraws()[activeFull] || null; }
@@ -2499,6 +2538,12 @@ function runSearch() {
 /* ---------- 📅 开奖记录 + 生肖概率统计（已并入开奖中心） ---------- */
 let drawLog = null, drawLogShown = 40, drawLogQ = "", drawLogUnfilled = false, drawLogLoading = false;
 let dcFilter = "";      // 记录筛选：生肖（空=全部）
+let dcPos = -1;         // 位置筛选：0-5 平码，6 特码，-1 全部
+let dcYear = "";        // 年份筛选：空=全部
+let dcYearMore = false; // 年份行是否展开全部
+let dcSource = "mo";       // 开奖数据源：mo=澳门，hk=香港
+let drawLogHk = null;      // 香港开奖记录（懒加载）
+let drawLogHkLoading = false;
 let dcSelDate = "";     // 上次打开弹窗时的归属日期（用于切换日期时重置选中）
 
 function isoToFull(iso) {
@@ -2508,6 +2553,7 @@ function isoToFull(iso) {
 
 // 记录列表 / 概率统计的数据源：官方历史 + 手动补录（同日期手动优先，避免重复）
 function dcRecs() {
+  if (dcSource === "hk") return (drawLogHk || []).slice().sort((a, b) => String(b.d).localeCompare(String(a.d)));
   const man = loadManDraws();
   const out = (drawLog || []).filter(r => !man[isoToFull(r.d)]);
   Object.keys(man).forEach(k => out.push(man[k]));
@@ -2527,6 +2573,14 @@ function dcYearRecs() {
 function dcRenderToday() {
   const st = document.getElementById("dcStatus");
   if (!st) return;
+  if (dcSource === "hk") {
+    const recs = drawLogHk || [];
+    if (!recs.length) { st.innerHTML = drawLogHkLoading ? "<b>香港六合彩</b> · 记录加载中…" : "<b>香港六合彩</b> · 记录加载失败，请联网后重开"; return; }
+    const latest = recs[0];
+    st.innerHTML = "<b>香港六合彩</b> · 最新第 " + latest.i + " 期 " + latest.d +
+      " 开奖 <b style='color:var(--red)'>" + esc(latest.s) + "</b> · 共 " + recs.length + " 期（仅查看与概率统计）";
+    return;
+  }
   const today = fullDate(new Date()), yest = fullDate(new Date(Date.now() - 864e5));
   const tag = activeFull === today ? "今天" : activeFull === yest ? "昨天" : "补录";
   const cur = loadDraws()[activeFull];
@@ -2542,47 +2596,123 @@ function dcRenderToday() {
   st.innerHTML = out + " · " + jx.length + " 组九肖";
 }
 
-// ② 生肖筛选方块（白底=未选，点亮=正在看；显示今年开奖次数与占比）
+// 波色：红 / 蓝 / 绿（六合彩标准）
+const DC_RED = [1,2,7,8,12,13,18,19,23,24,29,30,34,35,40,45,46];
+const DC_BLUE = [3,4,9,10,14,15,20,25,26,31,36,37,41,42,47,48];
+function waveOf(n) { n = +n; return DC_RED.indexOf(n) >= 0 ? "red" : (DC_BLUE.indexOf(n) >= 0 ? "blue" : "green"); }
+
+// 单个生肖的今年 / 近100期概率（按 7 个位置出现计）
+function dcZStat(z) {
+  const all = dcRecs();
+  const { year, recs: yr } = dcYearRecs();
+  const l100 = all.slice(0, 100);
+  const hit = r => (r.z || []).indexOf(z) >= 0;   // 统一口径：7 码中出现即算
+  const yK = yr.filter(hit).length;
+  const k100 = l100.filter(hit).length;
+  const asDraw = yr.filter(r => r.s === z).length;
+  return { year, yN: yr.length, yK, k100, k100N: l100.length, asDraw,
+           pct: yr.length ? (yK / yr.length * 100).toFixed(1) : "0.0" };
+}
+
+// 筛选面板：位置（平一~特码）+ 生肖（带今年/近100概率）+ 年份
 function dcRenderFilters() {
-  const box = document.getElementById("dcFgrid");
-  if (!box) return;
   const { year, recs } = dcYearRecs();
-  const cnt = {};
-  recs.forEach(r => { cnt[r.s] = (cnt[r.s] || 0) + 1; });
-  box.innerHTML = ZODIACS.map(z => {
-    const k = cnt[z] || 0;
-    const pct = recs.length ? (k / recs.length * 100).toFixed(1) : "0.0";
-    return "<button class='dc-f" + (dcFilter === z ? " on" : "") + "' data-z='" + z + "'>" +
-      "<div class='z'>" + z + "</div><div class='n'>" + k + "次 " + pct + "%</div></button>";
-  }).join("");
-  box.querySelectorAll("button[data-z]").forEach(b => {
-    b.onclick = () => {
-      dcFilter = dcFilter === b.dataset.z ? "" : b.dataset.z;
-      dcRenderFilters(); dcRenderStat(); dcRenderList();
-    };
-  });
+  const all = dcRecs();
+  const l100 = all.slice(0, 100);
+
+  // 位置行
+  const posBox = document.getElementById("dcPosRow");
+  if (posBox) {
+    const names = ["平一", "平二", "平三", "平四", "平五", "平六", "特码"];
+    posBox.innerHTML = names.map((n, i) =>
+      "<button class='" + (dcPos === i ? "on" : "") + "' data-p='" + i + "'>" + n + "</button>").join("") +
+      "<button class='" + (dcPos === -1 ? "on" : "") + "' data-p='-1'>还原</button>";
+    posBox.querySelectorAll("button[data-p]").forEach(b => {
+      b.onclick = () => { dcPos = +b.dataset.p; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
+    });
+  }
+
+  // 生肖块：今年次数 + 占比 / 近100期次数
+  const box = document.getElementById("dcFgrid");
+  if (box) {
+    const hitOf = (r, z) => (r.z || []).indexOf(z) >= 0;   // 统一口径：7 码中出现即算
+    box.innerHTML = ZODIACS.map(z => {
+      const yK = recs.filter(r => hitOf(r, z)).length;
+      const k100 = l100.filter(r => hitOf(r, z)).length;
+      const pct = recs.length ? (yK / recs.length * 100).toFixed(1) : "0.0";
+      return "<button class='dc-f" + (dcFilter === z ? " on" : "") + "' data-z='" + z + "'>" +
+        "<div class='z'>" + z + "</div>" +
+        "<div class='n'>" + yK + "次 " + pct + "%</div>" +
+        "<div class='n2'>近100 " + k100 + "次</div></button>";
+    }).join("");
+    box.querySelectorAll("button[data-z]").forEach(b => {
+      b.onclick = () => {
+        dcFilter = dcFilter === b.dataset.z ? "" : b.dataset.z;
+        drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList();
+      };
+    });
+  }
+
+  // 年份行
+  const yBox = document.getElementById("dcYearRow");
+  if (yBox) {
+    const years = Array.from(new Set(all.map(r => String(r.d).slice(0, 4)))).sort().reverse();
+    const shown = dcYearMore ? years : years.slice(0, 4);
+    let html = "<button class='" + (dcYear === "" ? "on" : "") + "' data-y=''>全部</button>" +
+      shown.map(y => "<button class='" + (dcYear === y ? "on" : "") + "' data-y='" + y + "'>" + y + "</button>").join("");
+    if (years.length > 4 && !dcYearMore) html += "<button data-y='__more'>更多+</button>";
+    yBox.innerHTML = html;
+    yBox.querySelectorAll("button[data-y]").forEach(b => {
+      b.onclick = () => {
+        const v = b.dataset.y;
+        if (v === "__more") { dcYearMore = true; dcRenderFilters(); return; }
+        dcYear = (v === "" ? "" : (dcYear === v ? "" : v));
+        drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList();
+      };
+    });
+  }
+
+  // 选中生肖的概率摘要（显示在生肖标题右侧）
+  const info = document.getElementById("dcFilterInfo");
+  if (info) {
+    if (dcFilter) {
+      const st = dcZStat(dcFilter);
+      info.innerHTML = "「" + dcFilter + "」7 码出现 " + st.yK + " 次 " + st.pct + "% · 近100期 " + st.k100 + " 次";
+    } else {
+      info.innerHTML = "点生肖看今年 / 近100期概率（7 码出现即算）";
+    }
+  }
+
   const c = document.getElementById("dcLogCount");
-  if (c) c.textContent = (dcRecs().length ? "共 " + dcRecs().length + " 期 · " : "") + year + " 年 " + recs.length + " 期";
+  if (c) {
+    const base = dcYear ? all.filter(r => String(r.d).slice(0, 4) === dcYear).length : all.length;
+    c.textContent = "共 " + all.length + " 期" + (dcYear ? " · " + dcYear + " 年 " + base + " 期" : "") +
+      (dcFilter ? " · 含「" + dcFilter + "」" : "");
+  }
 }
 
 function dcStatFor(z) {
   const recs = dcRecs();
   const { year, recs: yr } = dcYearRecs();
-  const yK = yr.filter(r => r.s === z).length;
+  const hit = r => (r.z || []).indexOf(z) >= 0;
+  const yK = yr.filter(hit).length;
   const l100 = recs.slice(0, 100);
-  const k100 = l100.filter(r => r.s === z).length;
+  const k100 = l100.filter(hit).length;
   let miss = 0;
-  for (const r of recs) { if (r.s === z) break; miss++; }
-  const trend = recs.slice(0, 30).map(r => r.s === z).reverse(); // 左旧右新
+  for (const r of recs) { if (hit(r)) break; miss++; }
+  const trend = recs.slice(0, 30).map(hit).reverse(); // 左旧右新
   const dist = {}, numZ = {}, numAll = {};
   yr.forEach(r => {
-    if (r.s === z) dist[r.sn] = (dist[r.sn] || 0) + 1;
-    if (!numZ[r.sn]) numZ[r.sn] = r.s; // 以最新一期为准（跨年换号码表）
-    r.n.forEach(n => { numAll[n] = (numAll[n] || 0) + 1; });
+    (r.n || []).forEach((n, k) => {
+      numAll[n] = (numAll[n] || 0) + 1;
+      if ((r.z || [])[k] === z) dist[n] = (dist[n] || 0) + 1;
+      if (numZ[n] === undefined) numZ[n] = (r.z || [])[k]; // 以最新一期为准（跨年换号码表）
+    });
   });
   const distArr = Object.keys(dist).map(n => ({ n: +n, k: dist[n] })).sort((a, b) => b.k - a.k);
   const nums = Object.keys(numZ).filter(n => numZ[n] === z).map(Number).sort((a, b) => a - b);
-  return { z, year, yK, yN: yr.length, k100, k100N: l100.length, miss, trend, distArr, nums, numAll };
+  const asDraw = yr.filter(r => r.s === z).length;
+  return { z, year, yK, yN: yr.length, k100, k100N: l100.length, miss, trend, distArr, nums, numAll, asDraw };
 }
 
 function dcStatForNum(n) {
@@ -2623,7 +2753,7 @@ function dcRenderStat() {
       "</div>" +
       "<div style='font-size:10.5px;color:var(--sub);margin-top:6px'>近 30 期走势（左旧右新，红=开出，金框=最新一期）</div>" +
       "<div class='dc-trend'>" + trendHtml(s.trend) + "</div>" +
-      "<div style='font-size:10.5px;color:var(--sub);margin-top:7px'>今年开奖号分布</div>" +
+      "<div style='font-size:10.5px;color:var(--sub);margin-top:7px'>今年该生肖号码分布（7 个位置）</div>" +
       "<div class='dc-numdist'>" + distHtml + "</div>" +
       (numHtml ? "<div style='font-size:10.5px;color:var(--sub);margin-top:7px'>该生肖号码在今年每期 7 个号码中出现次数</div><div class='dc-numdist'>" + numHtml + "</div>" : "") +
       "</div>";
@@ -2669,6 +2799,7 @@ function dcRenderSync(html, ok) {
 // 自动同步：打开就检查当天是否已有官方开奖，有就自动填入并判定，用户无需再手填
 function dcAutoSync() {
   if (!document.getElementById("dcSync")) return;
+  if (dcSource === "hk") { dcRenderSync(""); const el = document.getElementById("dcSync"); if (el) el.innerHTML = ""; return; }
   if (!drawLog || !drawLog.length) { dcRenderSync(""); return; }
   const draws = loadDraws();
   const rec = drawLog.find(r => isoToFull(r.d) === activeFull);
@@ -2711,13 +2842,42 @@ async function loadDrawLog() {
   dcRenderList();
 }
 
+async function loadDrawLogHk() {
+  if (drawLogHk) { dcRenderToday(); dcRenderFilters(); dcRenderStat(); dcRenderList(); return; }
+  drawLogHkLoading = true;
+  dcRenderList();
+  try {
+    const r = await fetch("draws_hk.json", { cache: "no-store" });
+    drawLogHk = await r.json();
+  } catch (e) {
+    drawLogHk = null;
+  }
+  drawLogHkLoading = false;
+  dcRenderToday(); dcRenderFilters(); dcRenderStat(); dcRenderList();
+}
+
+// 切换澳门 / 香港记录
+function dcSwitchSource(src) {
+  if (dcSource === src) return;
+  dcSource = src;
+  dcFilter = ""; dcPos = -1; dcYear = ""; dcYearMore = false; drawLogShown = 40;
+  document.querySelectorAll(".dc-src button").forEach(b => b.classList.toggle("on", b.dataset.src === src));
+  const unf = document.getElementById("dcUnfilled");
+  if (unf) unf.closest("label").style.display = src === "hk" ? "none" : "flex";
+  const manBtn = document.getElementById("dcManualOpen");
+  if (manBtn) manBtn.style.display = src === "hk" ? "none" : "";
+  dcRenderToday(); dcRenderFilters(); dcRenderStat(); dcRenderList();
+  dcAutoSync();                    // 香港模式内部会清空澳门同步提示
+  if (src === "hk") loadDrawLogHk();
+}
+
 function dcRenderList() {
   const box = document.getElementById("dcList");
   if (!box) return;
-  if (drawLogLoading) { box.innerHTML = "<div class='dc-empty'>开奖数据加载中…</div>"; return; }
+  if (dcSource === "hk" ? drawLogHkLoading : drawLogLoading) { box.innerHTML = "<div class='dc-empty'>开奖数据加载中…</div>"; return; }
   const allRecs = dcRecs();
   if (!allRecs.length) {
-    box.innerHTML = "<div class='dc-empty'>开奖数据暂时加载不到。<br>请确认手机联网后重开此窗口。</div>";
+    box.innerHTML = "<div class='dc-empty'>" + (dcSource === "hk" ? "香港开奖数据暂时加载不到。" : "开奖数据暂时加载不到。") + "<br>请确认手机联网后重开此窗口。</div>";
     return;
   }
   const q = drawLogQ.trim(), qNum = /^\d{1,2}$/.test(q) ? +q : null;
@@ -2725,35 +2885,45 @@ function dcRenderList() {
   let rows = allRecs.filter(r => {
     const full = isoToFull(r.d);
     if (drawLogUnfilled && draws[full]) return false;
-    if (dcFilter && r.s !== dcFilter) return false;
+    if (dcYear && String(r.d).slice(0, 4) !== dcYear) return false;
+    if (dcFilter) {
+      if (dcPos >= 0) { if ((r.z || [])[dcPos] !== dcFilter) return false; }
+      else if ((r.z || []).indexOf(dcFilter) < 0) return false;
+    }
     if (!q) return true;
     if (r.d.includes(q)) return true;
     if (String(r.i) === q) return true;
-    if (r.z.join("").includes(q)) return true;
+    if ((r.z || []).join("").includes(q)) return true;
     if (r.s === q) return true;
-    if (qNum !== null && r.n.includes(qNum)) return true;
+    if (qNum !== null && (r.n || []).indexOf(qNum) >= 0) return true;
     return false;
   });
   const shown = rows.slice(0, drawLogShown);
-  let html = "<div style='font-size:11px;color:var(--sub)'>筛选出 " + rows.length + " 期" +
+  const posName = dcPos >= 0 ? ["平一", "平二", "平三", "平四", "平五", "平六", "特码"][dcPos] : "";
+  let html = "<div style='font-size:11px;color:var(--sub);margin:6px 0 2px'>筛选出 " + rows.length + " 期" +
     (rows.length > shown.length ? "，显示前 " + shown.length + " 期" : "") +
-    (dcFilter ? " · 只看「" + dcFilter + "」开奖" : "") + "</div>";
+    (dcFilter ? " · 含「" + dcFilter + "」" : "") +
+    (posName ? (dcFilter ? " · " + posName + "位" : " · 仅突出" + posName + "位，未筛选") : "") +
+    (dcYear ? " · " + dcYear + " 年" : "") + "</div>";
   html += shown.map(r => {
     const full = isoToFull(r.d);
     const has = draws[full];
-    const balls = r.n.map((n, k) => {
+    const title = (r.i ? "第" + r.i + "期" : "手动") + "(开奖时间:" + r.d + ")";
+    const balls = (r.n || []).map((n, k) => {
       const nn = String(n).padStart(2, "0");
-      if (k === 6) return "<b>" + nn + r.z[k] + "</b>";
-      return (qNum !== null && n === qNum) ? "<span style='color:#1a56db;font-weight:700'>" + nn + r.z[k] + "</span>" : nn + r.z[k];
-    }).join(" ");
-    return "<div class='dc-row" + (dcFilter && r.s === dcFilter ? " hit" : "") + "'>" +
+      const off = dcPos >= 0 && k !== dcPos;
+      const hitQ = qNum !== null && n === qNum;
+      return "<span class='dc-ball " + waveOf(n) + (off ? " off" : "") + (hitQ ? " q" : "") + "'>" +
+        "<i>" + nn + "</i><em>" + ((r.z || [])[k] || "") + "</em></span>";
+    }).join("");
+    return "<div class='dc-row" + (dcFilter && (r.z || []).indexOf(dcFilter) >= 0 ? " hit" : "") + "'>" +
       "<div class='dc-row-top'>" +
-        "<span class='no'>" + (r.i ? "第" + r.i + "期" : "手动") + "</span>" +
-        "<span class='dt'>" + r.d.slice(5) + "</span>" +
-        (has ? "<span class='dc-filled'>已填 " + esc(has) + "</span>"
-             : "<button class='dc-fill' data-fill='" + full + "' data-z='" + r.s + "'>填入这天</button>") +
+        "<span class='no'>" + title + "</span>" +
+        (dcSource === "hk" ? "" :
+          (has ? "<span class='dc-filled'>已填 " + esc(has) + "</span>"
+               : "<button class='dc-fill' data-fill='" + full + "' data-z='" + r.s + "'>填入这天</button>")) +
       "</div>" +
-      "<div class='balls'>" + balls + "</div>" +
+      "<div class='dc-balls'>" + balls + "</div>" +
       "</div>";
   }).join("");
   box.innerHTML = html;
