@@ -1311,7 +1311,8 @@ function runStats() {
   renderTrend(store);
   renderDrawAll(store);
   // 今日错肖清单：按统计范围的目标日期刷新（官方开奖判完后自动列出判错的九肖）
-  try { renderWrongList(scopeTargetFull()); } catch (e) {}
+  // 错肖按钮只认今天（等当天开奖抓取判定），不跟随统计范围
+  try { renderWrongList(fullDate(new Date())); } catch (e) {}
 }
 
 // ===== 仔细核对：从原始资料逐字重新数生肖，与主统计逐项比对，零误差校验 =====
@@ -3141,7 +3142,8 @@ function wrongListOfDay(day) {
   return rows;
 }
 function renderWrongList(day) {
-  day = day || activeFull;
+  // 错肖按钮只认「今天」：等今天 21:40 后抓到当天开奖判出错肖才有内容，不跟随统计范围
+  day = day || fullDate(new Date());
   const rows = wrongListOfDay(day);
   const topBtn = document.getElementById("btnCopyWrongTop");
   if (!rows.length) {
@@ -3166,7 +3168,7 @@ function copyWrongList() {
     .catch(() => toast("复制失败，请手动选择文本复制"));
 }
 function rows_count() {
-  try { return wrongListOfDay(activeFull).length; } catch (e) { return "若干"; }
+  try { return wrongListOfDay(fullDate(new Date())).length; } catch (e) { return "若干"; }
 }
 
 // ===== 按日期查任意一天：统计资料 + 错九肖，常驻显眼，一键复制 =====
@@ -4220,7 +4222,8 @@ setTimeout(() => {
 // 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
 startNightlyWatcher();
 // 打开页面时若当天已判定过错肖，直接显示清单
-try { renderWrongList(scopeTargetFull()); } catch (e) {}
+// 打开页面时若今天已判出错肖，直接显示（只认今天，不跟随统计范围）
+try { renderWrongList(fullDate(new Date())); } catch (e) {}
 </script>
 </body>
 </html>
