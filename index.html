@@ -855,6 +855,12 @@ function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt
 /* ---------- 清洗行首水印：大胖 + 日期时间，只留「名字 + 几肖 + 生肖 + 对错符号」 ---------- */
 function cleanLine(s) {
   let t = String(s);
+  // 兼容「整行被【】/[]/（）包住」的转发格式，如【大胖/2026年12月02日 19:18/49九肖…❌】
+  // 先剥掉成对外层括号，避免删完日期时间后残留 【// 污染名字
+  t = t.replace(/^\s*【\s*(.*?)\s*】\s*$/, "$1");
+  t = t.replace(/^\s*\[\s*(.*?)\s*\]\s*$/, "$1");
+  t = t.replace(/^\s*（\s*(.*?)\s*）\s*$/, "$1");
+  t = t.replace(/^\s*\(\s*(.*?)\s*\)\s*$/, "$1");
   t = t.replace(/大\s*胖/g, "");                                   // 大胖（可带空格）
   t = t.replace(/[\[【（(]\s*\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}[\s:：]\d{1,2}:\d{2}(:\d{2})?\s*[\]】）)]/g, ""); // [2026-12-02 19:35:20]
   t = t.replace(/\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}\s+\d{1,2}:\d{2}(:\d{2})?/g, "");  // 2026-12-02 19:35:00
@@ -863,6 +869,9 @@ function cleanLine(s) {
   t = t.replace(/\d{1,2}[\/\-]\d{1,2}\s+\d{1,2}:\d{2}(:\d{2})?/g, "");          // 12-02 19:35
   t = t.replace(/(上午|下午|中午|凌晨|晚上|AM|PM)\s*/gi, "");       // 中文/英文时段
   t = t.replace(/(^|\s)\d{1,2}:\d{2}(:\d{2})?(?=\s|$)/g, "$1"); // 独立时间点 19:35
+  // 转发格式里「大胖/日期/资料」剩下的分隔斜杠，和落单的括号
+  t = t.replace(/[\/／\\]+/g, " ");                                // / ／ \ 分隔符号
+  t = t.replace(/^[\[【（(]\s*/, "").replace(/\s*[\]】）)]$/, ""); // 落单的首尾括号
   t = t.replace(/\s{2,}/g, " ").trim();
   return t;
 }
@@ -870,12 +879,13 @@ function cleanLine(s) {
 /* ---------- 解析一行资料 ---------- */
 function parseLine(line, n2z, idx) {
   line = cleanLine(line);
-  // 结果标记：✅ 对；❌ 可叠加（❌❌ = 连错两次）
+  // 行尾 ✅❌ 是「上一期」结果提示，不代表当天判定。
+  // 当天对错一律等开奖后按真实开奖自动判，连错从历史同名资料逐日续上；
+  // 所以录入时不写 mark/crosses，留空等待 backfill / applyDrawForDate 回填。
   const okCount = (line.match(/[✅✔]/g) || []).length;
   const crossCount = (line.match(/[❌]/g) || []).length;
+  const hintMark = crossCount > 0 ? "no" : okCount > 0 ? "ok" : "";  // 仅作上一期提示，不参与当天判定
   let mark = "", crosses = 0;
-  if (crossCount > 0) { mark = "no"; crosses = crossCount; }
-  else if (okCount > 0) { mark = "ok"; }
 
   // 生肖集合
   let zs = [];
@@ -912,7 +922,7 @@ function parseLine(line, n2z, idx) {
   // 档次以实际生肖个数为准（标签只用于核对）：写九肖实际8个 → 归八肖
   const cat = distinct;
   const mismatch = !!lm && labelCat !== null && labelCat !== distinct;
-  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
+  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
 }
 
 /* ---------- 九肖资料预置（11/30、12/1 两天，首次打开自动写入，不覆盖已有同名同日资料） ---------- */
@@ -1224,13 +1234,17 @@ function saveInput(silent) {
   return added;
 }
 
-// ===== 自动录入：输入停顿 1.5 秒后自动保存 =====
+// ===== 自动录入：停止输入后自动保存（节流：连续快速粘贴也会周期保存，不会丢前面的段落） =====
 let autoSaveTimer = null;
+let lastAutoSaveAt = 0;
 function scheduleAutoSave() {
-  clearTimeout(autoSaveTimer);
+  if (autoSaveTimer) return; // 已有保存计时在跑：不重置，避免连续粘贴一直推后导致丢资料
+  const wait = Math.max(60, 1500 - (Date.now() - lastAutoSaveAt));
   autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    lastAutoSaveAt = Date.now();
     if (activeInput().value.trim()) saveInput(true);
-  }, 1500);
+  }, wait);
 }
 
 // ===== 统计（统一归类，手动触发）=====
@@ -1556,113 +1570,60 @@ function renderResult(groups) {
   const cntStr = (list) => sortedStr(stat(list).cnt);
 
   let answerHtml = "";
-  let textOut = "【生肖统计结果】\n";
-  const para = (label, body) => {
-    answerHtml += "<div style='margin-bottom:6px'>" + (label ? "<b>" + label + "</b><br>" : "") + body + "</div>";
-    if (label) textOut += label + "\n";
-    textOut += body + "\n";
+  let textOut = "【分类统计结果】";
+  const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
+  // 视频同款分段：一档一段 = 该档资料逐行 + 紧跟一句结论（12生肖全列，从多到少）
+  const seg = (title, list) => {
+    if (!list.length) return;
+    const s2 = stat(list);
+    const okL = list.filter(g => PM(g) === "ok"), noL = list.filter(g => PM(g) === "no");
+    const hLine = title + "（共" + list.length + "组）";
+    const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:10px 0 14px">' +
+      '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + hLine + '</div>' +
+      '<div style="font-size:12px;line-height:1.65;color:#333">' +
+      list.map(g => '<div>' + rawLine(g) + '</div>').join('') + '</div>' +
+      '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:5px;font-size:12px">' + cLine + '</div>';
+    textOut += "\n\n" + hLine + "\n" + list.map(g => rawLine(g)).join("\n") + "\n" + cLine;
+    if (okL.length) { const x = "上期✅" + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
+    if (noL.length) { const x = "上期❌" + noL.length + "组：" + concStr(stat(noL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
+    answerHtml += '</div>';
   };
-  // 相同组合：每组一行，组间空一行；符号原样保留；缺的生肖用括号
-  const emitClusters = (t) => {
-    if (!t.clusters.length) return;
-    answerHtml += "<div style='margin:6px 0 4px'><b>" + t.key + "相同组合：</b></div>";
-    textOut += "\n" + t.key + "相同组合：\n";
+  const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
+  if (t9) seg("九肖", t9.statList);
+  if (t8) seg("八肖", t8.statList);
+  if (t67) [6,7].forEach(c => { const part = t67.statList.filter(g=>g.cat===c); if (part.length) seg(c===6?"六肖":"七肖", part); });
+  const bichu = tiers.flatMap(t=>t.statList).filter(g=>/必出|必开/.test(g.name));
+  if (bichu.length) seg("必出", bichu);
+  // 辅助信息折叠保留，不打断主模板
+  let extra = "", extraTxt = "";
+  const emitClusters2 = (t) => {
+    if (!t || !t.clusters.length) return;
+    extra += '<div style="font-weight:700;margin:6px 0 4px">' + t.key + '相同组合：</div>';
+    extraTxt += "\n" + t.key + "相同组合：\n";
     t.clusters.forEach(c => {
       const line = c.arr.map(fullName).join("、") + "（缺" + c.arr[0].missing.join("") + "）";
-      answerHtml += "<div style='margin:0 0 9px'>" + line + "</div>";
-      textOut += "\n" + line + "\n";
+      extra += '<div style="font-size:12px;margin-bottom:4px">' + line + '</div>';
+      extraTxt += line + "\n";
     });
-    textOut += "\n";
   };
-
-  // 1) 按档次归类，固定顺序：八肖 → 九肖 → 合计 → 六七肖 → 必出。
-  //    批次按「固定代称名单」认，不按发送/粘贴顺序：名单1=第一批，名单2=第二批。
-  //    不在名单里的资料不单列批次段，只计入全档去重。
+  emitClusters2(t9); emitClusters2(t67);
   const nameHit = (g, names) => names.some(n => g.name === n || g.name.indexOf(n) === 0 || n.indexOf(g.name) === 0 && g.name.length >= 2);
   const batchOf = (g) => nameHit(g, BATCH_FIRST) ? 1 : nameHit(g, BATCH_SECOND) ? 2 : 0;
-  // 原样列出一组资料（每组一行），用于批次段和去重段前"列出统计的是哪些资料"
-  const listRows = (list) => {
-    list.forEach(g => {
-      const ln = rawLine(g);
-      answerHtml += "<div style='margin:0 0 1px;font-size:12px;color:#555'>" + ln + "</div>";
-      textOut += ln + "\n";
-    });
-    answerHtml += "<div style='height:5px'></div>";
-    textOut += "\n";
-  };
-  const emitBatches = (catTest, label) => {
-    const first  = groups.filter(g => catTest(g) && batchOf(g) === 1);
-    const second = groups.filter(g => catTest(g) && batchOf(g) === 2);
-    if (!first.length && !second.length) return;
-    if (first.length) {
-      listRows(first);
-      para("刚发" + first.length + "组" + label + "：", cntStr(first) + "。");
-      textOut += "\n";
-    }
-    if (second.length) {
-      listRows(second);
-      para("刚发" + second.length + "组" + label + "：", cntStr(second) + "。");
-      textOut += "\n";
-    }
-    if (first.length && second.length) {
-      const merged = first.concat(second);
-      para("前两次合并 " + merged.length + "组" + label + "：", cntStr(merged) + "。");
-      textOut += "\n";
-    }
-  };
-
-  const t8 = tiers.find(t => t.key === "八肖"), t9 = tiers.find(t => t.key === "九肖");
-  const t67 = tiers.find(t => t.key === "六七肖");
-  const allDedup = tiers.flatMap(t => t.statList); // 必出统计仍用全部
-
-  // 八肖：不列相同组合；批次段 → 首八肖单独统计 → 最后列出去重后的八肖统计
-  if (t8) {
-    emitBatches(g => g.cat === 8, "八肖");
-    // 首八肖单独统计：列出资料中含"首"的八肖，给组数和生肖次数
-    const shouList = t8.list.filter(g => /首/.test(g.name));
-    if (shouList.length) {
-      listRows(shouList);
-      para("首八肖" + shouList.length + "组：", cntStr(shouList) + "。");
-      textOut += "\n";
-    }
-    // 最后：去重后的八肖统计（先列出参与统计的资料）
-    listRows(t8.statList);
-    para("八肖去重共" + t8.statList.length + "组：", cntStr(t8.statList) + "。");
-  }
-  // 九肖：单独统计，无批次段；先列资料 → 相同组合 → 去重 → ✅ → ❌
-  if (t9) {
-    listRows(t9.list);
-    emitClusters(t9);
-    const okL = t9.statList.filter(g => PM(g) === "ok"), noL = t9.statList.filter(g => PM(g) === "no");
-    para("九肖去重共" + t9.statList.length + "组：", cntStr(t9.statList) + "。");
-    if (okL.length) para("", "上期✅" + okL.length + "组：" + cntStr(okL) + "。");
-    if (noL.length) para("", "上期❌" + noL.length + "组：" + cntStr(noL) + "。");
-  }
-  // 合计：去重后的八肖 + 去重后的九肖放一起，六七肖不纳入
-  const mainDedup = [t8, t9].filter(Boolean).flatMap(t => t.statList);
-  if (mainDedup.length) {
-    const n8 = t8 ? t8.statList.length : 0, n9 = t9 ? t9.statList.length : 0;
-    para("去重后八肖" + n8 + "组＋去重后九肖" + n9 + "组，共" + mainDedup.length + "组：", cntStr(mainDedup) + "。");
-  }
-  // 六七肖：六肖、七肖合并一档，位置固定在合计之后（无批次段）；先列参与统计的资料
-  if (t67) {
-    emitClusters(t67);
-    listRows(t67.statList);
-    para("六七肖" + t67.statList.length + "组：", cntStr(t67.statList) + "。");
-  }
-  // 其他
-  tiers.filter(t => t.key === "其他").forEach(t => {
-    para("其他" + t.statList.length + "组：", cntStr(t.statList) + "。");
+  [1,2].forEach(bn => {
+    const bl = groups.filter(g => batchOf(g) === bn);
+    if (!bl.length) return;
+    const bt = "第" + (bn===1?"一":"二") + "批共" + bl.length + "组：" + concStr(stat(bl).cnt) + "。";
+    extra += '<div style="font-size:12px;margin:4px 0">' + bt + '</div>';
+    extraTxt += "\n" + bt + "\n";
   });
-  // 必出资料单独统计（跨档次）；先列参与统计的资料
-  const bichu = allDedup.filter(g => /必出|必开/.test(g.name));
-  if (bichu.length) {
-    listRows(bichu);
-    para("必出" + bichu.length + "组：", cntStr(bichu) + "。");
+  const mainD = [t8,t9].filter(Boolean).flatMap(t=>t.statList);
+  if (mainD.length) { const mt = "合计（八肖＋九肖去重）共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。"; extra += '<div style="font-size:12px;margin:4px 0">'+mt+'</div>'; extraTxt += "\n"+mt+"\n"; }
+  if (extra) {
+    answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">更多统计（相同组合 / 批次 / 合计）</summary><div style="margin-top:6px">' + extra + '</div></details>';
+    textOut += "\n\n【更多统计】" + extraTxt;
   }
-
-  // 汇总（顶部显示一句话答案）
-  totalsEl.innerHTML = "<div style='background:#fdecea;border:1px solid #f5c6c2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.9'>" + answerHtml + "</div>";
+  totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7'>" + answerHtml + "</div>";
   document.getElementById("summaryCard").style.display = "block";
 
   // 分档次明细区块
