@@ -296,7 +296,7 @@
   .dc-pos button { flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 11px; padding: 6px 0; color: #333; white-space: nowrap; }
   .dc-pos button.on { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; }
   .dc-f { padding: 3px 0 3px; border-radius: 7px; letter-spacing: -.2px; }
-  .dc-f .n { font-size: 8.5px; }
+  .dc-f .n { font-size: 8px; }
   .dc-f .n2 { font-size: 7.5px; color: #a3a8b4; margin-top: 0; }
   .dc-f.on .n2 { color: rgba(255,255,255,.78); }
   /* 彩球记录行（对齐开奖网站样式） */
@@ -2649,8 +2649,8 @@ function dcRenderFilters() {
       const pct = recs.length ? (yK / recs.length * 100).toFixed(1) : "0.0";
       return "<button class='dc-f" + (dcFilter === z ? " on" : "") + "' data-z='" + z + "'>" +
         "<div class='z'>" + z + "</div>" +
-        "<div class='n'>" + yK + "次 " + pct + "%</div>" +
-        "<div class='n2'>近100 " + k100 + "次</div></button>";
+        "<div class='n'>" + yK + "/" + recs.length + "期</div>" +
+        "<div class='n2'>" + pct + "% · 近100 " + k100 + "</div></button>";
     }).join("");
     box.querySelectorAll("button[data-z]").forEach(b => {
       b.onclick = () => {
@@ -2684,7 +2684,7 @@ function dcRenderFilters() {
   if (info) {
     if (dcFilter) {
       const st = dcZStat(dcFilter);
-      info.innerHTML = "「" + dcFilter + "」7 码出现 " + st.yK + " 次 " + st.pct + "% · 近100期 " + st.k100 + " 次";
+      info.innerHTML = "「" + dcFilter + "」" + st.yK + "/" + st.yN + "期 " + st.pct + "% · 近100 " + st.k100 + "期 · 特码 " + st.asDraw + "次";
     } else {
       info.innerHTML = "点生肖看今年 / 近100期概率（7 码出现即算）";
     }
