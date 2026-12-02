@@ -227,6 +227,16 @@
   .dc-mbox #dcManCancel, .dc-mbox #dcManSave { padding: 9px 0; font-size: 14px; border-radius: 8px; }
   .dc-mbox #dcManCancel { flex: 1; }
   .dc-mbox #dcManSave { flex: 1.4; }
+  /* 7 码录入：前 6 平码 + 第 7 特码 */
+  .dc-mnums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+  .dc-mcell { text-align: center; }
+  .dc-mcell > span { display: block; font-size: 10px; color: #9aa0ad; margin-bottom: 3px; }
+  .dc-mcell.spec > span { color: var(--red); font-weight: 800; }
+  .dc-minput { width: 100%; text-align: center; font-size: 16px; padding: 8px 0; border: 1px solid #dde1ea; border-radius: 8px; background: #fff; color: var(--text); }
+  .dc-minput:focus { border-color: var(--red); outline: none; }
+  .dc-minput.spec { border-color: var(--red); color: var(--red); font-weight: 800; background: #fff7f6; }
+  .dc-mpv { margin-top: 8px; text-align: center; font-size: 12px; color: var(--sub); min-height: 17px; letter-spacing: .5px; }
+  .dc-mpv b { color: var(--red); }
 
   .dc-body { flex: 1; overflow: auto; padding: 12px 13px 22px; -webkit-overflow-scrolling: touch; }
   .dc-sec { margin-bottom: 12px; }
@@ -817,6 +827,9 @@ function setStatScope(scope) {
 }
 // 今日开奖记录：{ "2026年12月1日": "羊" }，每天一条
 function loadDraws() { try { return JSON.parse(localStorage.getItem("sx_draws") || "{}"); } catch(e) { return {}; } }
+// 手动补录的完整 7 码记录：{ "2026年12月2日": {i:0,d:"2026-12-02",n:[...],z:[...],s:"鸡",sn:22,manual:true} }
+function loadManDraws() { try { return JSON.parse(localStorage.getItem("sx_manualDraws") || "{}"); } catch(e) { return {}; } }
+function saveManDraws(d) { localStorage.setItem("sx_manualDraws", JSON.stringify(d)); }
 function saveDraws(d) { localStorage.setItem("sx_draws", JSON.stringify(d)); }
 
 /* ---------- 录入即回填：从趋势图开奖记录补 ✅/❌ ----------
@@ -1511,50 +1524,84 @@ function renderDrawButtons() {
   };
   fill(document.getElementById("drawZbtns"), "small");
 }
-// ✍️ 手动确认开奖：独立浮层，从右上角按钮进入，避免在页面里误触
-let dcManZ = "";
+// ✍️ 手动确认开奖：填 7 个号码（第 7 个是特码），自动换算生肖
+function numMapFor(full) {
+  const y = (/(\d{4})年/.exec(full || "") || [])[1] || "";
+  const recs = drawLog || [];
+  const map = {};
+  const sameYear = y ? recs.filter(r => String(r.d).slice(0, 4) === y) : [];
+  const src = sameYear.length ? sameYear : recs.slice(0, 1);
+  src.forEach(r => (r.n || []).forEach((n, k) => { if (map[n] === undefined) map[n] = (r.z || [])[k] || ""; }));
+  return map;
+}
 function openManualDraw() {
   let ov = document.getElementById("dcManOv");
   if (ov) ov.remove();
   ov = document.createElement("div");
   ov.id = "dcManOv";
   ov.className = "dc-mov";
+  const cells = [0,1,2,3,4,5,6].map(i =>
+    "<div class='dc-mcell" + (i === 6 ? " spec" : "") + "'>" +
+      "<span>" + (i === 6 ? "特码" : (i + 1)) + "</span>" +
+      "<input class='dc-minput" + (i === 6 ? " spec" : "") + "' id='dcN" + i + "' maxlength='2' inputmode='numeric' autocomplete='off' placeholder='--'>" +
+    "</div>").join("");
   ov.innerHTML =
     "<div class='dc-mbox'>" +
       "<div class='dc-mbox-t'>✍️ 手动确认开奖</div>" +
-      "<div class='hint' style='margin:0 0 10px'>选一天 + 一个生肖，保存后立即重算那天的九肖对错。会覆盖该日期原有的开奖记录。</div>" +
+      "<div class='hint' style='margin:0 0 8px'>按开奖顺序填 7 个号码，第 7 个是特码；保存后自动换算生肖并重算当天九肖。</div>" +
       "<input type='date' id='dcManDate'>" +
-      "<div class='dc-mgrid' id='dcManGrid'></div>" +
-      "<div style='display:flex;gap:8px;margin-top:12px'>" +
+      "<div class='dc-mnums' id='dcNums'>" + cells + "</div>" +
+      "<div class='dc-mpv' id='dcNumPv'>填满 7 个号码后自动显示对应生肖</div>" +
+      "<div style='display:flex;gap:8px;margin-top:10px'>" +
         "<button class='ghost' id='dcManCancel'>取消</button>" +
         "<button id='dcManSave'>保存并判定</button>" +
       "</div>" +
     "</div>";
   document.body.appendChild(ov);
   document.getElementById("dcManDate").value = inputFromFull(activeFull);
-  dcManZ = loadDraws()[activeFull] || drawSel || "";
-  renderManGrid();
+  const inputs = Array.from(ov.querySelectorAll(".dc-minput"));
+  const pv = () => {
+    const f = fullFromInput(document.getElementById("dcManDate").value);
+    const map = numMapFor(f);
+    document.getElementById("dcNumPv").innerHTML = inputs.map((el, i) => {
+      const n = parseInt(el.value, 10);
+      const z = (n >= 1 && n <= 49) ? (map[n] || "?") : "·";
+      return i === 6 ? "<b>" + z + "（特）</b>" : z;
+    }).join(" ");
+  };
+  inputs.forEach((el, i) => {
+    el.addEventListener("input", () => {
+      el.value = el.value.replace(/\D/g, "").slice(0, 2);
+      pv();
+      if (el.value.length === 2 && i < 6) inputs[i + 1].focus();
+    });
+    el.addEventListener("keydown", e => {
+      if (e.key === "Backspace" && !el.value && i > 0) inputs[i - 1].focus();
+    });
+  });
+  document.getElementById("dcManDate").addEventListener("change", pv);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   document.getElementById("dcManCancel").onclick = () => ov.remove();
   document.getElementById("dcManSave").onclick = () => {
     const f = fullFromInput(document.getElementById("dcManDate").value);
     if (!f) { toast("请先选择日期"); return; }
-    if (!dcManZ) { toast("请选择开奖的生肖"); return; }
+    const nums = inputs.map(el => parseInt(el.value, 10));
+    if (nums.some(n => !(n >= 1 && n <= 49))) { toast("请填满 7 个号码（01–49）"); return; }
+    if (new Set(nums).size !== 7) { toast("7 个号码不能重复"); return; }
+    const map = numMapFor(f);
+    const zs = nums.map(n => map[n] || "");
+    if (zs.some(z => !z)) { toast("有号码查不到生肖，请核对号码"); return; }
+    const s = zs[6], sn = nums[6];
     const before = loadDraws()[f];
-    applyDrawForDate(f, dcManZ);
-    if (f === activeFull) { drawSel = dcManZ; dcSelDate = activeFull; }
+    const man = loadManDraws();
+    man[f] = { i: 0, d: inputFromFull(f), n: nums, z: zs, s: s, sn: sn, manual: true };
+    saveManDraws(man);
+    applyDrawForDate(f, s);
+    if (f === activeFull) { drawSel = s; dcSelDate = activeFull; }
     ov.remove();
     dcRenderToday(); dcAutoSync(); dcRenderFilters(); dcRenderStat(); dcRenderList();
-    toast(before ? "已覆盖 " + f + " 的开奖并重算" : "已填入 " + f + " 的开奖并判定");
+    toast((before ? "已覆盖 " : "已填入 ") + f + " 的 7 个号码，开奖生肖「" + s + "」");
   };
-}
-function renderManGrid() {
-  const box = document.getElementById("dcManGrid");
-  if (!box) return;
-  box.innerHTML = ZODIACS.map(z => "<button class='dc-mbtn" + (z === dcManZ ? " on" : "") + "' data-z='" + z + "'>" + z + "</button>").join("");
-  box.querySelectorAll("button[data-z]").forEach(btn => {
-    btn.onclick = () => { dcManZ = btn.dataset.z; renderManGrid(); };
-  });
 }
 
 // 顶部「🎯 开奖」：开奖中心（当天开奖判定 + 开奖记录 + 生肖概率统计，三合一）
@@ -2457,11 +2504,20 @@ function isoToFull(iso) {
   return m ? (+m[1]) + "年" + (+m[2]) + "月" + (+m[3]) + "日" : "";
 }
 
+// 记录列表 / 概率统计的数据源：官方历史 + 手动补录（同日期手动优先，避免重复）
+function dcRecs() {
+  const man = loadManDraws();
+  const out = (drawLog || []).filter(r => !man[isoToFull(r.d)]);
+  Object.keys(man).forEach(k => out.push(man[k]));
+  out.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  return out;
+}
+
 // 当前归属年份的开奖记录（"今年"跟随归属日期，补录往年也能看往年概率）
 function dcYearRecs() {
   const m = /(\d{4})年/.exec(activeFull || "");
   const year = m ? m[1] : String(new Date().getFullYear());
-  const recs = (drawLog || []).filter(r => r.d.slice(0, 4) === year);
+  const recs = dcRecs().filter(r => r.d.slice(0, 4) === year);
   return { year, recs };
 }
 
@@ -2472,11 +2528,11 @@ function dcRenderToday() {
   const today = fullDate(new Date()), yest = fullDate(new Date(Date.now() - 864e5));
   const tag = activeFull === today ? "今天" : activeFull === yest ? "昨天" : "补录";
   const cur = loadDraws()[activeFull];
-  const rec = (drawLog || []).find(r => isoToFull(r.d) === activeFull);
+  const rec = dcRecs().find(r => isoToFull(r.d) === activeFull);
   const jx = loadData().filter(g => g.cat === 9 && dayKey(g) === activeFull);
   let out = "<b>" + esc(activeFull) + "（" + tag + "）</b> · ";
   if (cur) {
-    out += (rec && rec.s === cur ? "第 " + rec.i + " 期" : "手动录入") +
+    out += (rec && rec.i && rec.s === cur ? "第 " + rec.i + " 期" : "手动录入") +
            " 开奖 <b style='color:var(--red)'>" + esc(cur) + "</b>";
   } else {
     out += "尚未开奖（右上角可补录）";
@@ -2504,11 +2560,11 @@ function dcRenderFilters() {
     };
   });
   const c = document.getElementById("dcLogCount");
-  if (c) c.textContent = (drawLog && drawLog.length ? "共 " + drawLog.length + " 期 · " : "") + year + " 年 " + recs.length + " 期";
+  if (c) c.textContent = (dcRecs().length ? "共 " + dcRecs().length + " 期 · " : "") + year + " 年 " + recs.length + " 期";
 }
 
 function dcStatFor(z) {
-  const recs = drawLog || [];
+  const recs = dcRecs();
   const { year, recs: yr } = dcYearRecs();
   const yK = yr.filter(r => r.s === z).length;
   const l100 = recs.slice(0, 100);
@@ -2528,7 +2584,7 @@ function dcStatFor(z) {
 }
 
 function dcStatForNum(n) {
-  const recs = drawLog || [];
+  const recs = dcRecs();
   const { year, recs: yr } = dcYearRecs();
   const yK = yr.filter(r => r.n.includes(n)).length;
   const l100 = recs.slice(0, 100);
@@ -2545,7 +2601,7 @@ function dcStatForNum(n) {
 function dcRenderStat() {
   const box = document.getElementById("dcStat");
   if (!box) return;
-  if (!drawLog || !drawLog.length) { box.innerHTML = ""; return; }
+  if (!dcRecs().length) { box.innerHTML = ""; return; }
   const pct = (k, n) => n ? (k / n * 100).toFixed(1) + "%" : "—";
   const trendHtml = (arr) => arr.map((hit, i) =>
     "<i class='" + (hit ? "hit" : "") + (i === arr.length - 1 ? " last" : "") + "' title='" + (hit ? "有" : "无") + "'></i>").join("");
@@ -2657,13 +2713,14 @@ function dcRenderList() {
   const box = document.getElementById("dcList");
   if (!box) return;
   if (drawLogLoading) { box.innerHTML = "<div class='dc-empty'>开奖数据加载中…</div>"; return; }
-  if (!drawLog || !drawLog.length) {
+  const allRecs = dcRecs();
+  if (!allRecs.length) {
     box.innerHTML = "<div class='dc-empty'>开奖数据暂时加载不到。<br>请确认手机联网后重开此窗口。</div>";
     return;
   }
   const q = drawLogQ.trim(), qNum = /^\d{1,2}$/.test(q) ? +q : null;
   const draws = loadDraws();
-  let rows = drawLog.filter(r => {
+  let rows = allRecs.filter(r => {
     const full = isoToFull(r.d);
     if (drawLogUnfilled && draws[full]) return false;
     if (dcFilter && r.s !== dcFilter) return false;
@@ -2689,7 +2746,7 @@ function dcRenderList() {
     }).join(" ");
     return "<div class='dc-row" + (dcFilter && r.s === dcFilter ? " hit" : "") + "'>" +
       "<div class='dc-row-top'>" +
-        "<span class='no'>第" + r.i + "期</span>" +
+        "<span class='no'>" + (r.i ? "第" + r.i + "期" : "手动") + "</span>" +
         "<span class='dt'>" + r.d.slice(5) + "</span>" +
         (has ? "<span class='dc-filled'>已填 " + esc(has) + "</span>"
              : "<button class='dc-fill' data-fill='" + full + "' data-z='" + r.s + "'>填入这天</button>") +
