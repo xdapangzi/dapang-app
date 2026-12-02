@@ -1751,11 +1751,13 @@ function renderResult(groups) {
   // 每日汇总自动存档：每次统计把当天汇总结果按日期存一份，一年任意一天可查
   // auto=夜间定时自动存档；手动点统计时为 false
   try {
-    const reports = JSON.parse(localStorage.getItem("sx_reports") || "{}");
-    const key = scopeTargetFull();
-    const hhmm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0");
-    reports[key] = { text: textOut, ts: Date.now(), auto: !!nightlyRunning, at: nightlyRunning ? hhmm : "" };
-    localStorage.setItem("sx_reports", JSON.stringify(reports));
+    if (groups.length) {   // 没有资料的那天不存空壳档，避免弹窗里出现空日子
+      const reports = JSON.parse(localStorage.getItem("sx_reports") || "{}");
+      const key = scopeTargetFull();
+      const hhmm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0");
+      reports[key] = { text: textOut, ts: Date.now(), auto: !!nightlyRunning, at: nightlyRunning ? hhmm : "" };
+      localStorage.setItem("sx_reports", JSON.stringify(reports));
+    }
   } catch (e) {}
 
   // 缺肖 & 重复资料卡片
@@ -3240,7 +3242,9 @@ function renderDayQ() {
   const day = dayQSel;
   const n = loadData().filter(g => sameDayKey(dayKey(g), day)).length;
   const draw = loadDraws()[day];
-  const repTxt = reportTextOf(day);
+  let repTxt = reportTextOf(day);
+  // 点开那天没存过档且有资料 → 直接自动生成，不用再手点按钮
+  if (!repTxt && n) repTxt = genReportForDay(day);
   const wrongRows = wrongListOfDay(day);
   let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>" + esc(day) + " · 资料 " + n +
     " 组 · 官方开奖" + (draw ? "「" + esc(draw) + "」" : "（未录入）") + "</div>";
@@ -3254,8 +3258,7 @@ function renderDayQ() {
   if (repTxt) {
     html += "<div style='background:#fffdf8;border:1px solid #f0d9a8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto'>" + esc(repTxt) + "</div>";
   } else {
-    html += "<div class='hint' style='margin:0 0 8px'>这天还没生成统计记录。" +
-      (n ? "<button class='small' id='btnQGenStat' style='margin-left:6px'>生成统计记录</button>" : "") + "</div>";
+    html += "<div class='hint' style='margin:0 0 8px'>这天还没有资料，无法生成统计记录。</div>";
   }
   // 错九肖全文
   html += "<div style='font-size:14px;font-weight:700;margin:12px 0 6px'>❌ " + esc(day) + " 错的九肖" + (wrongRows.length ? "（" + wrongRows.length + "组）" : "") + "</div>";
@@ -3270,8 +3273,6 @@ function renderDayQ() {
   if (cStat) cStat.onclick = () => copyAnyText(repTxt, "已复制 " + day + " 的统计结果");
   const cWrong = document.getElementById("btnQCopyWrong");
   if (cWrong) cWrong.onclick = () => copyAnyText(wrongTextOfDay(day), "已复制 " + day + " 的 " + wrongRows.length + " 组错九肖");
-  const gen = document.getElementById("btnQGenStat");
-  if (gen) gen.onclick = () => { genReportForDay(day); renderDayQ(); toast("已生成 " + day + " 的统计"); };
 }
 
 // ===== 夜间自动存档：每天 23:30 ~ 24:00 之间，页面开着时自动把当天汇总存一份 =====
