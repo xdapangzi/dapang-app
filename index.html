@@ -654,7 +654,7 @@ textarea{min-height:0;}
 
   <!-- 汇总 -->
   <div class="card" id="summaryCard" style="display:none;">
-    <h2>③ 总体汇总</h2>
+    <h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px">③ 总体汇总 <button id="btnCopyTop" style="font-size:12px;padding:6px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap">📋 一键复制</button></h2>
     <div class="totals" id="totals"></div>
   </div>
 
@@ -709,9 +709,18 @@ textarea{min-height:0;}
 
   <!-- 历史查询 -->
   <div class="card" id="histCard" style="display:none;">
-    <h2>⑧ 历史查询（按日期看按日期看每天的资料和对错）</h2>
+    <h2>⑧ 历史查询（按日期看每天的资料和对错）</h2>
     <div class="row" id="histDates"></div>
     <div id="histBox" style="margin-top:10px;"></div>
+    <div style="border-top:1px dashed var(--line);margin-top:14px;padding-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <span style="font-size:14px;font-weight:700">📅 每日汇总存档（自动保存，可查任意一天）</span>
+        <button id="btnCopyHist" class="small">📋 复制这天汇总</button>
+      </div>
+      <div class="hint" style="margin:0 0 8px">每次点「开始统计」，那天的汇总结果会自动存一份；一年 365 天任意一天都能在这里点开查看。</div>
+      <div class="row" id="reportDates"></div>
+      <div id="reportBox" style="margin-top:10px;"></div>
+    </div>
   </div>
 
   </details>
@@ -1607,18 +1616,26 @@ function renderResult(groups) {
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
   // 结论后再按连错期数分组：上期✅ / 连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
-  const seg = (title, list) => {
+  const seg = (title, list, missClusters) => {
     if (!list.length) return;
     const s2 = stat(list);
     const hLine = title + "（共" + list.length + "组）";
     const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。";
     const rowsHtml = list.map(g => '<div>' + rowLine(g) + '</div>').join('');
     const rowsTxt = list.map(g => rowLine(g)).join("\n");
-    answerHtml += '<div class="vseg" style="margin:10px 0 14px">' +
+    answerHtml += '<div class="vseg" style="margin:6px 0 30px">' +
       '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + hLine + '</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
       '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:5px;font-size:12px">' + cLine + '</div>';
-    textOut += "\n\n" + hLine + "\n" + rowsTxt + "\n" + cLine;
+    textOut += "\n\n\n\n" + hLine + "\n" + rowsTxt + "\n" + cLine;
+    // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
+    if (missClusters && missClusters.length) {
+      const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" + c.arr.map(g => g.name).join("、") + "）");
+      const mHead = "缺的三肖相同的：";
+      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px;color:#44546a">' +
+        '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
+      textOut += "\n" + mHead + "\n" + mLines.join("\n");
+    }
     // 按连错期数分组
     const okL = [], crossMap = {};
     list.forEach(g => {
@@ -1638,9 +1655,10 @@ function renderResult(groups) {
     answerHtml += '</div>';
   };
   const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
-  if (t9) seg("九肖", t9.statList);
+  if (t9) seg("九肖", t9.statList, t9.clusters);   // 九肖段内显眼展示「缺的三肖相同」分组
   if (t8) seg("八肖", t8.statList);
-  if (t67) [6,7].forEach(c => { const part = t67.statList.filter(g=>g.cat===c); if (part.length) seg(c===6?"六肖":"七肖", part); });
+  // 六肖＋七肖合并成一段统计（按视频口径，不再拆两段）
+  if (t67) seg("六肖＋七肖", t67.statList);
   const bichu = tiers.flatMap(t=>t.statList).filter(g=>/必出|必开/.test(g.name));
   if (bichu.length) seg("必出", bichu);
   // 辅助信息折叠保留，不打断主模板
@@ -1655,7 +1673,7 @@ function renderResult(groups) {
       extraTxt += line + "\n";
     });
   };
-  emitClusters2(t9); emitClusters2(t67);
+  emitClusters2(t67);   // 九肖的缺三肖相同已在九肖段内显眼展示，这里不再重复
   const nameHit = (g, names) => names.some(n => g.name === n || g.name.indexOf(n) === 0 || n.indexOf(g.name) === 0 && g.name.length >= 2);
   const batchOf = (g) => nameHit(g, BATCH_FIRST) ? 1 : nameHit(g, BATCH_SECOND) ? 2 : 0;
   [1,2].forEach(bn => {
@@ -1669,7 +1687,7 @@ function renderResult(groups) {
   if (mainD.length) { const mt = "合计（八肖＋九肖去重）共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。"; extra += '<div style="font-size:12px;margin:4px 0">'+mt+'</div>'; extraTxt += "\n"+mt+"\n"; }
   if (extra) {
     answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">更多统计（相同组合 / 批次 / 合计）</summary><div style="margin-top:6px">' + extra + '</div></details>';
-    textOut += "\n\n【更多统计】" + extraTxt;
+    textOut += "\n\n\n\n【更多统计】" + extraTxt;
   }
   totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7'>" + answerHtml + "</div>";
   document.getElementById("summaryCard").style.display = "block";
@@ -1746,6 +1764,15 @@ function renderResult(groups) {
   });
   if (!any) result.innerHTML = '<div class="empty">解析失败</div>';
   lastResultText = textOut;
+  // 每日汇总自动存档：每次统计把当天汇总结果按日期存一份，一年任意一天可查
+  // auto=夜间定时自动存档；手动点统计时为 false
+  try {
+    const reports = JSON.parse(localStorage.getItem("sx_reports") || "{}");
+    const key = scopeTargetFull();
+    const hhmm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0");
+    reports[key] = { text: textOut, ts: Date.now(), auto: !!nightlyRunning, at: nightlyRunning ? hhmm : "" };
+    localStorage.setItem("sx_reports", JSON.stringify(reports));
+  } catch (e) {}
 
   // 缺肖 & 重复资料卡片
   const dupCard = document.getElementById("dupCard");
@@ -3132,6 +3159,76 @@ function renderHistory(store) {
     box.appendChild(b);
   });
   showHistory(store);
+  renderReportArchive();
+}
+// 每日汇总存档：列出所有已存档日期，点开显示那天的完整汇总文本
+let reportSel = null;
+function renderReportArchive() {
+  const dBox = document.getElementById("reportDates");
+  const rBox = document.getElementById("reportBox");
+  if (!dBox || !rBox) return;
+  let reports = {};
+  try { reports = JSON.parse(localStorage.getItem("sx_reports") || "{}"); } catch (e) {}
+  const keys = Object.keys(reports).sort((a, b) => (reports[b].ts || 0) - (reports[a].ts || 0));
+  dBox.innerHTML = "";
+  if (!keys.length) {
+    rBox.innerHTML = "<div class='hint' style='margin:0'>还没有存档。点「开始统计」后，那天的汇总会自动存一份。</div>";
+    return;
+  }
+  if (!reportSel || !keys.includes(reportSel)) reportSel = keys[0];
+  keys.forEach(k => {
+    const b = document.createElement("button");
+    b.className = "small" + (k === reportSel ? "" : " ghost");
+    b.textContent = k + (reports[k].auto ? " 🌙" : "");
+    b.onclick = () => { reportSel = k; renderReportArchive(); };
+    dBox.appendChild(b);
+  });
+  const rec = reports[reportSel];
+  const tag = rec.auto ? "🌙 夜间自动存档 " + (rec.at || "") : "手动统计存档";
+  rBox.innerHTML = "<div style='font-size:12px;color:var(--sub);margin-bottom:6px'>" + esc(tag) + "</div>" +
+    "<div style='background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word'>" + esc(rec.text || "") + "</div>";
+}
+function copyReportArchive() {
+  let reports = {};
+  try { reports = JSON.parse(localStorage.getItem("sx_reports") || "{}"); } catch (e) {}
+  const rec = reports[reportSel];
+  if (!rec) { toast("请先选一个存档日期"); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(rec.text || "") : Promise.reject())
+    .then(() => toast("已复制 " + reportSel + " 的汇总"))
+    .catch(() => toast("复制失败，请手动选择文本复制"));
+}
+
+// ===== 夜间自动存档：每天 23:30 ~ 24:00 之间，页面开着时自动把当天汇总存一份 =====
+// 纯网页只有在打开时才会运行脚本；关掉网页无法在后台自己定时，这点无法绕过。
+// 逻辑：进入时间窗且当天尚未自动存过，且有当天资料 → 临时切到「今天」跑一次统计，
+//       由 renderResult 按日期存档（auto=true），再恢复用户原来的统计范围。
+let nightlyRunning = false;
+function nightlyAutoArchive() {
+  if (nightlyRunning) return;
+  try {
+    const d = new Date();
+    const mins = d.getHours() * 60 + d.getMinutes();
+    if (mins < 23 * 60 + 30) return;              // 未到 23:30，不触发
+    const key = fullDate(d);
+    let marks = {};
+    try { marks = JSON.parse(localStorage.getItem("sx_nightly") || "{}"); } catch (e) {}
+    if (marks[key]) return;                        // 当天已自动存过，避免重复
+    const store = loadData();
+    if (!store.length) return;                     // 没有任何资料，不存
+    const dayList = store.filter(g => sameDayKey(dayKey(g), key));
+    if (!dayList.length) return;                   // 当天没资料，不存
+    const prevScope = statScope;
+    statScope = "today";
+    nightlyRunning = true;
+    try { runStats(); } finally { nightlyRunning = false; statScope = prevScope; }
+    marks[key] = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    localStorage.setItem("sx_nightly", JSON.stringify(marks));
+    renderReportArchive();
+  } catch (e) {}
+}
+function startNightlyWatcher() {
+  nightlyAutoArchive();                            // 打开时先查一次
+  setInterval(nightlyAutoArchive, 60 * 1000);      // 之后每分钟查一次
 }
 function showHistory(store) {
   const box = document.getElementById("histBox");
@@ -4048,6 +4145,15 @@ document.getElementById("btnCopy").onclick = () => {
     .then(() => toast("已复制到剪贴板"))
     .catch(() => toast("复制失败，请手动选择文本复制"));
 };
+// 汇总卡片标题旁的一键复制（点一下复制整段汇总）
+document.getElementById("btnCopyTop").onclick = () => {
+  if (!lastResultText) { toast("请先统计"); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(lastResultText) : Promise.reject())
+    .then(() => toast("已复制整段汇总结果"))
+    .catch(() => toast("复制失败，请手动选择文本复制"));
+};
+// 历史查询里的「复制这天汇总」
+document.getElementById("btnCopyHist").onclick = copyReportArchive;
 document.getElementById("btnDemo").onclick = () => {
   setInputText(
 "汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅\n492九肖鼠虎牛猪鸡龙马狗蛇✅\n添九肖牛马龙猴鸡鼠狗蛇虎✅\n事业九肖虎猪牛鸡鼠蛇猴马龙✅\n365首九肖马龙鼠虎狗猴鸡兔蛇✅\n502九肖鼠马虎兔蛇狗猴牛龙✅\n572九肖龙猴鼠牛兔蛇狗马猪✅\n89九肖蛇虎鸡猪兔龙鼠猴牛✅\n招牌九肖兔龙虎牛鼠鸡猴狗猪✅\n94首九肖鸡狗兔龙鼠牛猴猪虎❌❌\n取款机九肖虎马狗龙鸡牛猴猪鼠❌\n315九肖狗龙牛蛇猪猴兔马鸡❌❌\n168九肖蛇狗猴兔猪鸡马龙虎❌");
@@ -4073,6 +4179,8 @@ setTimeout(() => {
   if (m < 9 * 60 + 30) showDayNotice().catch(() => {});
   else if (m >= 9 * 60 + 40) showDayResult().catch(() => {});
 }, 600);
+// 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
+startNightlyWatcher();
 </script>
 </body>
 </html>
