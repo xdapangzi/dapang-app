@@ -149,6 +149,12 @@
   .num-selected-bar .sel-z { color: var(--red); }
   .num-selected-bar .sel-empty { color: var(--sub); font-weight: 400; }
   .num-selected-bar .sel-tip { font-weight: 700; color: #b8860b; }
+  .saved-list { margin: 8px 0 2px; }
+  .saved-list .sl-t { font-size: 11.5px; color: var(--sub); margin-bottom: 6px; line-height: 1.5; }
+  .saved-list .sl-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; border-bottom: 1px dashed #f0f2f6; font-size: 13px; }
+  .saved-list .sl-nm { font-weight: 700; min-width: 62px; color: var(--text); }
+  .saved-list .sl-zs { flex: 1; color: #5a6270; letter-spacing: 1px; font-size: 12.5px; }
+  .saved-list .sl-mk { font-weight: 800; font-size: 15px; min-width: 20px; text-align: right; }
   .hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.8; }
   /* 生肖映射表 */
   .zmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -612,6 +618,7 @@ textarea{min-height:0;}
       </details>
     </div>
     <div class="hint" id="savedInfo"></div>
+    <div id="savedList" class="saved-list"></div>
     <details class="fmt-fold">
       <summary>📖 输入格式说明（点开看）</summary>
     <div class="hint" id="fmtHint">
@@ -935,6 +942,38 @@ function updateSavedInfo(store) {
     "（资料自动录入保存，需要结果时点「开始统计」统一归类）";
 }
 
+// 上一期同名九肖的对错（用于资料行后自动标符号，不用手写）
+function prevMarkOfName(store, name, dayFull) {
+  const t0 = fullDateTs(dayFull);
+  let best = null, bt = -1;
+  store.forEach(g => {
+    if (g.name !== name || g.cat !== 9) return;
+    const d = g.dateFull || g.date || "";
+    const t = fullDateTs(d);
+    if (!t || t >= t0) return;
+    if (t > bt) { bt = t; best = g; }
+  });
+  if (!best) return "";
+  return best.mark || best.prevMark || "";
+}
+// 统计前就能看到的当天资料清单：名字 + 生肖 + 上一期对错（自动）
+function renderSavedList() {
+  const box = document.getElementById("savedList");
+  if (!box) return;
+  const store = loadData();
+  const list = store.filter(g => g.cat === 9 && sameDayKey(dayKey(g), activeFull));
+  if (!list.length) { box.innerHTML = ""; return; }
+  const rows = list.map(g => {
+    const pm = prevMarkOfName(store, g.name, activeFull);
+    const mk = pm === "ok" ? "<span style='color:#2e9e5b'>✅</span>"
+             : pm === "no" ? "<span style='color:var(--red)'>❌</span>"
+             : "<span style='color:#c3c8d0'>·</span>";
+    return "<div class='sl-row'><span class='sl-nm'>" + esc(g.name) + "</span>" +
+      "<span class='sl-zs'>" + g.zs.join("") + "</span><span class='sl-mk'>" + mk + "</span></div>";
+  }).join("");
+  box.innerHTML = "<div class='sl-t'>当天录入 " + list.length + " 组 · 行尾符号＝<b>上一期同名资料</b>的对错（自动判断，不用手写；· 表示上一期没有同名资料）</div>" + rows;
+}
+
 function fmtDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
 // 全年日期（带年份），防止跨年同一天被混在一起
 function fullDate(d) { return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
@@ -970,7 +1009,7 @@ function setActiveDate(full, silent) {
   const tag = full === t ? "今天" : full === y ? "昨天" : "补录";
   document.getElementById("dateTag").textContent = "归属：" + full + "（" + tag + "）";
   document.getElementById("dateBarHint").innerHTML = "开奖结果只判这一天的九肖";
-  if (!silent) { try { renderDrawAll(loadData()); renderSaved(); } catch (e) {} }
+  if (!silent) { try { renderDrawAll(loadData()); renderSaved(); renderSavedList(); } catch (e) {} }
 }
 function initDateBar() {
   document.getElementById("dateToday").onclick = () => setActiveDate(fullDate(new Date()));
@@ -1149,6 +1188,7 @@ function saveInput(silent) {
     else if (!silent) toast("已自动录入保存 " + added + " 组资料（未统计）");
   }
   updateSavedInfo(store);
+  renderSavedList();
   autoJudgeAfterInput();
   return added;
 }
@@ -1238,7 +1278,9 @@ function buildVerifySegments(list, zsOf) {
   };
   const t8 = dedup(byTier["八肖"] || []), t9 = dedup(byTier["九肖"] || []),
         t67 = dedup(byTier["六七肖"] || []), tOther = dedup(byTier["其他"] || []);
-  const ok9 = t9.filter(x => x.mark === "ok"), no9 = t9.filter(x => x.mark === "no");
+  const _vStore = loadData();
+  const VPM = (x) => prevMarkOfName(_vStore, x.name, x.dateFull || x.date) || "";
+  const ok9 = t9.filter(x => VPM(x) === "ok"), no9 = t9.filter(x => VPM(x) === "no");
   const main = t8.concat(t9);
   const allDedup = t8.concat(t9).concat(t67).concat(tOther);
   const bichu = allDedup.filter(x => /必出|必开/.test(x.name));
@@ -1247,8 +1289,8 @@ function buildVerifySegments(list, zsOf) {
   if (t8.length) add("八肖去重", t8, 8);
   if (t9.length) {
     add("九肖去重", t9, 9);
-    if (ok9.length) add("✅", ok9, 9);
-    if (no9.length) add("❌", no9, 9);
+    if (ok9.length) add("上期✅", ok9, 9);
+    if (no9.length) add("上期❌", no9, 9);
   }
   if (main.length) add("合计八＋九", main, null);
   if (t67.length) add("六七肖", t67, null);
@@ -1435,6 +1477,9 @@ function renderResult(groups) {
   const result = document.getElementById("result");
   const totalsEl = document.getElementById("totals");
   result.innerHTML = "";
+  // 对错分组口径：优先「上一期同名资料」的对错（自动判断，不用手写符号），没有才退回当天标记
+  const _pmStore = loadData();
+  const PM = (g) => prevMarkOfName(_pmStore, g.name, g.dateFull || g.date) || "";
 
   // 三个档次：九肖单独 / 八肖单独 / 六肖＋七肖合并；其余归「其他」
   const tierDefs = [
@@ -1456,8 +1501,8 @@ function renderResult(groups) {
     const cnt = {}, okCnt = {}, noCnt = {};
     ZODIACS.forEach(z => { cnt[z]=0; okCnt[z]=0; noCnt[z]=0; });
     list.forEach(g => { new Set(g.zs).forEach(z => cnt[z]++); });
-    list.filter(g => g.mark === "ok").forEach(g => { new Set(g.zs).forEach(z => okCnt[z]++); });
-    list.filter(g => g.mark === "no").forEach(g => { new Set(g.zs).forEach(z => noCnt[z]++); });
+    list.filter(g => PM(g) === "ok").forEach(g => { new Set(g.zs).forEach(z => okCnt[z]++); });
+    list.filter(g => PM(g) === "no").forEach(g => { new Set(g.zs).forEach(z => noCnt[z]++); });
     return { cnt, okCnt, noCnt };
   }
   // 从多到少（0 次垫底，12 生肖全列）
@@ -1557,10 +1602,10 @@ function renderResult(groups) {
   if (t9) {
     listRows(t9.list);
     emitClusters(t9);
-    const okL = t9.statList.filter(g => g.mark === "ok"), noL = t9.statList.filter(g => g.mark === "no");
+    const okL = t9.statList.filter(g => PM(g) === "ok"), noL = t9.statList.filter(g => PM(g) === "no");
     para("九肖去重共" + t9.statList.length + "组：", cntStr(t9.statList) + "。");
-    if (okL.length) para("", "✅" + okL.length + "组：" + cntStr(okL) + "。");
-    if (noL.length) para("", "❌" + noL.length + "组：" + cntStr(noL) + "。");
+    if (okL.length) para("", "上期✅" + okL.length + "组：" + cntStr(okL) + "。");
+    if (noL.length) para("", "上期❌" + noL.length + "组：" + cntStr(noL) + "。");
   }
   // 合计：去重后的八肖 + 去重后的九肖放一起，六七肖不纳入
   const mainDedup = [t8, t9].filter(Boolean).flatMap(t => t.statList);
@@ -1597,8 +1642,8 @@ function renderResult(groups) {
     any = true;
     const list = t.list; // 全部组（明细展示用）
     const sList = t.statList; // 去重后参与统计的组
-    const okList = sList.filter(g => g.mark === "ok");
-    const noList = sList.filter(g => g.mark === "no");
+    const okList = sList.filter(g => PM(g) === "ok");
+    const noList = sList.filter(g => PM(g) === "no");
     const hasMark = okList.length + noList.length > 0;
     const { cnt, okCnt, noCnt } = stat(sList);
     const max = Math.max(1, ...Object.values(cnt));
@@ -1609,14 +1654,15 @@ function renderResult(groups) {
       '<div class="cat-title"><span class="badge">' + t.label + '</span>' +
       '<span class="cnt">' + sList.length + ' 组（按一组统计' +
       (t.removed.length ? '，去重 ' + t.removed.length + ' 组' : '') + '）' +
-      (hasMark ? ' · ✅ ' + okList.length + ' 组 · ❌ ' + noList.length + ' 组' : '') +
+      (hasMark ? ' · 上期✅ ' + okList.length + ' 组 · 上期❌ ' + noList.length + ' 组' +
+        (sList.length - okList.length - noList.length > 0 ? ' · 无上期 ' + (sList.length - okList.length - noList.length) + ' 组' : '') : '') +
       '</span></div>';
 
     let agg = "";
     ZODIACS.slice()
       .sort((a, b) => cnt[b] - cnt[a])
       .forEach(z => {
-      const sub = hasMark ? '<span class="sub">(✅' + okCnt[z] + '/❌' + noCnt[z] + ')</span>' : "";
+      const sub = hasMark ? '<span class="sub">(上期✅' + okCnt[z] + '/❌' + noCnt[z] + ')</span>' : "";
       agg += '<div class="agg-item' + (cnt[z] === list.length ? ' top' : '') + '">' +
              '<span class="bz">' + z + '</span>' +
              '<span class="bar-track"><span class="bar-fill" style="width:' + (cnt[z]/max*100) + '%"></span></span>' +
@@ -3929,6 +3975,7 @@ initDateBar();
 setStatScope("today");   // 默认范围=今天，生成提示文字
 renderDrawAll(loadData());
 updateSavedInfo(loadData());
+renderSavedList();
 // 打开页面只恢复已保存资料的信息，不自动统计；需要结果时点「开始统计」
 if (loadData().length) {
   document.getElementById("result").innerHTML =
