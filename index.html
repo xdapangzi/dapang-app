@@ -203,16 +203,145 @@
     background: rgba(0,0,0,.8); color: #fff; font-size: 13px;
     padding: 8px 18px; border-radius: 20px; display: none; z-index: 99;
   }
+  /* ===== 开奖中心（开奖 + 开奖记录 合并） ===== */
+  .dc-ov { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 9998; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 600px) { .dc-ov { align-items: center; padding: 16px; } }
+  .dc-panel { background: #fff; width: 100%; max-width: 540px; height: 94vh; border-radius: 16px 16px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -6px 24px rgba(16,24,40,.12); }
+  @media (min-width: 600px) { .dc-panel { border-radius: 14px; height: 90vh; } }
+  .dc-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 11px; background: #fff; border-bottom: 1px solid #eef0f5; color: var(--text); flex: 0 0 auto; }
+  .dc-head b { font-size: 15.5px; letter-spacing: .5px; }
+  .dc-head small { display: block; font-size: 10.5px; color: var(--sub); margin-top: 2px; letter-spacing: 0; font-weight: 400; }
+  .dc-close { background: #f7f8fb; border: 1px solid #e6e9f1; color: #6b7280; padding: 5px 11px; font-size: 12px; border-radius: 7px; font-weight: 600; }
+  .dc-body { flex: 1; overflow: auto; padding: 12px 13px 22px; -webkit-overflow-scrolling: touch; }
+  .dc-sec { margin-bottom: 12px; }
+  .dc-sec-t { font-size: 13px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; margin-bottom: 7px; }
+  .dc-sec-t span { font-size: 11px; font-weight: 400; color: var(--sub); }
+  .dc-zgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .dc-z { background: #fff; border: 1px solid var(--line); color: var(--text); padding: 9px 0; font-size: 15px; font-weight: 700; border-radius: 8px; line-height: 1.1; }
+  .dc-z.sel { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 2px 6px rgba(217,48,37,.3); }
+  .dc-fgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .dc-f { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 5px 1px 4px; text-align: center; line-height: 1.15; color: var(--text); }
+  .dc-f .z { font-size: 15px; font-weight: 700; }
+  .dc-f .n { font-size: 9.5px; color: var(--sub); margin-top: 1px; }
+  .dc-f.on { background: var(--red); border-color: var(--red); }
+  .dc-f.on .z { color: #fff; }
+  .dc-f.on .n { color: rgba(255,255,255,.88); font-weight: 700; }
+  .dc-stat { border: 1px solid #e9ecf3; background: #fbfcfe; border-radius: 11px; padding: 10px 11px; margin-top: 8px; }
+  .dc-stat-h { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 800; flex-wrap: wrap; }
+  .dc-stat-h em { font-style: normal; font-size: 11px; font-weight: 400; color: var(--sub); }
+  .dc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 7px 0 2px; }
+  .dc-num { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 5px 3px; text-align: center; }
+  .dc-num b { display: block; font-size: 16px; color: var(--red); line-height: 1.25; }
+  .dc-num small { font-size: 9.5px; color: var(--sub); }
+  .dc-trend { display: flex; gap: 2px; margin-top: 7px; align-items: center; flex-wrap: wrap; }
+  .dc-trend i { width: 13px; height: 13px; border-radius: 2px; background: #e6e9f0; }
+  .dc-trend i.hit { background: var(--red); }
+  .dc-trend i.last { outline: 2px solid #1f2329; outline-offset: -2px; }
+  .dc-numdist { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .dc-nd { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 10.5px; color: var(--sub); }
+  .dc-nd b { color: var(--red); font-size: 12px; }
+  .dc-row { border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px 7px; margin-top: 5px; font-size: 11.5px; background: #fff; }
+  .dc-row-top { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .dc-row.hit { border-color: #e8b34f; background: #fffdf4; }
+  .dc-row .no { font-weight: 700; color: var(--blue); white-space: nowrap; }
+  .dc-row .dt { color: var(--sub); white-space: nowrap; }
+  .dc-row .balls { font-family: ui-monospace,Menlo,monospace; letter-spacing: .3px; }
+  .dc-row .balls b { color: var(--red); }
+  .dc-fill { margin-left: auto; background: #fff; border: 1px solid var(--red); color: var(--red); font-size: 11px; padding: 4px 9px; border-radius: 6px; white-space: nowrap; font-weight: 600; }
+  .dc-filled { color: #0f7b46; font-weight: 700; font-size: 11px; margin-left: auto; white-space: nowrap; }
+  .dc-sync { background: #fff8e6; border: 1px solid #f0c36a; border-radius: 9px; padding: 7px 10px; font-size: 11.5px; line-height: 1.65; margin-bottom: 8px; }
+  .dc-sync.ok { background: #eefaf3; border-color: #9ad9b8; }
+  .dc-search { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .dc-search input[type=text] { flex: 1; padding: 7px 9px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; }
+  .dc-search label { font-size: 11px; color: var(--sub); white-space: nowrap; display: flex; align-items: center; gap: 3px; }
+  .dc-empty { text-align: center; color: var(--sub); font-size: 12px; padding: 16px 0; line-height: 1.7; }
+  .dc-more { display: block; width: 100%; margin-top: 8px; background: #fff; color: var(--red); border: 1px solid var(--red); border-radius: 8px; padding: 8px 0; font-size: 12px; font-weight: 600; }
+  .dc-manual { margin-top: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: #fafbfd; }
+  .dc-manual summary { font-size: 12px; font-weight: 700; color: var(--red); cursor: pointer; }
+  .dc-manual .mrow { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .dc-manual input[type=date] { flex: 1; min-width: 128px; padding: 6px 7px; font-size: 16px; border: 1px solid var(--line); border-radius: 7px; }
+  .dc-manual select { flex: 0 0 84px; padding: 7px 6px; font-size: 16px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+  .dc-manual button { padding: 7px 12px; font-size: 12px; border-radius: 7px; }
   details.src summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--red); }
   details.src[open] summary { margin-bottom: 10px; }
+/* ===== B档：视觉统一 + 结构精简 ===== */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::marker { content: ""; }
+details#moreBox > summary::after, details#numPadBox > summary::after { content: " ▾"; font-size: 10px; color: #9aa0ab; }
+details#moreBox[open] > summary::after, details#numPadBox[open] > summary::after { content: " ▴"; }
+details#moreBox > summary { margin-bottom: 0; }
+details#moreBox[open] > summary { margin-bottom: 2px; }
+:root{--bg:#f3f5f9;--card:#fff;--line:#e6e9f1;--text:#1f2329;--sub:#868c99;--red:#d93025;}
+body{background:var(--bg);}
+.wrap{max-width:680px;padding:12px;}
+.card{border-radius:14px;border-color:#e9ecf3;box-shadow:0 1px 2px rgba(16,24,40,.04);padding:16px;margin-bottom:12px;}
+.card h2{font-size:15px;margin-bottom:9px;letter-spacing:.2px;}
+.hint{font-size:11.5px;line-height:1.75;color:#8a8f9c;}
+
+header{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px 14px;gap:10px;}
+.hd-main{min-width:0;}
+.hd-main h1{font-size:18px;letter-spacing:1px;display:flex;align-items:center;gap:7px;justify-content:flex-start;text-align:left;}
+.hd-main p{font-size:10.5px;opacity:.82;margin-top:3px;line-height:1.4;}
+.hd-acts{display:flex;gap:6px;flex-shrink:0;}
+.hd-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.42);color:#fff;padding:6px 10px;font-size:12px;border-radius:8px;font-weight:600;}
+.hd-btn.hd-primary{background:rgba(255,255,255,.26);}
+
+.op-panel{background:#fff;border:1px solid #e9ecf3;border-radius:14px;box-shadow:none;padding:14px;margin-top:12px;}
+.op-corner{display:none;}
+.op-title{display:block;margin:0 0 10px;}
+.op-title svg{display:none;}
+.op-title-main{color:#1f2329;font-size:14px;font-weight:800;letter-spacing:.5px;text-shadow:none;}
+.op-title-sub{color:#9aa0ab;font-size:10px;letter-spacing:0;margin-top:2px;text-align:left;}
+.op-scope-label,.op-scope-hint{color:#9aa0ab;}
+.op-scope-btns button{background:#f7f8fb;color:#5c6270;border:1px solid #e6e9f1;}
+.op-scope-btns button.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:none;}
+#scopeDate{background:#fff;color:#1f2329;border:1px solid #e6e9f1;color-scheme:light;}
+.op-gold{background:var(--red);color:#fff;box-shadow:none;border:none;border-radius:10px;padding:13px 0;font-size:15px;letter-spacing:1px;}
+.op-sub{background:#f7f8fb;color:#3d4351;border:1px solid #e6e9f1;border-radius:9px;}
+.op-grid{margin-bottom:8px;}
+.op-grid .op-sub{font-size:12.5px;padding:10px 2px;}
+.op-danger-row{border-top:1px solid #f0f2f6;}
+.op-danger-row .op-danger{color:#c62828;border-color:#f2cbc6;background:#fff7f6;}
+.op-danger-label{color:#c9a0a0;}
+
+.op-fold{margin-top:2px;border-top:1px dashed #eef0f5;padding-top:6px;}
+.op-fold summary{font-size:11.5px;color:#8a8f9c;cursor:pointer;list-style:none;padding:3px 0;}
+.op-fold summary::-webkit-details-marker{display:none;}
+.op-fold summary::after{content:" ▾";font-size:10px;}
+.op-fold[open] summary::after{content:" ▴";}
+
+.fmt-fold{margin-top:8px;border-top:1px solid #f0f2f6;padding-top:8px;}
+.fmt-fold summary{font-size:11.5px;color:#8a8f9c;cursor:pointer;list-style:none;}
+.fmt-fold summary::-webkit-details-marker{display:none;}
+.fmt-fold summary::after{content:" ▾";font-size:10px;}
+.fmt-fold[open] summary{margin-bottom:6px;}
+
+.trend-fold{margin-top:12px;border-top:1px solid #f0f2f6;padding-top:10px;}
+.trend-fold summary{font-size:13px;font-weight:700;cursor:pointer;list-style:none;color:#1f2329;}
+.trend-fold summary::-webkit-details-marker{display:none;}
+.trend-fold summary::after{content:" ▾";font-size:11px;color:#9aa0ab;}
+.trend-fold[open] summary::after{content:" ▴";}
+
+.datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
+.datebar input[type=date]{width:auto;flex:0 0 auto;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
+.mode button{font-size:13px;padding:9px 0;}
+textarea{min-height:0;}
+#inputZodiac{min-height:168px;}
+#inputNumbers{min-height:120px;}
+
 </style>
 </head>
 <body>
-<header style="position:relative;">
-  <button id="btnRefresh" title="重新加载最新版" style="position:absolute;right:12px;top:14px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.55);padding:6px 11px;font-size:13px;font-weight:600;">⟳ 刷新</button>
-  <button id="btnDrawTop" title="开奖：选生肖判对错" style="position:absolute;left:12px;top:14px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.55);padding:6px 11px;font-size:13px;font-weight:600;">🎯 开奖</button>
-  <h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAA3wElEQVR42tW9d5Bd93Xn+fn9bnj5vc7d6G5kEAQIAoxiECmKsiTK0li2JEsOsjwah/GOt1y19rjsHe+Wy/bUrmtdM16Px7EsW3aNoyyPnJRFSRZlkxQlkiBEkMhAA+gcX7jvhl/aP+7rBkgCJBJl7SveYoNgv3ffOed3wvd8z7nCOucE384v1/vHAQIhvr3v9mpffu8rXrtweH0EIrhY6CAu+hznHFykCHHR3fz/6+UQzjnnrkgY/wo3h8A50M1ZbBbjlRr4tcGNv3c90YtvU+G/2n2tG43vLrLiy1mS+1YrxjmEEOjmeVrP/zXR2nmiWBMnkvqm25i4/Z0UB8fAaBAS+7Iv1Tsyr9vpvBr/8Oq+wyFfLnj3MgGLV/ka7nW7bYfTbbLzf0ahL6Z/5wReEbrxCvPnD7J45iBZp43wfISUyN4l1i/Ru2tnv92j26VjgHjdPfyl7qYnLCFBCIxaIRwo4m/6MLQ/hzh6GGstLusQ9DdonztK5dQR1GqbLOogK1UKo2P4Y+N445N4/SMgg0vGjH89cYuXudieAi4n/G9JYHMWhEQI2ROWxrWWcOYUrRPPU2j+Nq1zp5k5s0g7shjlWDv/IoFq8A8/94sMhnUGdEYoQAQhpaFByju3U961k/qbHqR8130IL8RZC1L+K0eEV/5ZWGfdy//yW5JV9KxS9ISuZ46iTh5CPfMNbGuF6g/fybF/+GsKgaAcZrQXuywtK4p9w8jSGEvHW3zik0coObhJOrb7EpxFICmUqwTVOqWJCYYfup/RH/gA4abJbwMlvFIF/mvp6fpDkLis1YMlPf4E3a89Snb4ReLj05ilNs5K7NYWA6JLuRBSPXAHnJ5jWi2iapvYsfsePv93H6G1vIJX8JnVioFCSL/nkQiBtgaZdFldXaW9GrN6Zo5dP/2/UN6+A7fx2d9GdcDr4+vEZV2OEBITL9P5/EfpfOErJFPL6FaKjRKcJ3GpZv6//wv1796KvG0f2eQjqOnP4aVt1PFlzKjPfW95B0H8GNUwJLSGurYUMgVRhFAa1WkBjlhYorhL8qsZt//q/0k4NPhtEhO4tAsSF4nQXZcCLi983V2g/anfY/UvPk98voWK0/WiBNPp4mHwy0WGf+oteDJFLSqsqhPIItJK1FqbICwigxBtQMUp1vdxXgCBj0pS0k6HaHmFpTNn6DQjXHWSPT/4Afb/wk99W7iiDTlfKga8XsFWCIlJl2l+/NdY++uv0j65jNYatMYlKV4xpLJzgurezZQmBsEIsqUY24pwWNKoizV5+MhaXZzwENIH4eGwWAtBpYpfq+GVywR9fVAu01leZXF+meZSwoO/8X/Tt2cH1jqEJ68gQRAviYrOuY2E4XVRwPUVV5ezftcLuo7o8/+N5Y98nO6pFmmni25FeLUK1dtuonHLVgrlAmpxhWxxlaQZY5TCGYfzPCxglcWmGpWoHKYohFgESIkIi3iej5AeGoFzgrBRpzAwSGl4mCROCXfvY+uPfRAAay3ikifhwvdwDrAWcEjPu1Cp9IrFGx6E3XW/5eUyHok+9yTRpz+PWcqg04FuRv+bbqNxz14klvT0DM2lJrabobsKlWZ5lSsFQuYKMMahMo3RBovApBlGW5wQ4HkIz0f6Pl5YQJTLZO02nU4MM/MUazUqScrcH8PQe74Lv79+CSX0alStEck51MpB0pXzpHGGlg3CwVvo33o3MghvSCzxXyd/89JkVgiwCnXwi6hTq6Sn5wi2jDL09jsI+iokJ2fIZlfQUYYDbDdDdTOM0rj1VDVKsA6MFPmJkBIT+iilkZ6P0RqrNQ6Fdi5XQhQhikXwQyiViR20uwnLc19g/tCL7PixD1G79eaLlJDft43XUEv/xMLhT9E69iKmm1AsFgmKIe3qIDPP72PnQz9BeWD8upTgcN+CGNBL++zaFK3f/0+0PnUYb/9OanfvRM8ski110K0Es9wiWWphlMFqizEWPAFJCtJSfesB2FxHOUt3LiI+OIOdWkIFfu6arENpA05ihUBJgecFBEEAYYANS2TSRxaKBKUKflCgWqqx+8c+xMjbHsQag/A8TLRCd+rvefFTHyE6t0B1cgvFgX6C0MfFHSq2i6sUWfL3ctt7f4WgWM29xjUoQVz7Cbh6kMIun8Wudqh+z4MEfUWyU9PodoJa7aDbMVm7SxJnuXU7h5MguynFTXXGfvEHWG6+QDa/AE5S3usj77iVta8uYT/zLNYJNA4T+GirAYl2Au0gMxahei4rKKAzRaAtQaiwQvLC7/4x0vcZevg+dKZQS1/nxc/9MYvH55l88D78wFIOJQgPVSoSGeg3K5TbzzD19CfZ9eAP9mCUq4PH1+H2b0Eult+G67QI9m7H8yzJN0+h2wnp3BrdqWWi2SbxaowxFmNM3geIU0Az+V9+gfmlg6Tz8xRGt6BrgzQjDzF7koE3D+B//92U3rcDsa0PL81/12GRzuGsxViDNhqtNEoplFakWUrUbrG6MMdatMqh3/gdms8fR8qYpRc+w9yR8wzuvxVhE8ZvmqAy3EdzeRGpO2Sry7S8fvoaBVqnvoRKkl5W5F4GJ97wGHCx1YurTriyxXOo+VXMmSVUajCpJV1okXUzVKowxmKNxfMkpBlSGoY//D2stJ6jf/wmRr/nTSx/88u42UW0F7C82mBcZxT3lVEayrtGOPbrTzAiJFZKjHM44TBYhHVopfITQYZQGj8I0Uqi0pQsWOXI736ETe/cwfTBL+PCBvWxIQrxCtn8FLbYh0oU3liDwBOYbhfZVyXUK8TNeYLi1g1o5WqdkLxyNPsaQOle7p8d/iLp04+hTi+hEaQrHbrTKyRR2rNMTZYpAEynQ+HWXWz+gw9SeXuVdGWW0Qf/L7RyON0iiTrEa4ukaYQ3eSd9pQKumRLaLs80myyvRdCJUe0uthNjOl2SbkycJug0BaOxRqOyFJWl6CwhUxnLp45z+Pf/nLX5GCMcRRXjjY1w6pmjNGfOIyQUywHKGuJ2F6RPWApQncXryhX9q04pNw7Yxd2CXoGCuGAFPeGrxVNEn/lTspkm1jrS2VXSdoqK8vTRaINWJq+EJWSpoXDvAPT56PkFnIrQK3/J6tHHmDtxnmYzZXUpohU52iPHqJcE2coSU3Mpu9+4g8FGnRIehUyjU4dJDGkrgWaK7qSYqIvxfMJKFcKgl0FlKKMoesOoqImpWZ77my8xfPcWytt30FxrUSxIFqbn6C60oNMluOM+0qkF0OqqE/iLfYl/bcFX4Cw4FQMggyKyl0vbnuBBYE1G8sU/Q80u4xSYKCVbjckSjTUWqw3OWHxPgBN4vqRQLqIPnSA54BNY8HWb6X/6GM1VTaeVgRXUy1WG+z1Ka6dYXAqZVTU237GFXaUQZSUGSSBkzyt4CAJc5uHaGrUQEU2t0j6zRLLURlhB2KiRpV1C6VHQm2gmp7G1Bqc+fZTxe1NqE/2AwG8u4a1GlCYmCPuHaT83Q2V464bBXksRe9UxwKkMl54hnX+GZGUKlaQYani1HfTteIhCvR9nNHg+6vBXUFNHcUqg11pkzQSVqlx51qIylXezfA+TpLjViECAdyKFFwPkbQVK9QhSx2CjQKMUIgCTpWTtiNUIpjspW7YPEviCqJmglMW43ACQAic9pOfhFXwKoxUq2wYYffvNeCqgOxXRfPosi88eI1nuUtxeouqGCPUi/oDGE2PMHDzP8MIqjdE6zg8RtTqTtx/g3NHT1GrbKW7UAvKailj/ioXvwOoI036Kha/9Ke3jx7CZJQwCglIJWyiwcvhzjB34EP3734hJI9QLj2FjRbbSQnUzCD2Q4DKDMQaLQ6YprptQGexj8F0PUXv77YT7hhGFBNNdoTPj052bQaRtnDJk2tKNNGuRpW09JkZrFD2NNo56WWCth3XgnEAD1jksDmsdNrMkKsNzbapDAwzdO8nmt95Bd6rDuU8+yepT38SUKniFKlm1S2O8Qv+WAZwVmGJIY6DKwOQoy4uLRKcX2feD/8dLjPNagEz/yrr6AqdTVPPrnPirX6JzboXath2EIzWCIECoDG91mVpwjIX/+bP4+tcpTw6hZk5hnMC2YmQxIFvpXhBInODHmsYt2xl49xupvWM/wc5BcAkiaeNihXEQ1AcpGEmysgyewrdQCSzFqmOz9LAadAbW5NiP6wnfYXHOIKRCeArhSZxIMZ6PMRbd9kgpUvAVA3snGLnzR5h7/DCLH/8C/nKB02cO4909QX2kj4mtDWojAxhtaC8uItMye9/7nymP79yw/muBc8TLwThxiaa8yx07Jj7OsY/9R1aPTDH2pnspVQLM2gpOFBGFEkZZZGuJIJpn5RnD5kfeizp9iKyVkh2fw2nD2pkVTKyQsaK0bYzBD76J6jtuwev3kM5DZBqddMmaq6SrS6i1ZXSrjekajPLQmY/KfAwlnFfCyhIiLIMfImWAkBKH7FXGFpVm6CzFqhhMimdiPNch8GPCksXvqxNu2k1x7BZKjc2E9SrR/ArTf/BxWv39zJ94HJGcpX+sTH2gRrncz+CO+xh++EcJBjddV3PnCtHQ3tGyCfPf+K+88GcfZeLB+2gMN6gMDtE8d4aTT3yTbft2IRB0U0ujmBI9c5a+8bsg0STLLfRim3R6mfaZJYr1BgPvv43wLZMEIxXCsIyggIoTksVp1NIiptlBtTVJUsBQRxYHCRvDhNU6frmMVyggAz9HJ4XAidz6rc0hCazDOSgEAc5YHBAnilari4pTkuYa2docIpqhVGhSHi1T3vUGalveSHFgjObpE/jtgJE3v53loy+QrMxQrFSpT+wgHBzp4Yu9XvYVW7zjUnJ+dTS0V1y45BxLB79KqTFAY3KcUmUIuseJuwnFwXE2vfldHP6T36ZzKqL+nXsYvGsHYrFENnsau9rFdPMAO/jGPch/M44akdBdQi5pkjBDNZdIZ+fJVlN0UsOFW/EHJ2kMj1Ma7CMsFfGkxFmLsw5rLM44jDVgHdq5nuvJoWNnLDjLV554mqeffYFCqch3vOVBbt61lWa7S2VwAK13kHRT4pVlunNHKJz7HMnNRxi4/X1UJ3ewcvBrpIuzDN18C3DLSyE0xzX2BF4J4fivVdUKIG2eQa82KfWVKJUlOluheewkUWQZ2zFOd+oJ0lQTvXiO6KEdDGy+ifjFZUQY4toL+KsG/913EO8zZN1FinMVTLkEySJ2pUm0kJLZYQqjd9PYv5vy8BB+MQRr8lRVm7xxk0fXnJ5ic6jB0bN4KxDGYpWhUAj52lNf51N/9ym2Tg5TzDI+9ucf581v+w7uvWMfcarxhE+pUqLYuAm1ZS+ds7ey+NynSed/h5Hv+HHC8c00p49QGBrF2V5qLXJu6sUFr7um8uvC7/mvfoR6OI6yFOplssyjffp5oiimq3wKoUJ315g/16IvsywJi/ECnG6gO2cxSUoYVMi+e4LV4RXkisa4AIWm7Fo0p5rEeoz6zQ8zuecWio16LlStsXGaC9f1ijxHLnT30su6PMNxxoGxYC1Jt8uu7Vv4+Z/5MQrFAtLzWF1Z49zcKkkUIbwAh8Y5ic0yZCBp3HyAZGiClaf+AvP5P2To4Q+jXA1nLNL3bwAx7dIApnRXoDURbqI6sQnPpbjiEK6dUkQj/BCHpNJq0zq7itg9zNCOW4jOzODiFJkY0jePs1Q5j1mNiVNJpezTpxPaZz0K297F7vf/ODvf+lbKfX0IC4EAZwxOXBC+sy735c7hnMVZi3UW2/s7ax0YgzUaYxWZSvB9Hy8sEWeGKM4oVWvs27MDo1OMSnE6y1FMm4FS2CyjNDLKwJt+hOZShbVnPoWKW+gkuUDuugaw7Qrg6FeBloXA4QgGdhNUxpGVOczKGrVtO1EzM4goQs/HzM92iYdKvOHd38nycyfgmVmGCoPEt1ZZcqexkQS/yFhDIlYT0tIBxh95mPJQP9pYHv3433Lsm4dZW23xwCNv5YGH7iWK4rzl5xxiXfg2V4C1DuvyOOBsbvnGaKzJXZXJFEapvKFj7QYPTUuRW7OzOPweCS/AugxUgPUywr4+Gne9n9YzH0H2n8AJfyMeuteBSeG/po6cQYZF+vf+AO3ZYzSbMYPFIuHwEFmU4AoJg5MFdm7dydrps8x/5jF23fU+TKHJSuE8tmNwXsB4n8QuSbztjzBy4HasUnjW8LH/8dccfeopHn7bA5Tq+xgeG0IlKdK5DZ/vetCys+tFVR58MQ7rTC8omxzzzxQmzVBphskUPoKCJ5HC4fkeUkhSC2qdWy3W7TkAU8AqRXl8B/HJ3cQzU3ksgl6Ke2N6wRf3A167EhYezlnC8bvY/PD/zuxj/43OWptiuYTvB1Q2D4EX0jp6iOzIArf/P/+I315g5sn/StbNkH6R0T6fbDqkfv8PUt+2Gd2JCAOfmdl5Fs9M8dO/+DP0jYxugHNZml3UFL9ICeSKED2XZPO8E4zJ3ZbKrT+LU0yaUcaxMD3DyTNnaXW7FIsho2PD7Nl3M/WBQVqp2iBSO5HgdAheCRl6BIPb8bI5PE9isgyrDEGltCH8G0XZufKWZA9ks82zREf+lnj2EDZeQxqQrkBh052U7/8xvEo/naf+hLNf/X/JvH6G+yXxWUH/wz9KbdskptXKcXDpEcUxTiuKxRJpHOeVoZcznPMCR17wvevZj8mt31jyuKAdxmi0NugsI4lidJwhuhGP/tNXmVppM7JtG7V6gzTq0FpawHRbPPDA3dx5zz10MkdmJIYChHUo1QiLReLp44QmodA3yvyLh5B+QGNiB2O33k3/rm0IX1xDEOY6FHCREgBcGuHiFUAiamOIHmXDKkX09K8xd/DzVPpKZGe7VG7/IfrvuA21vITTFoHA9CzXKo3OVB5ce0ddeh7C9zagbYfIC591f2/zmGB1rgSrLVpr0jghbseITsRnHv0yy6Uhdhw4QLFSZmhwkF0378bEXc4ceponP/tJbtq9jTfcey9WBOCVMbKKKzcIiiVs1GL6nz8DVlHsHyIMPNApQanO8J43MvmmB/CK/lU05S+tgNdkR7+kOhbrFukQhQoUKhfezmoQHjZtUdg0wki6i/YLR/C3vpXBe+8iW1hCWItzFmMdtuevs24CWUooHL7vIcMAGZbR1qFxPZjbYdYPsOv5bucAkxdg5IWXNRYfwaEXj9EZ2oIsFfn0Jz6GVQplHJPbt/G9H/phbnnoEcYnJ/nER34bi+WR73wHax0LTiGMxuIQUuBXqvhhSCGAIFrG8yTCwcrRr+CVQiYfuP+aKTvrMvV+6Zd/6ZevhpglxHrTJUdINwZReoWKsxqnT+AWXmDxtGHy3/zbPOuIu1it85xd55aftiP8TotkfobDzz3PM19/llMvHKO1uEijr0K1r4G2lpzG6xC9U+BwSJsjnfRqA2stWluyZodjS236b9nHj374+xgdHeHpx5/EL5RYmF3gK198lJv372Ni516qoaQzc4abb99Hlhms83AigKCAJxyq3QQdI5anYWUZEbfxPQhqZZJ2k+r4bsJq6SXtyNcaanm5OuTVdn4vtGTERcroNWlwyGIdoSXds+cobTlAYXAAl2V5cWV7ubrWZJ0usrXK0099g4/+7Zc4NB/Tf+eb6L/nrbQam/naN44xdfgwhcDDrQdKBFb2Pql3Eja+rHNgLb7vc+jkSXybMjwyxOraGs1ORBTH+IWQgXqdj3/0j8iUYmDbXgIJ3XaTctlHosFkYAxCeBTrdVzcIV7rkMoC2niopWW8LEGaiNbZE6/wF+4qI8JlXZC4gl9+xeFyNu9AlfaBkTR27sldlrE4o3HO4KxDpRmBTnj0sa9x8MQs7/iBD7HzDQ/y5OOPc+z5w1hgeGwTfiugNjtLY9MY2uQjR1YIrBAgLMJyYT5MCDzPo5lmnDx5GvfoFzn87EG++uWvIMMQFXcJw5D777uPY199jHMnjrJ5+02MjIzhk+KHPp5IMSYvzFypiB8EqFYHG5QxEpT08LTDdSL8ej/JwnmcuTuHul8Vzr/KOsBdA0va9RhwDvAGD1DatJ+gUcVpDc7kbsg5rDFUQp+DT5/g2SNn+aGf/hn69tzGk//yBC7rcu75g0zPLtCJInbdeoCBD34Pg5ss2kmkFDgrkC6PCetH2IncA0rfwwmBJyVJp83JM2exQuLZ/HvoTPPUVx7nphKszp5n1979hKUqQVDIfb4H2hisUQhKCN/HFSuYbA3p+T3l+1hl8AWYuIPTBuH511wLyNfKVK9Y+Otvp2JIEgo3vQfPlzk6aXUvgOaVbbvV4l8e+wYPvOM72XrPA3zl0Ud5x9sf4v0/+ZMMTW5BG8vQ8BhnX3ie3/uDPyfSjuAi1EoIgXSi5wZByNz6pS9o9NXZNNhHe+48aTeiUvCpBdBfFNQLkts2ldnRB2HoYVVKKCXFvgGky3vTUjgwCmcNQnoUNk3gVWoYY0B4GMAI2fuzvKz1uyv0JPLVeA9X6s0EApc2MTNPY858FXPis8i0iwj6cDrJMZdeIVUohTz9zDdxTnDPu97JyWNH+fgffZQXnnuWP/3N3+Cf//lxEq1ZXFxkZOs2CqrL449+lVItpwBKCa6XqkrPR3gBUvT6voFP33Afd+y9ib6C4M07+ugPBGVPUkSyvb/Ah957G8NbJpjcuYfo7ClGNo8RFmpgHJ4n8T2BMBnOGjzfxwNkGOTZlhT5KQ6KKAVh3xDCl6+Q1sWe45pcEFcpfJusYuaexbWbOGOQYYAQFnSKs34vhc3jtfQDto8NEO3YxuDEJJ/78l+xtjjHn/7BH/LYY09Qq9cRSIzRdOOErX0+5148hnEgPR+wCOeg4ONrjUkVJggxViN8D2ckjzzyFqanTrKzuMTtd9WYaVlKhYA7t/WxeuQIpZveTJ8v8Nwqm7ZvRy13QFkwAuFAGgPWIoMQVIJqN/E8L08mCiV0qYLAoza57bJA5zX3hK+mwyN61BOz9CJmdQW9MAPtBbxqDTk8DjbAKxd7GLpEYPNDpw2Dw4PIwCOLE7CGqZOnqfU18ABnDfVSSHN+jq72CYbraOOQno+zChH4eNLDtTpkC00i6yhMDhCEAdZJBjcN86P/63/g8c9/BqIp7tnmEwQh7ViyEO7lDQduo54tUOlroKcXsZnt9ZE9HGGO+xuDEDkVnkIF6QzSK+DV+3BSUhneQm3r9pcQc6/GdV8WC7pajMN25nBrS6jFOezUi8h2C2XB37yKt2s32H7Ws1UpPay19I0OE8WrmDRh5/Yt9BUDhgoOk1gC36ce5HTzzZP9vHNvkawxjFepY20b02Mxy+YyabtN2lwmamXYkk99YojQDzCBZXRyhPf/+I/TWmshbYYAvKDAG4ohsrkGkUGvrYKxCAMoi9AWClUo+b3CMnc/hb4Ggefh+RJPWoqFImN3vQmvcOkZgauR4TW7oI2T0pnFJl3s4gwsr6JFiD82ilepI6IWqGGEFD0XJMFBfXSU9lJEc2GJ2+86wP7bb6e2cIjbJwc4eL6LMZaxWpEPvftmPJ3BtgfwS2WydifP/6XEGIVaOY/WBlmv4XBkrTUC3+HXGhgjyLKUaskHwrxZozPUwhIy6kKW5d026zDKoDKL1g5rJCIoI6xGCI2XriCNxvNK+MZSCIpsuudtVLZseYnwX5sRfSnYX1y9C7oQXHKomqwNWkO3g9HgbZ0g3LoFz/dwns2pe1648fnC8/DLNQYnBulOn6Z/524++NP/G5/89V9iW2mZ/fc26GaO8aEG/lobNXEXu++6g3hxEdVe28Cc3NAmhBdSSBShk+AyuqdPUagWqQ00EFmKsKCVzYWvDCLLkN0UkyaYTOX8JL1+gULifIXA4GEQzlIWAlAEYYXq+E0M3vkQ1R27Lyv8y8vvUqfkMnD0lQ9quzzD8SSiUEQ26gRjo8igABhoDPUGZMSGzxMIhBdQHxmn2Omgp0+xrW+Q7/3pX+DIo39HiRbbtowTDk5SGNtKdXAM1emg4g7ts2dwUZu+W27JewIYpEvRzSbZ3DLGBhQO7Oo1bsC6HKYmUzilIVWQJZBm2Exhld4YCFF4OF8iwgBZDHA2pTK6na0PvRPdXsOrVAn7By5A5Be5HXcdLty/lvz1wuiRh/NChO8h+4cQRuVUESlzpSBwxiDCfMZLGIdQGqEVaEPBCymaDL08zZZiga3v/z4UEhEE+VSNVqTNFlZnqDjCGocISujFZUy7g4kTbJSQdVNMsURp9xacMei018AxFmMVWIXTBnSG1RmkGS7LepbvsAicL7DlAqIcIkMwxlLdtJmgUSdo1C/UOz2DuraegHuFefvXbP29cU1R6kcwjTcwgo3bCJXlW0w8D5fE4IEoVxAiVwZJAkkG+BtNdiklOuvi2l0oVzCe3+uA6R52lPdsg74+vEoF63uIsIxstXDFDDFg8aoV8CQqy/BEXgAaneGMxhqVQyFa5XiUsD14z2F9iQt8XLEIpQJeUWJNSnlwB9WJTRsNoXVGxPVNc4krD8KvmY72rED27cTMPY8sFZGbtiDiNjiDKNV6AFnaqyrJ40GSQJRiXc8tXXxPQmKNwwZ+PvfrLMblUzPrPQAdxxjfRwQCWy9hVNCzK4kzGmPzZBdrcDrDpgarFDYz+cir1SAdNvRwYd5zEEEBAh/p50biVwYYufPeHNroBf1rktEVpDFX7YIuBJq8SSLDKt7ofvTpf0H2jSIbA2B1fuPFKpggL8h8mTdVVAYqyxvtiI1g5BA4AcZZrA2w2Lz/gsVZg7Xrlce6D6aHxAmE1jncsUFXMQhrMUpjsyxXQI9fJEwOaVu3bkQewmowAmsssjbA6L0PETZqr+j/vh7LS65pWYe7yGKdc3ijB3CtBfTsIVxtFFls4KSPy1LM4llE2cNvDPXaKganUzA5lm/X3885rBRoX+bZCQ5DLszc+sE5D3wJen0oROcsOJO3JZ3JleVs/rNVGqfzC9PrHffYFcL2Vp4JSWYlzgVUtuxj/OF3UR4dedVAeyMHG/0rhZwve/xEL5266W0Q9qOnHkcvngEnsN0mZuE0FKpU7n0roDChAN9BmoChZ7FgJZhCiDFZj3aSN1mszfk/rLsrs96q7Albu5zqrnMrz4c+NFgDxoA2WKcRvWEQZy1O5Ti2NYI0schKlf79u6nv20dlYvwluyRunNWLSyrEv1bGl7tEZRBsvQtv7BbM9POomReQpoC/ZzfBzjdCkOFWvph3nUoSqyWkKkeqJRjpYa3GJArTE7xzJidfXQR1C7m+jqynIJ0HatdzMUabXPjrQVzrnDGR9frPqSHraqJYs9hqk+oOA6PDtBZX2VMfh/3r7c4b/Xo5OVfcGCjiYu06Z5GFEnLHGwh2vOFlSZPDtufRJx9HRzofRxUWK8Aai8nynN0Ym3N9bD5u6tb7noKLum89nNFYrO1ZtrPYHoi2LnSUxWaGLNG0OxnLawntbsZiknF0epYRm1LLQrrPd1itt7DtL1AeuonBe257HTaqXKoQEzduUl5cVN29xILWfanoraA8/VXiZz5JPDOLUianc5qcZmJcj/nsersfBAhPgOQiOIM8+jqH77FBVbEmr3hNashSS9RVLCynLKzEtOMEIyx+LUQU4Nj0GurYCiOySKlYpF6uEBbKNKp9jG/azt2/+HP03XlLzrqT4gaegOulpVyRAi7t7S5GUNO5p4k+/7u0XzhLt5WRaYOTcoOBbCXgSbxAIAOZX57A80D6ORVFK8XqWoLOMtIko9vVzC4bIu1Y7SqmF2PKgWJ0wKNaDcmspNWxnJtpM3e+w/2VIluH+9je16BWrmDLNXShQiZLNLbu5dZf+VmC/to1ryG4MgW4G7esw71GzziftLEgPVRniWBhjubzqxxdbNLNNMtxQtsZXBAw0ChRq4Z5p8uXeF5eNkWpIooU1nPML3e57ZYyFRRJ4hgaKeLjeOpz84Tacec+D79aZuZMytKJmG5kENqxhuBtD2/hPW+7lb6+Bt2ZFnrBUpyPybKETq1CZ/oU8//4RSY//N78nl+37Vri9dqWcgnlrKOY3TW8Zx5HqwHGNxm2bB2mE8BqIFhQMf985Dx/9+wMvtGM93vUAmiUJb50NBoFgr4iT39xgb1vnGTrTQ1UrKlZSf9AkUmjqRYKzB9c5P5HdvCPv3mEivAJBFSKgvks4d99eIKH3rKXjinRshnFrRWs32DhfInBI21qJ5bpGsXCl7/E6DsfJhjpz2OLuLgGldetlPXffgUv6PqlbS/CM+xL44GQ6K//De7IM7hzK3hb+/HetQczGhHpRfyC5Y5d/Tx8a4256VWOH+3SJ3wKbUF9TVKYVrz9A7ey86YKYw3ByFCREoZyISffZrGm1ihSrQoyXWDgZJtyr6o+t9Livvfv4f3/9rtYWtmK1kN05xyrz52jNfUite1V3CMfIMgM6ck5Ugu1zVso79zSWwZ78SWuUeTiUvT0G3yoxIX8WQhv4zMdYJfO4I48gZ1aQRy4mfA993H4r/47T39lipH938G2PQcIwpCJMvzH2+b4vV/7G8IXzrJjtEz/iEdt1KM5dZbNuxrgPEQgEdVaPhumHSoIEe2UvoGQtbk5vP0B/pKDkzF3ve8tfPCXfwrT1Ezc3YdWjjixZFHC3JOPcfyT/8Ae5+O+9ycpL8d0v3GalaPHGHz7A7RPPEd39hgqaiOrY/Tvu59Sfz/uOlbbXuOk/GtB04Z0+im6z38J12phvQqF8b0UtuzHH9+LPf447twsbucEpR96Ny/+j//Cs4+t8cjP/jpbtk6ikozuSpNkeopCMMRP/MT7OfiJv2DnrZLScJGgVsQrVcEr4IIiVvgIF6C1xCiFVJqgZpBJxmBfTNKO6UtSattD9n7nLfjnT9PVAq9WxqYxup2RKZ+R+9+KwePkZ/+MWyd2E7z7QfzDU6y9eJDjv/Uf6Jw/QVBtUBsqMrtq6Hp9bD1wJ0GleBVKuEJu6HXJX7dx2bMIdQg12yGNyyQvPAE6pjC+k2p5AG0dwSP30Tr0WQ4+eoQP/OofUav7tBfX8qLM83CNEeLDX+fkk49THdYM79+KLVRzPmpQwMkQYz2csajMoQgwZBjPYUOBLTlcA8IBi0syqhNd5h//DDZ5G9u/630kM3NgNZ7n4zoZza6hvuc25o4+xdqTf8/AO29BbCrSPHWYaLWD338T22/fg+m8SLDjANWt4xhtCC7RjrzShsyNV4DpgugSjN5D+8zXEBMehSVNutBHPJuSNU9Q2roVM9hPeTDm4J/8I7e/599TGyoRza3lKwiSFliNFALdN0axz2fz/nFKN90ExX6EXwAR5HVDmubrKbspLlGQCJQGYwVGAkEBUS7iF/qptk4z6ldp3Lmf7NxpotNHqezeB5lCdzuoLESXa5RGb2b6+b9l+P7DLKfTnDo/xVinys07HKZ5mOVgmOLENqoFQ9ZdIiyPI4PguuAK/8bkOAKXdZHxF8niCFxAXK2DmsZfPodbS0nWSuhSC7enn+jsN1ib0dz8/XtIl1awWYJRCp2lxOfOINMV+ksl3HCNyrYi5d37IdyKkAGoCJNEmO4qYm0pX8ikDUiNs4bMWBwS4TSeb3AuwZcJYUnSefbLmDikuOcAhGWScycw7S7GVLGeT7FUZGo6Ytfhr/DYoW+ysmi5+94hav1rrBZ3IDbtZHR8E8LEJPOzVAZGgYDLzQBfEzf0miEOkxGf+hppEmGdZNPeLSxPlek6j3p5ke43l4nOBVQmDel0TNxWBCbprZTpYDtNhBeSyQLx+WXa5w5j7Sxbf+RHkf3vAjMCNME7g7RncYlEONergjWZysgyi84szgqsNPniD69AVhwha59n4eAXacudPPS+99M6/E26p15ADkyCiRmhyaOHn+bsasZTjx1kajnjR9+5k7Hbxljp30YclBmvlPAkdOaPk6x0Lslru9qw7N+47EfQXe3Smp8lijTGWMbvuY/28DDtM8/T2NGHeuIcq8eblAZKPH9qhj2HD7L39gMsxAnpwhKmNUvRE+gQzhw7ypv//e0EA5swuk0+r7eIU3O4ZAnVWSFuNem2I6J2RpbqnNmQ2XxvhBA4a5HCI+sfJ2rcQmVigZUT53jyD3+fIG4zumUHhUZIf3OBR7/0GP/5fz7Be27xsLrML/y7WylumWS2OEyqDMP9JcJA0F0+S+v8WYLytsu6H3eFWZC7IQrYyKdK+MU6Nj2HTRVzh49jkg6Tb/kuypM/TOf441jhUVpaItQRlbrj53/lj/i1n/sudm7fRadWoTvb5cyLT3N+Zpmdt/XR2DpJOn0Wrx7hZAGrYnS7RdaO6K62aa126LRS4tigVb5p0Wgw2iKlj8s0qTZI4xDlBpXtDzCaPcFTX36UFxdCHnoko3LyGH/9+BRfPrbE997Tz/c9vIORXbtZLfYxnTpcq02lVsX3BWlnBdPqkjRjSkNDCCkumQXdsG0pV6WBoIJfHsEvnUBGKVY7Fk/NY/XfMnL3W2nc8W70jvuJTj2Omn2R7//xPipfmOI3f+dveMOWQXZsHcEpzeceP8+w1+bmA9tpzjQJ43NQmMs3nGSaNFEkUYpKDN1YkSaGNM3XFmNzmNcTOYPaF46ig2K6QMFvE1Yr6EadodEytWbK7/7xs+iq5L7bhvnLn7+X0c2TLIXDnIk16cIqJssolspIG6KayxgrcEaCLFGoD2+gvOISDxT6Frsgh/BCvNpmgnKFoGTQJkIGPt01xfRXP0Vj8lnqe99G484PoNsrdM8+y4d2HOM958/xwuPHOPL8cQ6eamFSy+23lxjeXqRQVgRBCp4jTQ0i1Xja4TsHHlQKHiVPokK7MaAhsASexXMZHpYwcASBxKWSpCVpRxqKFW66qcQD75hg++5xSv1DLNgyR7uGZHEV1WpjjaNQKlIOJYHLsAk9JDBAeCVKfcOvELi4hlNwY9DQ9f1ws0/SfP6jRMurpJ02zlr8YoAshAgBXmAoj4xT3noXxdGdGONIV2awK1O4xVk6U1PMHT9DtRyz6cAIha278RqjCGexaYTpRuhum6zTRScanWl0kuKMywOwsjibrzcGHyF6l/WQSAKRD26LSgOvf4hEFlntOlqdBJPE6G6M1QbfE5TKBSqVEmGhkEMRVoIIwIX41ZvY/a4fISiXLklNvBLh37gYcJHuvdo2gvIgfjvChiFWZ8geeSsoF5B+hWS1SXfhU/iFkMLQBOVN2yls2oyb3E548wHq967QnV+ktbpIeDYlbKzilYp4soQQRUQQIj0PZzuYDJT2clabAqN7w93k1HWvN8AmQh8XhkR+kcwv0VWO7nxM2l1DpykuU/hCEgQetUpIsRQShD6eJ5EbXY7egKFyVPo35cLnpew4962tAy4KPqL3p9IQQWUCL5hFegHru+YlLmemeRK/ECDL/Vil6cycp332NML3KTT68ctlZFiiOFSlvGkQZ8DEMSpJSHtzZs74YAdwYT/Ss4Q2X10Q5usiMA4MAuUgtYJMGVJlSOMUlXbQ6UrOlLAOTwoCISmUAsrlkGIhwA/8XjBxeMLlP1uZfxXAugKNiV0XcaPENe+OuE4w7mUez1mE5+M39uAvPI/y05yFRr7rAWMhy7clusDg+YJKfxlrJDpVZM0m0eIySmmcy7uB0g8QQQjSz6npkE+pZPlgtpAe1gmyzJKmCqXyFZham41l3ibTPZJXPp9cDD28YoAfeIShT+h7+J5E+hIhBbK3bdH2pnnA9oYLA6yVhLVR+iZ3vGbIfa0Tsf4csRsIxvXc0OA+/KlHkX6EkD7OZvk2K2N6o0W9lcLGy/N0XxL4gsAvUCyHWAsqc2Sp6s0Rd1CZydcSAEYrvEJIsVzLsx3rQBnI8sumGUWR01jwgJKH5wd4no8nyd2KkPlMGTLv0Yl8bYyzDtAIBNJJEOsxRWJtzkEeGt9NUK1cdkBbXKXMbpwCRL4oT9Y3EQ4dIFmbRUs/XwsjLFiBNRqch8ydc29meP1pSmJ90yRhCL7vYUveRnqZbz3MegRZn+7yIk5neL5PUPIplz2sk2SqSpJqQqnxvFzAeVui507IB/2csAjbe0Kly/N50Vv2Bx7C5T9p49DaYawjqI0wcuCejR7Hpaz88sS2K1xZdt2YUBrhtVcIagOoOMMgcdbkLmidzIZEki8qsYCUsrcfqKdIly/jEA48tz6krSn21cnimM78HIVahWKjilY6F3CP5hH6hsCXdJMQH43vgfNEDuC53g6KfOArr665QENxOFzP9Thr0VagrCBLHSIsUgyG8dIeL8m513Qxr82K4AZuT++xtNSTf0n0d5/Fp05YbyCEn38pA+icxba+980ai9Cmd/XmiXtDEwKRryWwFrQhCDyydgcbrVGsVuksNjGpQqWKpBWRtCLSZpu40yXrdKgWHU6G+XQ9FiEcngQp8jUEG0Tb9S0sFy2HssaiNChjyVKHyiR+bZjpr3yDg7/yW5h2coHxcZ0veSNCcF4HCPT0YeKvfZHoWJP25w5RGB5ASj8/4utslfWAbHIgzdket8eanC64/j+6Cxxgz8tJu7rboVQt4tKIJFboNMbGnfzfKsGoFNONCIo+gQ++Z9BWbNyfEA6cvmiw/MLnOZunsUbnws+0Ic1ApSDLDVonp1h9/gxnD/0zZ/7y071lUtdvtfK6hX/RK3vun8imV7G+I332NOrIOYKBGljZW1ecc4DWd7uJHrHKri9kWu8hu7y7tuHYJOg4RQhB1IwxRtA3WENFCYVSmTAM85TS9wiKIZ7Lt64EPYe3sU/ckdPwHBdowa7HSzIWoy06g1RbssyhUjCyQtpucurvH8MpS7FR5fSn/550djnnKrlrpbK5az8B7jJvZ2bOoqcXEe0Oflhg7ePPITstZKmEM71nv5g8b3d2XQk91+NyOqIw65dbf1xRvt5GaaSz6G6McAqPfGu5LzRO5RMwQjikyKcsXW/KUTh7IQhvuJicyGV0jzvaS1u1cqRG52ltZsl0jnae+dLXac/GpJ15VJqSrC2w+tyh3uG312j7eZNeXpfLf/nbbdmNfPhm/LfsJtVt3KJj6ROHCUILskCPOdgj0PYo4tblxNn1lWT5McnzdqPzmWCXb1gROEr1ImE5JO7EBKGH0hadJhibYVVG2s2H76zRveEMveHmjDL5KoIeZ9Qqg9I9GDt1qMyQZo40cSjlgV9i8egx5g/OE0ifrJXQOTNFFkWoJL5qD3EpKd5YVsTmEBWlVLfeTLu4TPdjJ4mfVqiBI4w9so/OXIYlH/8URuMJD+u8Xn1g8qE+KXrL8XobWIxF4BACjM2r6izKkEKQRgmyN85UKJZQaUK5WsI6h+omBKGH0bn/t6aHmJqLXI4ReYppHMaQ75JTXr4YxC+SLs0w9eWj2MyhRxOq+8eY3PdGugeXKW/aBJdhzX1LxlQvGdFNSq1Yws5OM3zrCF9/7EVKC4aZfzxLcbRG7ZbNREvN/BYtCGeRnsHJgHxSixz0WldCL9BZ7fB8nyyKSFsdnPAw1lKtSKw1KEBKke+cMxYpJUalCBmiUoMUAqttT/A5WGe0Q2uLzmf4yCwoLVHaYQlQ0SKnvvAc7dmY6v6Ave/aTW14gtpIgdH991Lbuzs/+eLaewE3Ng0FvOo4qttBKYfIJKP3jXE6ayOdxwt/9Dyd4wtU+srozGENaG0x2uGMyhspxvSmYXQ+KG3yBU/WGHxfYoyjVA4plQKsMkgBRinSOIc8tDaYTJNFXYRztNaSfLVxplGpJks0WZyRJZqkd0VdRRQrupGmHRk6saAbxxx69BAzx9t0xzS3vGkzflBHR4b2uWnSrE1Yr1ySN+quMpG5QQrI384fuA3jAnTapbMaM7ZliOCOCodUzFyi+dRvf4OpY6tU+2ponYNn1uQCdlYhLvq31fkIKT2qudWacq2csx7SDM+XOT5kLKWih05SAk9i0xSEIM4kSVcDgrSryLqKpKuIY003UkSdjE4noxMpOl1LqyvoJB6rHcOjjx7i8IvLdAYs226vk6aCqNVFaY22UNu0p0cCt6/Ce/sWQBEXpmTyeTG/PkHl5u9j9cnfgqBMmmXccf8QjQFotzWJMpw4+A0K3j4GRxqkSZKPpBqD9CzGc6AlUpjeRnS5kSeslwbSC4hjQyH0kECpUurNEgg830cZiDNJ3IoIw4BuO0GrnD+UaYfSDqXynzPj0M4nUYY4s2RG01o8TT1sMXxXmb7+gMwVWVpKGQssrtmiNjDB6G1vzeOYk9fs+zeUdj0NmVesuu89zKD93MdZ/safMXXwaU6fXmF+TbEcQ2wDOrZIW5V4z3c/wIO7faK5o4TFMl7gIWSeSuZ74XoFwMY6tPXywOYrKzeeeeBwQmIRZAq6cUYWK6TwUdqiVC7wVOerCLL8UKGQKA3NVowo1hF9k3z2n/4FFy1QDuz6kA21UDLcKLNlYoibD9zFgx/+T4zvuxt71QtcX4kF3ZCO2EvnijfmPlBxxMyJF1ha7aCMQxYrFCsV+voHqNVr+H5IwcUsPvEXrD7zcWx3gbAY4oXhxiTMBs7ew4zWiyZreo8kcb2AakFpS5ZZrJMYK0mUyQWtIDU2t3ztSNJ8l3QUZ1i/xJZb7+XtP/yTbLn1DpaWFpmfW+D06TMsz8+xtjCDyGIalTL7D+zn9offQaXRuGrhX+rBGOvY0w15nO0rfuei/aJX8uounmP+a59g6dDnSZenEDoC9AaEsD7Oal2+zFWbfIjPWEemLKmCJLOkShBnlji1JMqQqtzNpNqhncDKkKBcpzY8zs4D93L/O9/L3rvvu6rvap3NewZXaJSvtTHrdXmY5/os70b12fuPG5sWX6K2fNEfQJoqWjOniRbP0Vmew8RNmouzJHEHk3TJsoS0s4bKFMrk+0e1dWRGkBqBsQIRFgkKJYJSDRkW8ydfDIxQrjUY27Kdsc3bGNo0QRj4FxBQm88uXLwWfwNi2Gj6iXyprBBX1O+9Yqru6/00VXElN+LyvrGQ3hXd+KUmcK72G+RDF2Lj+WdXB71cmUd4tbWf6y77ChXwyiUTr/4xV0vUu3BbF9DQCxYoNszwQuPmcm+zvlDDXYTxXxBM3vF56Um81Ma3a2X5XO0JuCHPE37lM7Re79flP+f67+DSo3RXv0nyShX1/wEn5+cONwVfbAAAAABJRU5ErkJggg==" alt="财神" style="width:44px;height:44px;vertical-align:middle;border-radius:10px;background:#fff;padding:2px"> 大胖</h1>
-  <p>粘贴每日资料 → 自动归类九肖 / 八肖 / 六肖七肖，统计每个生肖出现的组数</p>
+<header>
+  <div class="hd-main">
+    <h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAA3wElEQVR42tW9d5Bd93Xn+fn9bnj5vc7d6G5kEAQIAoxiECmKsiTK0li2JEsOsjwah/GOt1y19rjsHe+Wy/bUrmtdM16Px7EsW3aNoyyPnJRFSRZlkxQlkiBEkMhAA+gcX7jvhl/aP+7rBkgCJBJl7SveYoNgv3ffOed3wvd8z7nCOucE384v1/vHAQIhvr3v9mpffu8rXrtweH0EIrhY6CAu+hznHFykCHHR3fz/6+UQzjnnrkgY/wo3h8A50M1ZbBbjlRr4tcGNv3c90YtvU+G/2n2tG43vLrLiy1mS+1YrxjmEEOjmeVrP/zXR2nmiWBMnkvqm25i4/Z0UB8fAaBAS+7Iv1Tsyr9vpvBr/8Oq+wyFfLnj3MgGLV/ka7nW7bYfTbbLzf0ahL6Z/5wReEbrxCvPnD7J45iBZp43wfISUyN4l1i/Ru2tnv92j26VjgHjdPfyl7qYnLCFBCIxaIRwo4m/6MLQ/hzh6GGstLusQ9DdonztK5dQR1GqbLOogK1UKo2P4Y+N445N4/SMgg0vGjH89cYuXudieAi4n/G9JYHMWhEQI2ROWxrWWcOYUrRPPU2j+Nq1zp5k5s0g7shjlWDv/IoFq8A8/94sMhnUGdEYoQAQhpaFByju3U961k/qbHqR8130IL8RZC1L+K0eEV/5ZWGfdy//yW5JV9KxS9ISuZ46iTh5CPfMNbGuF6g/fybF/+GsKgaAcZrQXuywtK4p9w8jSGEvHW3zik0coObhJOrb7EpxFICmUqwTVOqWJCYYfup/RH/gA4abJbwMlvFIF/mvp6fpDkLis1YMlPf4E3a89Snb4ReLj05ilNs5K7NYWA6JLuRBSPXAHnJ5jWi2iapvYsfsePv93H6G1vIJX8JnVioFCSL/nkQiBtgaZdFldXaW9GrN6Zo5dP/2/UN6+A7fx2d9GdcDr4+vEZV2OEBITL9P5/EfpfOErJFPL6FaKjRKcJ3GpZv6//wv1796KvG0f2eQjqOnP4aVt1PFlzKjPfW95B0H8GNUwJLSGurYUMgVRhFAa1WkBjlhYorhL8qsZt//q/0k4NPhtEhO4tAsSF4nQXZcCLi983V2g/anfY/UvPk98voWK0/WiBNPp4mHwy0WGf+oteDJFLSqsqhPIItJK1FqbICwigxBtQMUp1vdxXgCBj0pS0k6HaHmFpTNn6DQjXHWSPT/4Afb/wk99W7iiDTlfKga8XsFWCIlJl2l+/NdY++uv0j65jNYatMYlKV4xpLJzgurezZQmBsEIsqUY24pwWNKoizV5+MhaXZzwENIH4eGwWAtBpYpfq+GVywR9fVAu01leZXF+meZSwoO/8X/Tt2cH1jqEJ68gQRAviYrOuY2E4XVRwPUVV5ezftcLuo7o8/+N5Y98nO6pFmmni25FeLUK1dtuonHLVgrlAmpxhWxxlaQZY5TCGYfzPCxglcWmGpWoHKYohFgESIkIi3iej5AeGoFzgrBRpzAwSGl4mCROCXfvY+uPfRAAay3ikifhwvdwDrAWcEjPu1Cp9IrFGx6E3XW/5eUyHok+9yTRpz+PWcqg04FuRv+bbqNxz14klvT0DM2lJrabobsKlWZ5lSsFQuYKMMahMo3RBovApBlGW5wQ4HkIz0f6Pl5YQJTLZO02nU4MM/MUazUqScrcH8PQe74Lv79+CSX0alStEck51MpB0pXzpHGGlg3CwVvo33o3MghvSCzxXyd/89JkVgiwCnXwi6hTq6Sn5wi2jDL09jsI+iokJ2fIZlfQUYYDbDdDdTOM0rj1VDVKsA6MFPmJkBIT+iilkZ6P0RqrNQ6Fdi5XQhQhikXwQyiViR20uwnLc19g/tCL7PixD1G79eaLlJDft43XUEv/xMLhT9E69iKmm1AsFgmKIe3qIDPP72PnQz9BeWD8upTgcN+CGNBL++zaFK3f/0+0PnUYb/9OanfvRM8ski110K0Es9wiWWphlMFqizEWPAFJCtJSfesB2FxHOUt3LiI+OIOdWkIFfu6arENpA05ihUBJgecFBEEAYYANS2TSRxaKBKUKflCgWqqx+8c+xMjbHsQag/A8TLRCd+rvefFTHyE6t0B1cgvFgX6C0MfFHSq2i6sUWfL3ctt7f4WgWM29xjUoQVz7Cbh6kMIun8Wudqh+z4MEfUWyU9PodoJa7aDbMVm7SxJnuXU7h5MguynFTXXGfvEHWG6+QDa/AE5S3usj77iVta8uYT/zLNYJNA4T+GirAYl2Au0gMxahei4rKKAzRaAtQaiwQvLC7/4x0vcZevg+dKZQS1/nxc/9MYvH55l88D78wFIOJQgPVSoSGeg3K5TbzzD19CfZ9eAP9mCUq4PH1+H2b0Eult+G67QI9m7H8yzJN0+h2wnp3BrdqWWi2SbxaowxFmNM3geIU0Az+V9+gfmlg6Tz8xRGt6BrgzQjDzF7koE3D+B//92U3rcDsa0PL81/12GRzuGsxViDNhqtNEoplFakWUrUbrG6MMdatMqh3/gdms8fR8qYpRc+w9yR8wzuvxVhE8ZvmqAy3EdzeRGpO2Sry7S8fvoaBVqnvoRKkl5W5F4GJ97wGHCx1YurTriyxXOo+VXMmSVUajCpJV1okXUzVKowxmKNxfMkpBlSGoY//D2stJ6jf/wmRr/nTSx/88u42UW0F7C82mBcZxT3lVEayrtGOPbrTzAiJFZKjHM44TBYhHVopfITQYZQGj8I0Uqi0pQsWOXI736ETe/cwfTBL+PCBvWxIQrxCtn8FLbYh0oU3liDwBOYbhfZVyXUK8TNeYLi1g1o5WqdkLxyNPsaQOle7p8d/iLp04+hTi+hEaQrHbrTKyRR2rNMTZYpAEynQ+HWXWz+gw9SeXuVdGWW0Qf/L7RyON0iiTrEa4ukaYQ3eSd9pQKumRLaLs80myyvRdCJUe0uthNjOl2SbkycJug0BaOxRqOyFJWl6CwhUxnLp45z+Pf/nLX5GCMcRRXjjY1w6pmjNGfOIyQUywHKGuJ2F6RPWApQncXryhX9q04pNw7Yxd2CXoGCuGAFPeGrxVNEn/lTspkm1jrS2VXSdoqK8vTRaINWJq+EJWSpoXDvAPT56PkFnIrQK3/J6tHHmDtxnmYzZXUpohU52iPHqJcE2coSU3Mpu9+4g8FGnRIehUyjU4dJDGkrgWaK7qSYqIvxfMJKFcKgl0FlKKMoesOoqImpWZ77my8xfPcWytt30FxrUSxIFqbn6C60oNMluOM+0qkF0OqqE/iLfYl/bcFX4Cw4FQMggyKyl0vbnuBBYE1G8sU/Q80u4xSYKCVbjckSjTUWqw3OWHxPgBN4vqRQLqIPnSA54BNY8HWb6X/6GM1VTaeVgRXUy1WG+z1Ka6dYXAqZVTU237GFXaUQZSUGSSBkzyt4CAJc5uHaGrUQEU2t0j6zRLLURlhB2KiRpV1C6VHQm2gmp7G1Bqc+fZTxe1NqE/2AwG8u4a1GlCYmCPuHaT83Q2V464bBXksRe9UxwKkMl54hnX+GZGUKlaQYani1HfTteIhCvR9nNHg+6vBXUFNHcUqg11pkzQSVqlx51qIylXezfA+TpLjViECAdyKFFwPkbQVK9QhSx2CjQKMUIgCTpWTtiNUIpjspW7YPEviCqJmglMW43ACQAic9pOfhFXwKoxUq2wYYffvNeCqgOxXRfPosi88eI1nuUtxeouqGCPUi/oDGE2PMHDzP8MIqjdE6zg8RtTqTtx/g3NHT1GrbKW7UAvKailj/ioXvwOoI036Kha/9Ke3jx7CZJQwCglIJWyiwcvhzjB34EP3734hJI9QLj2FjRbbSQnUzCD2Q4DKDMQaLQ6YprptQGexj8F0PUXv77YT7hhGFBNNdoTPj052bQaRtnDJk2tKNNGuRpW09JkZrFD2NNo56WWCth3XgnEAD1jksDmsdNrMkKsNzbapDAwzdO8nmt95Bd6rDuU8+yepT38SUKniFKlm1S2O8Qv+WAZwVmGJIY6DKwOQoy4uLRKcX2feD/8dLjPNagEz/yrr6AqdTVPPrnPirX6JzboXath2EIzWCIECoDG91mVpwjIX/+bP4+tcpTw6hZk5hnMC2YmQxIFvpXhBInODHmsYt2xl49xupvWM/wc5BcAkiaeNihXEQ1AcpGEmysgyewrdQCSzFqmOz9LAadAbW5NiP6wnfYXHOIKRCeArhSZxIMZ6PMRbd9kgpUvAVA3snGLnzR5h7/DCLH/8C/nKB02cO4909QX2kj4mtDWojAxhtaC8uItMye9/7nymP79yw/muBc8TLwThxiaa8yx07Jj7OsY/9R1aPTDH2pnspVQLM2gpOFBGFEkZZZGuJIJpn5RnD5kfeizp9iKyVkh2fw2nD2pkVTKyQsaK0bYzBD76J6jtuwev3kM5DZBqddMmaq6SrS6i1ZXSrjekajPLQmY/KfAwlnFfCyhIiLIMfImWAkBKH7FXGFpVm6CzFqhhMimdiPNch8GPCksXvqxNu2k1x7BZKjc2E9SrR/ArTf/BxWv39zJ94HJGcpX+sTH2gRrncz+CO+xh++EcJBjddV3PnCtHQ3tGyCfPf+K+88GcfZeLB+2gMN6gMDtE8d4aTT3yTbft2IRB0U0ujmBI9c5a+8bsg0STLLfRim3R6mfaZJYr1BgPvv43wLZMEIxXCsIyggIoTksVp1NIiptlBtTVJUsBQRxYHCRvDhNU6frmMVyggAz9HJ4XAidz6rc0hCazDOSgEAc5YHBAnilari4pTkuYa2docIpqhVGhSHi1T3vUGalveSHFgjObpE/jtgJE3v53loy+QrMxQrFSpT+wgHBzp4Yu9XvYVW7zjUnJ+dTS0V1y45BxLB79KqTFAY3KcUmUIuseJuwnFwXE2vfldHP6T36ZzKqL+nXsYvGsHYrFENnsau9rFdPMAO/jGPch/M44akdBdQi5pkjBDNZdIZ+fJVlN0UsOFW/EHJ2kMj1Ma7CMsFfGkxFmLsw5rLM44jDVgHdq5nuvJoWNnLDjLV554mqeffYFCqch3vOVBbt61lWa7S2VwAK13kHRT4pVlunNHKJz7HMnNRxi4/X1UJ3ewcvBrpIuzDN18C3DLSyE0xzX2BF4J4fivVdUKIG2eQa82KfWVKJUlOluheewkUWQZ2zFOd+oJ0lQTvXiO6KEdDGy+ifjFZUQY4toL+KsG/913EO8zZN1FinMVTLkEySJ2pUm0kJLZYQqjd9PYv5vy8BB+MQRr8lRVm7xxk0fXnJ5ic6jB0bN4KxDGYpWhUAj52lNf51N/9ym2Tg5TzDI+9ucf581v+w7uvWMfcarxhE+pUqLYuAm1ZS+ds7ey+NynSed/h5Hv+HHC8c00p49QGBrF2V5qLXJu6sUFr7um8uvC7/mvfoR6OI6yFOplssyjffp5oiimq3wKoUJ315g/16IvsywJi/ECnG6gO2cxSUoYVMi+e4LV4RXkisa4AIWm7Fo0p5rEeoz6zQ8zuecWio16LlStsXGaC9f1ijxHLnT30su6PMNxxoGxYC1Jt8uu7Vv4+Z/5MQrFAtLzWF1Z49zcKkkUIbwAh8Y5ic0yZCBp3HyAZGiClaf+AvP5P2To4Q+jXA1nLNL3bwAx7dIApnRXoDURbqI6sQnPpbjiEK6dUkQj/BCHpNJq0zq7itg9zNCOW4jOzODiFJkY0jePs1Q5j1mNiVNJpezTpxPaZz0K297F7vf/ODvf+lbKfX0IC4EAZwxOXBC+sy735c7hnMVZi3UW2/s7ax0YgzUaYxWZSvB9Hy8sEWeGKM4oVWvs27MDo1OMSnE6y1FMm4FS2CyjNDLKwJt+hOZShbVnPoWKW+gkuUDuugaw7Qrg6FeBloXA4QgGdhNUxpGVOczKGrVtO1EzM4goQs/HzM92iYdKvOHd38nycyfgmVmGCoPEt1ZZcqexkQS/yFhDIlYT0tIBxh95mPJQP9pYHv3433Lsm4dZW23xwCNv5YGH7iWK4rzl5xxiXfg2V4C1DuvyOOBsbvnGaKzJXZXJFEapvKFj7QYPTUuRW7OzOPweCS/AugxUgPUywr4+Gne9n9YzH0H2n8AJfyMeuteBSeG/po6cQYZF+vf+AO3ZYzSbMYPFIuHwEFmU4AoJg5MFdm7dydrps8x/5jF23fU+TKHJSuE8tmNwXsB4n8QuSbztjzBy4HasUnjW8LH/8dccfeopHn7bA5Tq+xgeG0IlKdK5DZ/vetCys+tFVR58MQ7rTC8omxzzzxQmzVBphskUPoKCJ5HC4fkeUkhSC2qdWy3W7TkAU8AqRXl8B/HJ3cQzU3ksgl6Ke2N6wRf3A167EhYezlnC8bvY/PD/zuxj/43OWptiuYTvB1Q2D4EX0jp6iOzIArf/P/+I315g5sn/StbNkH6R0T6fbDqkfv8PUt+2Gd2JCAOfmdl5Fs9M8dO/+DP0jYxugHNZml3UFL9ICeSKED2XZPO8E4zJ3ZbKrT+LU0yaUcaxMD3DyTNnaXW7FIsho2PD7Nl3M/WBQVqp2iBSO5HgdAheCRl6BIPb8bI5PE9isgyrDEGltCH8G0XZufKWZA9ks82zREf+lnj2EDZeQxqQrkBh052U7/8xvEo/naf+hLNf/X/JvH6G+yXxWUH/wz9KbdskptXKcXDpEcUxTiuKxRJpHOeVoZcznPMCR17wvevZj8mt31jyuKAdxmi0NugsI4lidJwhuhGP/tNXmVppM7JtG7V6gzTq0FpawHRbPPDA3dx5zz10MkdmJIYChHUo1QiLReLp44QmodA3yvyLh5B+QGNiB2O33k3/rm0IX1xDEOY6FHCREgBcGuHiFUAiamOIHmXDKkX09K8xd/DzVPpKZGe7VG7/IfrvuA21vITTFoHA9CzXKo3OVB5ce0ddeh7C9zagbYfIC591f2/zmGB1rgSrLVpr0jghbseITsRnHv0yy6Uhdhw4QLFSZmhwkF0378bEXc4ceponP/tJbtq9jTfcey9WBOCVMbKKKzcIiiVs1GL6nz8DVlHsHyIMPNApQanO8J43MvmmB/CK/lU05S+tgNdkR7+kOhbrFukQhQoUKhfezmoQHjZtUdg0wki6i/YLR/C3vpXBe+8iW1hCWItzFmMdtuevs24CWUooHL7vIcMAGZbR1qFxPZjbYdYPsOv5bucAkxdg5IWXNRYfwaEXj9EZ2oIsFfn0Jz6GVQplHJPbt/G9H/phbnnoEcYnJ/nER34bi+WR73wHax0LTiGMxuIQUuBXqvhhSCGAIFrG8yTCwcrRr+CVQiYfuP+aKTvrMvV+6Zd/6ZevhpglxHrTJUdINwZReoWKsxqnT+AWXmDxtGHy3/zbPOuIu1it85xd55aftiP8TotkfobDzz3PM19/llMvHKO1uEijr0K1r4G2lpzG6xC9U+BwSJsjnfRqA2stWluyZodjS236b9nHj374+xgdHeHpx5/EL5RYmF3gK198lJv372Ni516qoaQzc4abb99Hlhms83AigKCAJxyq3QQdI5anYWUZEbfxPQhqZZJ2k+r4bsJq6SXtyNcaanm5OuTVdn4vtGTERcroNWlwyGIdoSXds+cobTlAYXAAl2V5cWV7ubrWZJ0usrXK0099g4/+7Zc4NB/Tf+eb6L/nrbQam/naN44xdfgwhcDDrQdKBFb2Pql3Eja+rHNgLb7vc+jkSXybMjwyxOraGs1ORBTH+IWQgXqdj3/0j8iUYmDbXgIJ3XaTctlHosFkYAxCeBTrdVzcIV7rkMoC2niopWW8LEGaiNbZE6/wF+4qI8JlXZC4gl9+xeFyNu9AlfaBkTR27sldlrE4o3HO4KxDpRmBTnj0sa9x8MQs7/iBD7HzDQ/y5OOPc+z5w1hgeGwTfiugNjtLY9MY2uQjR1YIrBAgLMJyYT5MCDzPo5lmnDx5GvfoFzn87EG++uWvIMMQFXcJw5D777uPY199jHMnjrJ5+02MjIzhk+KHPp5IMSYvzFypiB8EqFYHG5QxEpT08LTDdSL8ej/JwnmcuTuHul8Vzr/KOsBdA0va9RhwDvAGD1DatJ+gUcVpDc7kbsg5rDFUQp+DT5/g2SNn+aGf/hn69tzGk//yBC7rcu75g0zPLtCJInbdeoCBD34Pg5ss2kmkFDgrkC6PCetH2IncA0rfwwmBJyVJp83JM2exQuLZ/HvoTPPUVx7nphKszp5n1979hKUqQVDIfb4H2hisUQhKCN/HFSuYbA3p+T3l+1hl8AWYuIPTBuH511wLyNfKVK9Y+Otvp2JIEgo3vQfPlzk6aXUvgOaVbbvV4l8e+wYPvOM72XrPA3zl0Ud5x9sf4v0/+ZMMTW5BG8vQ8BhnX3ie3/uDPyfSjuAi1EoIgXSi5wZByNz6pS9o9NXZNNhHe+48aTeiUvCpBdBfFNQLkts2ldnRB2HoYVVKKCXFvgGky3vTUjgwCmcNQnoUNk3gVWoYY0B4GMAI2fuzvKz1uyv0JPLVeA9X6s0EApc2MTNPY858FXPis8i0iwj6cDrJMZdeIVUohTz9zDdxTnDPu97JyWNH+fgffZQXnnuWP/3N3+Cf//lxEq1ZXFxkZOs2CqrL449+lVItpwBKCa6XqkrPR3gBUvT6voFP33Afd+y9ib6C4M07+ugPBGVPUkSyvb/Ah957G8NbJpjcuYfo7ClGNo8RFmpgHJ4n8T2BMBnOGjzfxwNkGOTZlhT5KQ6KKAVh3xDCl6+Q1sWe45pcEFcpfJusYuaexbWbOGOQYYAQFnSKs34vhc3jtfQDto8NEO3YxuDEJJ/78l+xtjjHn/7BH/LYY09Qq9cRSIzRdOOErX0+5148hnEgPR+wCOeg4ONrjUkVJggxViN8D2ckjzzyFqanTrKzuMTtd9WYaVlKhYA7t/WxeuQIpZveTJ8v8Nwqm7ZvRy13QFkwAuFAGgPWIoMQVIJqN/E8L08mCiV0qYLAoza57bJA5zX3hK+mwyN61BOz9CJmdQW9MAPtBbxqDTk8DjbAKxd7GLpEYPNDpw2Dw4PIwCOLE7CGqZOnqfU18ABnDfVSSHN+jq72CYbraOOQno+zChH4eNLDtTpkC00i6yhMDhCEAdZJBjcN86P/63/g8c9/BqIp7tnmEwQh7ViyEO7lDQduo54tUOlroKcXsZnt9ZE9HGGO+xuDEDkVnkIF6QzSK+DV+3BSUhneQm3r9pcQc6/GdV8WC7pajMN25nBrS6jFOezUi8h2C2XB37yKt2s32H7Ws1UpPay19I0OE8WrmDRh5/Yt9BUDhgoOk1gC36ce5HTzzZP9vHNvkawxjFepY20b02Mxy+YyabtN2lwmamXYkk99YojQDzCBZXRyhPf/+I/TWmshbYYAvKDAG4ohsrkGkUGvrYKxCAMoi9AWClUo+b3CMnc/hb4Ggefh+RJPWoqFImN3vQmvcOkZgauR4TW7oI2T0pnFJl3s4gwsr6JFiD82ilepI6IWqGGEFD0XJMFBfXSU9lJEc2GJ2+86wP7bb6e2cIjbJwc4eL6LMZaxWpEPvftmPJ3BtgfwS2WydifP/6XEGIVaOY/WBlmv4XBkrTUC3+HXGhgjyLKUaskHwrxZozPUwhIy6kKW5d026zDKoDKL1g5rJCIoI6xGCI2XriCNxvNK+MZSCIpsuudtVLZseYnwX5sRfSnYX1y9C7oQXHKomqwNWkO3g9HgbZ0g3LoFz/dwns2pe1648fnC8/DLNQYnBulOn6Z/524++NP/G5/89V9iW2mZ/fc26GaO8aEG/lobNXEXu++6g3hxEdVe28Cc3NAmhBdSSBShk+AyuqdPUagWqQ00EFmKsKCVzYWvDCLLkN0UkyaYTOX8JL1+gULifIXA4GEQzlIWAlAEYYXq+E0M3vkQ1R27Lyv8y8vvUqfkMnD0lQ9quzzD8SSiUEQ26gRjo8igABhoDPUGZMSGzxMIhBdQHxmn2Omgp0+xrW+Q7/3pX+DIo39HiRbbtowTDk5SGNtKdXAM1emg4g7ts2dwUZu+W27JewIYpEvRzSbZ3DLGBhQO7Oo1bsC6HKYmUzilIVWQJZBm2Exhld4YCFF4OF8iwgBZDHA2pTK6na0PvRPdXsOrVAn7By5A5Be5HXcdLty/lvz1wuiRh/NChO8h+4cQRuVUESlzpSBwxiDCfMZLGIdQGqEVaEPBCymaDL08zZZiga3v/z4UEhEE+VSNVqTNFlZnqDjCGocISujFZUy7g4kTbJSQdVNMsURp9xacMei018AxFmMVWIXTBnSG1RmkGS7LepbvsAicL7DlAqIcIkMwxlLdtJmgUSdo1C/UOz2DuraegHuFefvXbP29cU1R6kcwjTcwgo3bCJXlW0w8D5fE4IEoVxAiVwZJAkkG+BtNdiklOuvi2l0oVzCe3+uA6R52lPdsg74+vEoF63uIsIxstXDFDDFg8aoV8CQqy/BEXgAaneGMxhqVQyFa5XiUsD14z2F9iQt8XLEIpQJeUWJNSnlwB9WJTRsNoXVGxPVNc4krD8KvmY72rED27cTMPY8sFZGbtiDiNjiDKNV6AFnaqyrJ40GSQJRiXc8tXXxPQmKNwwZ+PvfrLMblUzPrPQAdxxjfRwQCWy9hVNCzK4kzGmPzZBdrcDrDpgarFDYz+cir1SAdNvRwYd5zEEEBAh/p50biVwYYufPeHNroBf1rktEVpDFX7YIuBJq8SSLDKt7ofvTpf0H2jSIbA2B1fuPFKpggL8h8mTdVVAYqyxvtiI1g5BA4AcZZrA2w2Lz/gsVZg7Xrlce6D6aHxAmE1jncsUFXMQhrMUpjsyxXQI9fJEwOaVu3bkQewmowAmsssjbA6L0PETZqr+j/vh7LS65pWYe7yGKdc3ijB3CtBfTsIVxtFFls4KSPy1LM4llE2cNvDPXaKganUzA5lm/X3885rBRoX+bZCQ5DLszc+sE5D3wJen0oROcsOJO3JZ3JleVs/rNVGqfzC9PrHffYFcL2Vp4JSWYlzgVUtuxj/OF3UR4dedVAeyMHG/0rhZwve/xEL5266W0Q9qOnHkcvngEnsN0mZuE0FKpU7n0roDChAN9BmoChZ7FgJZhCiDFZj3aSN1mszfk/rLsrs96q7Albu5zqrnMrz4c+NFgDxoA2WKcRvWEQZy1O5Ti2NYI0schKlf79u6nv20dlYvwluyRunNWLSyrEv1bGl7tEZRBsvQtv7BbM9POomReQpoC/ZzfBzjdCkOFWvph3nUoSqyWkKkeqJRjpYa3GJArTE7xzJidfXQR1C7m+jqynIJ0HatdzMUabXPjrQVzrnDGR9frPqSHraqJYs9hqk+oOA6PDtBZX2VMfh/3r7c4b/Xo5OVfcGCjiYu06Z5GFEnLHGwh2vOFlSZPDtufRJx9HRzofRxUWK8Aai8nynN0Ym3N9bD5u6tb7noKLum89nNFYrO1ZtrPYHoi2LnSUxWaGLNG0OxnLawntbsZiknF0epYRm1LLQrrPd1itt7DtL1AeuonBe257HTaqXKoQEzduUl5cVN29xILWfanoraA8/VXiZz5JPDOLUianc5qcZmJcj/nsersfBAhPgOQiOIM8+jqH77FBVbEmr3hNashSS9RVLCynLKzEtOMEIyx+LUQU4Nj0GurYCiOySKlYpF6uEBbKNKp9jG/azt2/+HP03XlLzrqT4gaegOulpVyRAi7t7S5GUNO5p4k+/7u0XzhLt5WRaYOTcoOBbCXgSbxAIAOZX57A80D6ORVFK8XqWoLOMtIko9vVzC4bIu1Y7SqmF2PKgWJ0wKNaDcmspNWxnJtpM3e+w/2VIluH+9je16BWrmDLNXShQiZLNLbu5dZf+VmC/to1ryG4MgW4G7esw71GzziftLEgPVRniWBhjubzqxxdbNLNNMtxQtsZXBAw0ChRq4Z5p8uXeF5eNkWpIooU1nPML3e57ZYyFRRJ4hgaKeLjeOpz84Tacec+D79aZuZMytKJmG5kENqxhuBtD2/hPW+7lb6+Bt2ZFnrBUpyPybKETq1CZ/oU8//4RSY//N78nl+37Vri9dqWcgnlrKOY3TW8Zx5HqwHGNxm2bB2mE8BqIFhQMf985Dx/9+wMvtGM93vUAmiUJb50NBoFgr4iT39xgb1vnGTrTQ1UrKlZSf9AkUmjqRYKzB9c5P5HdvCPv3mEivAJBFSKgvks4d99eIKH3rKXjinRshnFrRWs32DhfInBI21qJ5bpGsXCl7/E6DsfJhjpz2OLuLgGldetlPXffgUv6PqlbS/CM+xL44GQ6K//De7IM7hzK3hb+/HetQczGhHpRfyC5Y5d/Tx8a4256VWOH+3SJ3wKbUF9TVKYVrz9A7ey86YKYw3ByFCREoZyISffZrGm1ihSrQoyXWDgZJtyr6o+t9Livvfv4f3/9rtYWtmK1kN05xyrz52jNfUite1V3CMfIMgM6ck5Ugu1zVso79zSWwZ78SWuUeTiUvT0G3yoxIX8WQhv4zMdYJfO4I48gZ1aQRy4mfA993H4r/47T39lipH938G2PQcIwpCJMvzH2+b4vV/7G8IXzrJjtEz/iEdt1KM5dZbNuxrgPEQgEdVaPhumHSoIEe2UvoGQtbk5vP0B/pKDkzF3ve8tfPCXfwrT1Ezc3YdWjjixZFHC3JOPcfyT/8Ae5+O+9ycpL8d0v3GalaPHGHz7A7RPPEd39hgqaiOrY/Tvu59Sfz/uOlbbXuOk/GtB04Z0+im6z38J12phvQqF8b0UtuzHH9+LPf447twsbucEpR96Ny/+j//Cs4+t8cjP/jpbtk6ikozuSpNkeopCMMRP/MT7OfiJv2DnrZLScJGgVsQrVcEr4IIiVvgIF6C1xCiFVJqgZpBJxmBfTNKO6UtSattD9n7nLfjnT9PVAq9WxqYxup2RKZ+R+9+KwePkZ/+MWyd2E7z7QfzDU6y9eJDjv/Uf6Jw/QVBtUBsqMrtq6Hp9bD1wJ0GleBVKuEJu6HXJX7dx2bMIdQg12yGNyyQvPAE6pjC+k2p5AG0dwSP30Tr0WQ4+eoQP/OofUav7tBfX8qLM83CNEeLDX+fkk49THdYM79+KLVRzPmpQwMkQYz2csajMoQgwZBjPYUOBLTlcA8IBi0syqhNd5h//DDZ5G9u/630kM3NgNZ7n4zoZza6hvuc25o4+xdqTf8/AO29BbCrSPHWYaLWD338T22/fg+m8SLDjANWt4xhtCC7RjrzShsyNV4DpgugSjN5D+8zXEBMehSVNutBHPJuSNU9Q2roVM9hPeTDm4J/8I7e/599TGyoRza3lKwiSFliNFALdN0axz2fz/nFKN90ExX6EXwAR5HVDmubrKbspLlGQCJQGYwVGAkEBUS7iF/qptk4z6ldp3Lmf7NxpotNHqezeB5lCdzuoLESXa5RGb2b6+b9l+P7DLKfTnDo/xVinys07HKZ5mOVgmOLENqoFQ9ZdIiyPI4PguuAK/8bkOAKXdZHxF8niCFxAXK2DmsZfPodbS0nWSuhSC7enn+jsN1ib0dz8/XtIl1awWYJRCp2lxOfOINMV+ksl3HCNyrYi5d37IdyKkAGoCJNEmO4qYm0pX8ikDUiNs4bMWBwS4TSeb3AuwZcJYUnSefbLmDikuOcAhGWScycw7S7GVLGeT7FUZGo6Ytfhr/DYoW+ysmi5+94hav1rrBZ3IDbtZHR8E8LEJPOzVAZGgYDLzQBfEzf0miEOkxGf+hppEmGdZNPeLSxPlek6j3p5ke43l4nOBVQmDel0TNxWBCbprZTpYDtNhBeSyQLx+WXa5w5j7Sxbf+RHkf3vAjMCNME7g7RncYlEONergjWZysgyi84szgqsNPniD69AVhwha59n4eAXacudPPS+99M6/E26p15ADkyCiRmhyaOHn+bsasZTjx1kajnjR9+5k7Hbxljp30YclBmvlPAkdOaPk6x0Lslru9qw7N+47EfQXe3Smp8lijTGWMbvuY/28DDtM8/T2NGHeuIcq8eblAZKPH9qhj2HD7L39gMsxAnpwhKmNUvRE+gQzhw7ypv//e0EA5swuk0+r7eIU3O4ZAnVWSFuNem2I6J2RpbqnNmQ2XxvhBA4a5HCI+sfJ2rcQmVigZUT53jyD3+fIG4zumUHhUZIf3OBR7/0GP/5fz7Be27xsLrML/y7WylumWS2OEyqDMP9JcJA0F0+S+v8WYLytsu6H3eFWZC7IQrYyKdK+MU6Nj2HTRVzh49jkg6Tb/kuypM/TOf441jhUVpaItQRlbrj53/lj/i1n/sudm7fRadWoTvb5cyLT3N+Zpmdt/XR2DpJOn0Wrx7hZAGrYnS7RdaO6K62aa126LRS4tigVb5p0Wgw2iKlj8s0qTZI4xDlBpXtDzCaPcFTX36UFxdCHnoko3LyGH/9+BRfPrbE997Tz/c9vIORXbtZLfYxnTpcq02lVsX3BWlnBdPqkjRjSkNDCCkumQXdsG0pV6WBoIJfHsEvnUBGKVY7Fk/NY/XfMnL3W2nc8W70jvuJTj2Omn2R7//xPipfmOI3f+dveMOWQXZsHcEpzeceP8+w1+bmA9tpzjQJ43NQmMs3nGSaNFEkUYpKDN1YkSaGNM3XFmNzmNcTOYPaF46ig2K6QMFvE1Yr6EadodEytWbK7/7xs+iq5L7bhvnLn7+X0c2TLIXDnIk16cIqJssolspIG6KayxgrcEaCLFGoD2+gvOISDxT6Frsgh/BCvNpmgnKFoGTQJkIGPt01xfRXP0Vj8lnqe99G484PoNsrdM8+y4d2HOM958/xwuPHOPL8cQ6eamFSy+23lxjeXqRQVgRBCp4jTQ0i1Xja4TsHHlQKHiVPokK7MaAhsASexXMZHpYwcASBxKWSpCVpRxqKFW66qcQD75hg++5xSv1DLNgyR7uGZHEV1WpjjaNQKlIOJYHLsAk9JDBAeCVKfcOvELi4hlNwY9DQ9f1ws0/SfP6jRMurpJ02zlr8YoAshAgBXmAoj4xT3noXxdGdGONIV2awK1O4xVk6U1PMHT9DtRyz6cAIha278RqjCGexaYTpRuhum6zTRScanWl0kuKMywOwsjibrzcGHyF6l/WQSAKRD26LSgOvf4hEFlntOlqdBJPE6G6M1QbfE5TKBSqVEmGhkEMRVoIIwIX41ZvY/a4fISiXLklNvBLh37gYcJHuvdo2gvIgfjvChiFWZ8geeSsoF5B+hWS1SXfhU/iFkMLQBOVN2yls2oyb3E548wHq967QnV+ktbpIeDYlbKzilYp4soQQRUQQIj0PZzuYDJT2clabAqN7w93k1HWvN8AmQh8XhkR+kcwv0VWO7nxM2l1DpykuU/hCEgQetUpIsRQShD6eJ5EbXY7egKFyVPo35cLnpew4962tAy4KPqL3p9IQQWUCL5hFegHru+YlLmemeRK/ECDL/Vil6cycp332NML3KTT68ctlZFiiOFSlvGkQZ8DEMSpJSHtzZs74YAdwYT/Ss4Q2X10Q5usiMA4MAuUgtYJMGVJlSOMUlXbQ6UrOlLAOTwoCISmUAsrlkGIhwA/8XjBxeMLlP1uZfxXAugKNiV0XcaPENe+OuE4w7mUez1mE5+M39uAvPI/y05yFRr7rAWMhy7clusDg+YJKfxlrJDpVZM0m0eIySmmcy7uB0g8QQQjSz6npkE+pZPlgtpAe1gmyzJKmCqXyFZham41l3ibTPZJXPp9cDD28YoAfeIShT+h7+J5E+hIhBbK3bdH2pnnA9oYLA6yVhLVR+iZ3vGbIfa0Tsf4csRsIxvXc0OA+/KlHkX6EkD7OZvk2K2N6o0W9lcLGy/N0XxL4gsAvUCyHWAsqc2Sp6s0Rd1CZydcSAEYrvEJIsVzLsx3rQBnI8sumGUWR01jwgJKH5wd4no8nyd2KkPlMGTLv0Yl8bYyzDtAIBNJJEOsxRWJtzkEeGt9NUK1cdkBbXKXMbpwCRL4oT9Y3EQ4dIFmbRUs/XwsjLFiBNRqch8ydc29meP1pSmJ90yRhCL7vYUveRnqZbz3MegRZn+7yIk5neL5PUPIplz2sk2SqSpJqQqnxvFzAeVui507IB/2csAjbe0Kly/N50Vv2Bx7C5T9p49DaYawjqI0wcuCejR7Hpaz88sS2K1xZdt2YUBrhtVcIagOoOMMgcdbkLmidzIZEki8qsYCUsrcfqKdIly/jEA48tz6krSn21cnimM78HIVahWKjilY6F3CP5hH6hsCXdJMQH43vgfNEDuC53g6KfOArr665QENxOFzP9Thr0VagrCBLHSIsUgyG8dIeL8m513Qxr82K4AZuT++xtNSTf0n0d5/Fp05YbyCEn38pA+icxba+980ai9Cmd/XmiXtDEwKRryWwFrQhCDyydgcbrVGsVuksNjGpQqWKpBWRtCLSZpu40yXrdKgWHU6G+XQ9FiEcngQp8jUEG0Tb9S0sFy2HssaiNChjyVKHyiR+bZjpr3yDg7/yW5h2coHxcZ0veSNCcF4HCPT0YeKvfZHoWJP25w5RGB5ASj8/4utslfWAbHIgzdket8eanC64/j+6Cxxgz8tJu7rboVQt4tKIJFboNMbGnfzfKsGoFNONCIo+gQ++Z9BWbNyfEA6cvmiw/MLnOZunsUbnws+0Ic1ApSDLDVonp1h9/gxnD/0zZ/7y071lUtdvtfK6hX/RK3vun8imV7G+I332NOrIOYKBGljZW1ecc4DWd7uJHrHKri9kWu8hu7y7tuHYJOg4RQhB1IwxRtA3WENFCYVSmTAM85TS9wiKIZ7Lt64EPYe3sU/ckdPwHBdowa7HSzIWoy06g1RbssyhUjCyQtpucurvH8MpS7FR5fSn/550djnnKrlrpbK5az8B7jJvZ2bOoqcXEe0Oflhg7ePPITstZKmEM71nv5g8b3d2XQk91+NyOqIw65dbf1xRvt5GaaSz6G6McAqPfGu5LzRO5RMwQjikyKcsXW/KUTh7IQhvuJicyGV0jzvaS1u1cqRG52ltZsl0jnae+dLXac/GpJ15VJqSrC2w+tyh3uG312j7eZNeXpfLf/nbbdmNfPhm/LfsJtVt3KJj6ROHCUILskCPOdgj0PYo4tblxNn1lWT5McnzdqPzmWCXb1gROEr1ImE5JO7EBKGH0hadJhibYVVG2s2H76zRveEMveHmjDL5KoIeZ9Qqg9I9GDt1qMyQZo40cSjlgV9i8egx5g/OE0ifrJXQOTNFFkWoJL5qD3EpKd5YVsTmEBWlVLfeTLu4TPdjJ4mfVqiBI4w9so/OXIYlH/8URuMJD+u8Xn1g8qE+KXrL8XobWIxF4BACjM2r6izKkEKQRgmyN85UKJZQaUK5WsI6h+omBKGH0bn/t6aHmJqLXI4ReYppHMaQ75JTXr4YxC+SLs0w9eWj2MyhRxOq+8eY3PdGugeXKW/aBJdhzX1LxlQvGdFNSq1Yws5OM3zrCF9/7EVKC4aZfzxLcbRG7ZbNREvN/BYtCGeRnsHJgHxSixz0WldCL9BZ7fB8nyyKSFsdnPAw1lKtSKw1KEBKke+cMxYpJUalCBmiUoMUAqttT/A5WGe0Q2uLzmf4yCwoLVHaYQlQ0SKnvvAc7dmY6v6Ave/aTW14gtpIgdH991Lbuzs/+eLaewE3Ng0FvOo4qttBKYfIJKP3jXE6ayOdxwt/9Dyd4wtU+srozGENaG0x2uGMyhspxvSmYXQ+KG3yBU/WGHxfYoyjVA4plQKsMkgBRinSOIc8tDaYTJNFXYRztNaSfLVxplGpJks0WZyRJZqkd0VdRRQrupGmHRk6saAbxxx69BAzx9t0xzS3vGkzflBHR4b2uWnSrE1Yr1ySN+quMpG5QQrI384fuA3jAnTapbMaM7ZliOCOCodUzFyi+dRvf4OpY6tU+2ponYNn1uQCdlYhLvq31fkIKT2qudWacq2csx7SDM+XOT5kLKWih05SAk9i0xSEIM4kSVcDgrSryLqKpKuIY003UkSdjE4noxMpOl1LqyvoJB6rHcOjjx7i8IvLdAYs226vk6aCqNVFaY22UNu0p0cCt6/Ce/sWQBEXpmTyeTG/PkHl5u9j9cnfgqBMmmXccf8QjQFotzWJMpw4+A0K3j4GRxqkSZKPpBqD9CzGc6AlUpjeRnS5kSeslwbSC4hjQyH0kECpUurNEgg830cZiDNJ3IoIw4BuO0GrnD+UaYfSDqXynzPj0M4nUYY4s2RG01o8TT1sMXxXmb7+gMwVWVpKGQssrtmiNjDB6G1vzeOYk9fs+zeUdj0NmVesuu89zKD93MdZ/safMXXwaU6fXmF+TbEcQ2wDOrZIW5V4z3c/wIO7faK5o4TFMl7gIWSeSuZ74XoFwMY6tPXywOYrKzeeeeBwQmIRZAq6cUYWK6TwUdqiVC7wVOerCLL8UKGQKA3NVowo1hF9k3z2n/4FFy1QDuz6kA21UDLcKLNlYoibD9zFgx/+T4zvuxt71QtcX4kF3ZCO2EvnijfmPlBxxMyJF1ha7aCMQxYrFCsV+voHqNVr+H5IwcUsPvEXrD7zcWx3gbAY4oXhxiTMBs7ew4zWiyZreo8kcb2AakFpS5ZZrJMYK0mUyQWtIDU2t3ztSNJ8l3QUZ1i/xJZb7+XtP/yTbLn1DpaWFpmfW+D06TMsz8+xtjCDyGIalTL7D+zn9offQaXRuGrhX+rBGOvY0w15nO0rfuei/aJX8uounmP+a59g6dDnSZenEDoC9AaEsD7Oal2+zFWbfIjPWEemLKmCJLOkShBnlji1JMqQqtzNpNqhncDKkKBcpzY8zs4D93L/O9/L3rvvu6rvap3NewZXaJSvtTHrdXmY5/os70b12fuPG5sWX6K2fNEfQJoqWjOniRbP0Vmew8RNmouzJHEHk3TJsoS0s4bKFMrk+0e1dWRGkBqBsQIRFgkKJYJSDRkW8ydfDIxQrjUY27Kdsc3bGNo0QRj4FxBQm88uXLwWfwNi2Gj6iXyprBBX1O+9Yqru6/00VXElN+LyvrGQ3hXd+KUmcK72G+RDF2Lj+WdXB71cmUd4tbWf6y77ChXwyiUTr/4xV0vUu3BbF9DQCxYoNszwQuPmcm+zvlDDXYTxXxBM3vF56Um81Ma3a2X5XO0JuCHPE37lM7Re79flP+f67+DSo3RXv0nyShX1/wEn5+cONwVfbAAAAABJRU5ErkJggg==" alt="财神" style="width:44px;height:44px;vertical-align:middle;border-radius:10px;background:#fff;padding:2px"> 大胖</h1>
+    <p>粘贴每日资料 → 自动归类九肖 / 八肖 / 六肖七肖</p>
+  </div>
+  <div class="hd-acts">
+    <button id="btnDrawTop" class="hd-btn hd-primary">🎯 开奖</button>
+    <button id="btnRefresh" class="hd-btn" title="重新加载最新版">⟳ 刷新</button>
+  </div>
 </header>
 
 <div class="wrap">
@@ -248,21 +377,16 @@
       <textarea id="inputNum" placeholder="例如：&#10;492九肖01 05 13 24 36 38 45 49 07 19✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
       <div class="hint">可直接粘贴，或展开下方号码表点选；号码会自动转成生肖。</div>
       <details id="numPadBox">
-        <summary>▼ 点此展开号码表选号（01–49，按生肖分行：马、蛇、龙、兔、虎、牛、鼠、猪、狗、鸡、猴、羊）</summary>
+        <summary>点此展开号码表选号（01–49，按生肖分行：马、蛇、龙、兔、虎、牛、鼠、猪、狗、鸡、猴、羊）</summary>
         <div class="numrows" id="numChipbar"></div>
       </details>
     </div>
 
     <!-- 招财进宝 · 大胖操作台 -->
     <div class="op-panel">
-      <i class="op-corner tl"></i><i class="op-corner tr"></i><i class="op-corner bl"></i><i class="op-corner br"></i>
       <div class="op-title">
-        <svg width="46" height="30" viewBox="0 0 100 66" aria-hidden="true"><defs><linearGradient id="opIngot1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="45%" stop-color="#f5c33b"/><stop offset="100%" stop-color="#c8910a"/></linearGradient></defs><path d="M6 40 Q10 20 30 18 Q34 6 50 6 Q66 6 70 18 Q90 20 94 40 Q96 54 50 58 Q4 54 6 40Z" fill="url(#opIngot1)" stroke="#a9760a" stroke-width="2"/><path d="M30 30 Q50 22 70 30" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".8"/><ellipse cx="50" cy="44" rx="26" ry="8" fill="#e0a91a" opacity=".55"/></svg>
-        <div>
-          <div class="op-title-main">招财进宝</div>
-          <div class="op-title-sub">大 胖 操 作 台</div>
-        </div>
-        <svg width="46" height="30" viewBox="0 0 100 66" aria-hidden="true"><path d="M6 40 Q10 20 30 18 Q34 6 50 6 Q66 6 70 18 Q90 20 94 40 Q96 54 50 58 Q4 54 6 40Z" fill="url(#opIngot1)" stroke="#a9760a" stroke-width="2"/><path d="M30 30 Q50 22 70 30" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".8"/><ellipse cx="50" cy="44" rx="26" ry="8" fill="#e0a91a" opacity=".55"/></svg>
+        <div class="op-title-main">招财进宝 · 大胖操作台</div>
+        <div class="op-title-sub">选好统计范围，点下面红色按钮开始</div>
       </div>
       <div class="op-scope">
         <span class="op-scope-label">统计范围</span>
@@ -279,35 +403,40 @@
       </div>
       <div class="op-grid g2">
         <button id="btnSearch" class="op-sub">🔍 搜索资料</button>
-        <button id="btnDrawLog" class="op-sub">📅 开奖记录</button>
-      </div>
-      <div class="op-grid g3">
         <button id="btnManage" class="op-sub">📋 资料管理</button>
-        <button id="btnVerify" class="op-sub">仔细核对</button>
-        <button id="btnCopy" class="op-sub">📑 复制统计结果</button>
       </div>
-      <div class="op-grid g3">
-        <button id="btnQuestion" class="op-sub">💬 有疑问</button>
+      <div class="op-grid g2">
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
         <button id="btnRestore" class="op-sub">📥 恢复资料</button>
       </div>
-      <div class="op-grid g2 op-minor">
-        <button id="btnClear" class="op-sub">🧹 清空输入框</button>
-        <button id="btnDemo" class="op-sub">📝 填入示例</button>
-      </div>
-      <div class="op-danger-row">
-        <span class="op-danger-label">危险区</span>
-        <button id="btnResetDay" class="op-sub op-danger">♻️ 重置当天</button>
-        <button id="btnWipe" class="op-sub op-danger">🗑 清空全部已保存</button>
-      </div>
+      <details class="op-fold">
+        <summary>更多功能（核对 / 复制 / 提问 / 清空 / 危险操作）</summary>
+        <div class="op-grid g3">
+          <button id="btnVerify" class="op-sub">仔细核对</button>
+          <button id="btnCopy" class="op-sub">📑 复制统计结果</button>
+          <button id="btnQuestion" class="op-sub">💬 有疑问</button>
+        </div>
+        <div class="op-grid g2">
+          <button id="btnClear" class="op-sub">🧹 清空输入框</button>
+          <button id="btnDemo" class="op-sub">📝 填入示例</button>
+        </div>
+        <div class="op-danger-row">
+          <span class="op-danger-label">危险区</span>
+          <button id="btnResetDay" class="op-sub op-danger">♻️ 重置当天</button>
+          <button id="btnWipe" class="op-sub op-danger">🗑 清空全部</button>
+        </div>
+      </details>
     </div>
     <div class="hint" id="savedInfo"></div>
+    <details class="fmt-fold">
+      <summary>📖 输入格式说明（点开看）</summary>
     <div class="hint" id="fmtHint">
       支持格式：<b>名字 + 九肖/八肖/七肖/六肖（也可写 9肖）+ 生肖 + 结尾的 ✅ 或 ❌</b>，例如「汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅」。<br>
       • 名字、分隔符随意，APP 自动识别生肖和类别；没有写「X肖」时按组内生肖个数归类；✅❌ 只作记录，不影响生肖计数。<br>
       • <b>统计分三个档次：九肖单独一档、八肖单独一档、六肖和七肖合并为一档</b>；其他生肖数归入「其他」。<br>
       • 统计含义：某档次下「龙13」表示该档次共有 13 组资料，每组都包含龙。
     </div>
+    </details>
   </div>
 
   <!-- 资料管理台：三档次按钮 → 整档文字编辑 -->
@@ -335,16 +464,16 @@
     <div class="hint" id="drawStatus" style="margin-top:0;"></div>
     <div id="drawTodayBox" style="margin-top:8px;"></div>
     <div id="drawZbtns" style="display:none;"></div>
-    <div id="drawTrendCard" style="margin-top:14px;">
-      <div style="font-size:14px;font-weight:700;margin-bottom:6px">全年对错色块图（每个九肖一行，绿=对 红=错，横向滑动看全年）</div>
-      <div class="hint">点某个九肖名字可展开它这一年每一天的对错明细。开奖操作已移到顶部「🎯 开奖」。</div>
+    <details class="trend-fold" id="drawTrendCard">
+      <summary>📈 全年对错色块图（点开看）</summary>
+      <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
-    </div>
+    </details>
   </div>
 
   <!-- 其他功能：默认折叠，需要时点开 -->
   <details id="moreBox" style="margin-top:12px">
-    <summary style="cursor:pointer;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--sub);font-size:13px;font-weight:700">▸ 其他功能（分类明细 / 缺肖 / 走势图 / 历史查询，需要时点开）</summary>
+    <summary style="cursor:pointer;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--sub);font-size:13px;font-weight:700">其他功能（分类明细 / 缺肖 / 走势图 / 历史查询，需要时点开）</summary>
 
   <!-- 分类结果 -->
   <div class="card" style="margin-top:10px">
@@ -1343,69 +1472,99 @@ function renderResult(groups) {
 }
 
 /* ---------- 今日开奖 + 九肖对错追踪 ---------- */
+/* ---------- 🎯 开奖中心（当天开奖 + 开奖记录 + 概率统计 合一） ---------- */
 let drawSel = null;
 function dayKey(g) { return g.dateFull || g.date || ""; }
 function renderDrawButtons() {
-  // 同一个生肖按钮渲染到两个容器：页面里的隐藏容器 + 开奖弹窗内的容器，保持选中态同步
-  ["drawZbtns", "modalZbtns"].forEach(id => {
-    const box = document.getElementById(id);
+  // 页面隐藏容器 + 开奖中心弹窗容器，共用同一份选中态
+  const fill = (box, cls) => {
     if (!box) return;
-    if (!box.childElementCount) {
+    if (box.childElementCount !== ZODIACS.length) {
+      box.innerHTML = "";
       ZODIACS.forEach(z => {
         const b = document.createElement("button");
-        b.className = "small"; b.textContent = z;
-        b.onclick = () => { drawSel = z; renderDrawButtons(); };
+        b.className = cls; b.textContent = z;
+        b.onclick = () => { drawSel = z; renderDrawButtons(); if (typeof dcRenderToday === "function") dcRenderToday(); };
         box.appendChild(b);
       });
     }
     Array.from(box.children).forEach((b, i) => b.classList.toggle("sel", ZODIACS[i] === drawSel));
-  });
+  };
+  fill(document.getElementById("drawZbtns"), "small");
+  fill(document.getElementById("dcZgrid"), "dc-z");
 }
-// 顶部「🎯 开奖」：弹出浮层选生肖 + 确认；确认后浮层内直接显示当天对/错名单
+// 顶部「🎯 开奖」：开奖中心（当天开奖判定 + 开奖记录 + 生肖概率统计，三合一）
 function openDrawModal() {
   clearTimeout(autoSaveTimer);
   if (activeInput().value.trim()) saveInput(false);
-  renderDrawAll(loadData());
   let ov = document.getElementById("drawModal");
   if (ov) ov.remove();
   ov = document.createElement("div");
   ov.id = "drawModal";
-  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px";
-  const curDraw = loadDraws()[activeFull];
+  ov.className = "dc-ov";
   ov.innerHTML =
-    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:440px;max-height:86vh;overflow:auto'>" +
-      "<div style='font-weight:700;font-size:15px;margin-bottom:8px'>🎯 开奖 · <span style='color:var(--red)'>" + esc(activeFull) + "</span></div>" +
-      "<div class='hint' style='margin:0 0 10px'>只对<b>归属日期这一天录入的九肖</b>判对错：含开奖肖=对，不含=错（覆盖原标记）。" + (curDraw ? "当天已开奖 <b>" + esc(curDraw) + "</b>，重新点选并确认会覆盖。" : "") + "</div>" +
-      "<div class='row' id='modalZbtns'></div>" +
-      "<div style='text-align:right;margin-top:12px'>" +
-        "<button class='ghost' id='modalDrawCancel'>关闭</button> " +
-        "<button id='modalDrawOk'>确认开奖</button>" +
+    "<div class='dc-panel'>" +
+      "<div class='dc-head'><div><b>🎯 开奖中心</b><small>开奖判定 · 开奖记录 · 生肖概率</small></div><button class='dc-close' id='dcClose'>关闭</button></div>" +
+      "<div class='dc-body'>" +
+        "<div class='dc-sec'>" +
+          "<div class='dc-sec-t'>① 当天开奖 <span id='dcDateTag'></span></div>" +
+          "<div class='hint' id='dcStatus' style='margin:0 0 8px'></div>" +
+          "<div class='dc-zgrid' id='dcZgrid'></div>" +
+          "<div style='margin-top:9px'><button id='dcOk' style='width:100%;padding:11px 0;font-size:15px;border-radius:9px'>确认开奖</button></div>" +
+        "</div>" +
+        "<div class='dc-sec'>" +
+          "<div class='dc-sec-t'>② 开奖记录 <span id='dcLogCount'></span></div>" +
+          "<div id='dcSync'></div>" +
+          "<div class='dc-search'>" +
+            "<input type='text' id='dcSearch' placeholder='搜日期/期号/生肖/号码，如 12-01、335、鸡、22'>" +
+            "<label><input type='checkbox' id='dcUnfilled' style='width:15px;height:15px'>只看未填</label>" +
+          "</div>" +
+          "<div class='dc-fgrid' id='dcFgrid'></div>" +
+          "<div id='dcStat'></div>" +
+          "<div id='dcList' style='margin-top:8px'><div class='dc-empty'>加载中…</div></div>" +
+          "<div id='dcMoreBox'></div>" +
+          "<details class='dc-manual'><summary>✍️ 手动填一期（数据源没有的日期）</summary>" +
+            "<div class='mrow'>" +
+              "<input type='date' id='dcManualDate'>" +
+              "<select id='dcManualZ'>" + ZODIACS.map(z => "<option>" + z + "</option>").join("") + "</select>" +
+              "<button id='dcManualSave'>保存并判定</button>" +
+            "</div>" +
+            "<div class='hint' style='margin-top:6px'>填进去会覆盖该日期原有开奖，并自动重算当天九肖对错。</div>" +
+          "</details>" +
+        "</div>" +
       "</div>" +
-      "<div id='modalDrawResult' style='margin-top:12px'></div>" +
     "</div>";
   document.body.appendChild(ov);
-  renderDrawButtons(); // 渲染弹窗内的 12 生肖（renderDrawButtons 已支持 modalZbtns）
-  document.getElementById("modalDrawCancel").onclick = () => ov.remove();
-  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); }); // 点遮罩关闭
-  document.getElementById("modalDrawOk").onclick = () => {
-    confirmDraw(); // 判定逻辑完全不变
-    // 确认后在浮层内显示当天对/错名单（复用页面上的判定结果）
-    const res = document.getElementById("modalDrawResult");
-    if (res) {
-      const draws = loadDraws(), d = draws[activeFull];
-      if (d) {
-        const allStore = loadData();
-        const jx = allStore.filter(g => g.cat === 9 && dayKey(g) === activeFull);
-        const ok = jx.filter(g => g.mark === "ok"), no = jx.filter(g => g.mark === "no");
-        const line = arr => arr.length ? arr.map(g => esc(g.name) + " <span class='trail'>" + markTrail(g.name, allStore) + "</span>").join("　") : "无";
-        res.innerHTML = "<div style='border-top:1px dashed var(--line);padding-top:10px;font-size:13px;line-height:2'>" +
-          "<b>开奖「" + esc(d) + "」· " + activeFull + "：</b>共 " + jx.length + " 组<br>" +
-          "<span style='color:#2e9e5b;font-weight:700'>✅ 对（" + ok.length + "组）：</span>" + line(ok) + "<br>" +
-          "<span style='color:var(--red);font-weight:700'>❌ 错（" + no.length + "组）：</span>" + line(no) +
-          TRAIL_HINT + "</div>";
-      }
-    }
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("dcClose").onclick = () => ov.remove();
+  document.getElementById("dcOk").onclick = () => {
+    if (!drawSel) { toast("请先点选开奖的生肖"); return; }
+    const before = loadDraws()[activeFull];
+    confirmDraw();
+    const after = loadDraws()[activeFull];
+    if (after && after !== before) { dcRenderToday(); dcRenderList(); }
   };
+  document.getElementById("dcSearch").oninput = e => {
+    drawLogQ = e.target.value; drawLogShown = 40;
+    if (/^\d{1,2}$/.test(drawLogQ.trim())) dcFilter = ""; // 搜号码时自动取消生肖筛选，直接看号码统计
+    dcRenderFilters(); dcRenderStat(); dcRenderList();
+  };
+  document.getElementById("dcUnfilled").onchange = e => { drawLogUnfilled = e.target.checked; drawLogShown = 40; dcRenderFilters(); dcRenderStat(); dcRenderList(); };
+  document.getElementById("dcManualDate").value = inputFromFull(activeFull);
+  document.getElementById("dcManualSave").onclick = () => {
+    const f = fullFromInput(document.getElementById("dcManualDate").value);
+    if (!f) { toast("请先选择日期"); return; }
+    const z = document.getElementById("dcManualZ").value;
+    applyDrawForDate(f, z);
+    if (f === activeFull) { drawSel = z; dcSelDate = activeFull; }
+    dcRenderToday(); dcAutoSync(); dcRenderFilters(); dcRenderStat(); dcRenderList();
+  };
+  // 换了一天就用那天的开奖做默认选中，同一天再打开保留上次点选
+  if (dcSelDate !== activeFull) { dcSelDate = activeFull; drawSel = loadDraws()[activeFull] || null; }
+  dcRenderToday();
+  dcRenderFilters();
+  dcRenderStat();
+  loadDrawLog(); // 加载完成后自动同步当天开奖 + 重画记录
 }
 function confirmDraw() {
   const store = loadData();
@@ -2161,10 +2320,10 @@ function openSearchModal() {
   ov.id = "searchOv";
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   ov.innerHTML =
-    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto'>" +
-      "<div style='font-weight:700;font-size:15px;margin-bottom:6px'>🔍 搜索资料 · <span style='color:var(--red)'>" + esc(activeFull) + "</span></div>" +
+    "<div style='background:#fff;border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto'>" +
+      "<div style='font-weight:700;font-size:15.5px;margin-bottom:6px'>🔍 搜索资料 · <span style='color:var(--red)'>" + esc(activeFull) + "</span></div>" +
       "<div class='hint' style='margin:0 0 8px'>搜「当天」资料。输入组名（如 4929）查它缺哪几肖；也可按错符号筛，如「带两个错的」或「❌❌」。</div>" +
-      "<textarea id='searchInput' style='width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:60px' placeholder='例如：&#10;4929 缺少哪三肖&#10;带两个错符号的&#10;九肖 缺'></textarea>" +
+      "<textarea id='searchInput' style='width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:9px;min-height:92px' placeholder='例如：&#10;4929 缺少哪三肖&#10;带两个错符号的&#10;九肖 缺'></textarea>" +
       "<div style='text-align:right;margin-top:8px'>" +
         "<button class='ghost' id='searchCancel'>关闭</button> " +
         "<button id='searchGo'>🔍 搜索</button>" +
@@ -2244,40 +2403,195 @@ function runSearch() {
   box.innerHTML = html;
 }
 
-/* ---------- 📅 开奖记录（内置开奖数据） ---------- */
+/* ---------- 📅 开奖记录 + 生肖概率统计（已并入开奖中心） ---------- */
 let drawLog = null, drawLogShown = 40, drawLogQ = "", drawLogUnfilled = false, drawLogLoading = false;
+let dcFilter = "";      // 记录筛选：生肖（空=全部）
+let dcSelDate = "";     // 上次打开弹窗时的归属日期（用于切换日期时重置选中）
 
 function isoToFull(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
   return m ? (+m[1]) + "年" + (+m[2]) + "月" + (+m[3]) + "日" : "";
 }
 
-function openDrawLogModal() {
-  const ov = document.createElement("div");
-  ov.id = "drawLogOv";
-  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
-  ov.innerHTML =
-    "<div style='background:#fff;border-radius:12px;padding:14px;width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column'>" +
-      "<div style='font-weight:700;font-size:15px;margin-bottom:4px'>📅 开奖记录</div>" +
-      "<div class='hint' style='margin:0 0 8px'>每天 7 个号码及对应生肖，<b style='color:var(--red)'>最后一个（红色）是开奖生肖</b>。点「填到当天」直接把开奖填进 APP，自动重算对错。</div>" +
-      "<div style='display:flex;gap:6px;align-items:center;margin-bottom:8px'>" +
-        "<input id='drawLogSearch' placeholder='搜日期/期号/生肖，如 12-01、335、鸡' style='flex:1;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:8px'>" +
-        "<label style='font-size:12px;color:var(--sub);white-space:nowrap;display:flex;align-items:center;gap:4px'><input type='checkbox' id='drawLogUnfilled' style='width:16px;height:16px'>只看未填</label>" +
+// 当前归属年份的开奖记录（"今年"跟随归属日期，补录往年也能看往年概率）
+function dcYearRecs() {
+  const m = /(\d{4})年/.exec(activeFull || "");
+  const year = m ? m[1] : String(new Date().getFullYear());
+  const recs = (drawLog || []).filter(r => r.d.slice(0, 4) === year);
+  return { year, recs };
+}
+
+// ① 当天开奖区
+function dcRenderToday() {
+  const tagEl = document.getElementById("dcDateTag");
+  if (!tagEl) return;
+  const today = fullDate(new Date()), yest = fullDate(new Date(Date.now() - 864e5));
+  const tag = activeFull === today ? "今天" : activeFull === yest ? "昨天" : "补录";
+  tagEl.textContent = activeFull + "（" + tag + "）";
+  const draws = loadDraws(), cur = draws[activeFull];
+  const store = loadData();
+  const jx = store.filter(g => g.cat === 9 && dayKey(g) === activeFull);
+  const st = document.getElementById("dcStatus");
+  if (st) st.innerHTML = cur
+    ? "当天开奖：<b style='color:var(--red)'>" + esc(cur) + "</b>（可重新点选覆盖）· 共 " + jx.length + " 组九肖"
+    : "尚未确认开奖 · 共 " + jx.length + " 组九肖" + (drawSel ? "，已选 <b>" + drawSel + "</b>" : "，请点选开奖生肖");
+  renderDrawButtons();
+}
+
+// ② 生肖筛选方块（白底=未选，点亮=正在看；显示今年开奖次数与占比）
+function dcRenderFilters() {
+  const box = document.getElementById("dcFgrid");
+  if (!box) return;
+  const { year, recs } = dcYearRecs();
+  const cnt = {};
+  recs.forEach(r => { cnt[r.s] = (cnt[r.s] || 0) + 1; });
+  box.innerHTML = ZODIACS.map(z => {
+    const k = cnt[z] || 0;
+    const pct = recs.length ? (k / recs.length * 100).toFixed(1) : "0.0";
+    return "<button class='dc-f" + (dcFilter === z ? " on" : "") + "' data-z='" + z + "'>" +
+      "<div class='z'>" + z + "</div><div class='n'>" + k + "次 " + pct + "%</div></button>";
+  }).join("");
+  box.querySelectorAll("button[data-z]").forEach(b => {
+    b.onclick = () => {
+      dcFilter = dcFilter === b.dataset.z ? "" : b.dataset.z;
+      dcRenderFilters(); dcRenderStat(); dcRenderList();
+    };
+  });
+  const c = document.getElementById("dcLogCount");
+  if (c) c.textContent = (drawLog && drawLog.length ? "共 " + drawLog.length + " 期 · " : "") + year + " 年 " + recs.length + " 期";
+}
+
+function dcStatFor(z) {
+  const recs = drawLog || [];
+  const { year, recs: yr } = dcYearRecs();
+  const yK = yr.filter(r => r.s === z).length;
+  const l100 = recs.slice(0, 100);
+  const k100 = l100.filter(r => r.s === z).length;
+  let miss = 0;
+  for (const r of recs) { if (r.s === z) break; miss++; }
+  const trend = recs.slice(0, 30).map(r => r.s === z).reverse(); // 左旧右新
+  const dist = {}, numZ = {}, numAll = {};
+  yr.forEach(r => {
+    if (r.s === z) dist[r.sn] = (dist[r.sn] || 0) + 1;
+    if (!numZ[r.sn]) numZ[r.sn] = r.s; // 以最新一期为准（跨年换号码表）
+    r.n.forEach(n => { numAll[n] = (numAll[n] || 0) + 1; });
+  });
+  const distArr = Object.keys(dist).map(n => ({ n: +n, k: dist[n] })).sort((a, b) => b.k - a.k);
+  const nums = Object.keys(numZ).filter(n => numZ[n] === z).map(Number).sort((a, b) => a - b);
+  return { z, year, yK, yN: yr.length, k100, k100N: l100.length, miss, trend, distArr, nums, numAll };
+}
+
+function dcStatForNum(n) {
+  const recs = drawLog || [];
+  const { year, recs: yr } = dcYearRecs();
+  const yK = yr.filter(r => r.n.includes(n)).length;
+  const l100 = recs.slice(0, 100);
+  const k100 = l100.filter(r => r.n.includes(n)).length;
+  const asDraw = yr.filter(r => r.sn === n).length;
+  let miss = 0;
+  for (const r of recs) { if (r.n.includes(n)) break; miss++; }
+  const trend = recs.slice(0, 30).map(r => r.n.includes(n)).reverse();
+  const numZ = {};
+  yr.forEach(r => { if (!numZ[r.sn]) numZ[r.sn] = r.s; }); // 降序，先到的是最新一期
+  return { n, z: numZ[n] || "", year, yK, yN: yr.length, k100, k100N: l100.length, asDraw, miss, trend };
+}
+
+function dcRenderStat() {
+  const box = document.getElementById("dcStat");
+  if (!box) return;
+  if (!drawLog || !drawLog.length) { box.innerHTML = ""; return; }
+  const pct = (k, n) => n ? (k / n * 100).toFixed(1) + "%" : "—";
+  const trendHtml = (arr) => arr.map((hit, i) =>
+    "<i class='" + (hit ? "hit" : "") + (i === arr.length - 1 ? " last" : "") + "' title='" + (hit ? "有" : "无") + "'></i>").join("");
+  // ① 选了生肖 → 生肖统计
+  if (dcFilter) {
+    const s = dcStatFor(dcFilter);
+    const distHtml = s.distArr.length
+      ? s.distArr.map(d => "<span class='dc-nd'>" + String(d.n).padStart(2, "0") + " 号 <b>×" + d.k + "</b></span>").join("")
+      : "<span class='dc-nd'>今年还没开过</span>";
+    const numHtml = s.nums.map(n => "<span class='dc-nd'>" + String(n).padStart(2, "0") + " <b>" + (s.numAll[n] || 0) + "</b>次/7码</span>").join("");
+    box.innerHTML = "<div class='dc-stat'>" +
+      "<div class='dc-stat-h'>" + s.z + " · " + s.year + " 年 <em>再点一次方块取消筛选</em></div>" +
+      "<div class='dc-nums'>" +
+        "<div class='dc-num'><b>" + s.yK + " 次</b><small>今年 " + s.yN + " 期 · " + pct(s.yK, s.yN) + "</small></div>" +
+        "<div class='dc-num'><b>" + s.k100 + " 次</b><small>最近100期 · " + pct(s.k100, s.k100N) + "</small></div>" +
+        "<div class='dc-num'><b>" + s.miss + " 期</b><small>当前未开间隔</small></div>" +
       "</div>" +
-      "<div id='drawLogList' style='flex:1;overflow:auto;min-height:120px'><div class='empty'>加载中…</div></div>" +
-      "<div style='text-align:right;margin-top:8px'><button class='ghost' id='drawLogClose'>关闭</button></div>" +
-    "</div>";
-  document.body.appendChild(ov);
-  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("drawLogClose").onclick = () => ov.remove();
-  document.getElementById("drawLogSearch").oninput = e => { drawLogQ = e.target.value; drawLogShown = 40; renderDrawLogList(); };
-  document.getElementById("drawLogUnfilled").onchange = e => { drawLogUnfilled = e.target.checked; drawLogShown = 40; renderDrawLogList(); };
-  loadDrawLog();
+      "<div style='font-size:10.5px;color:var(--sub);margin-top:6px'>近 30 期走势（左旧右新，红=开出，金框=最新一期）</div>" +
+      "<div class='dc-trend'>" + trendHtml(s.trend) + "</div>" +
+      "<div style='font-size:10.5px;color:var(--sub);margin-top:7px'>今年开奖号分布</div>" +
+      "<div class='dc-numdist'>" + distHtml + "</div>" +
+      (numHtml ? "<div style='font-size:10.5px;color:var(--sub);margin-top:7px'>该生肖号码在今年每期 7 个号码中出现次数</div><div class='dc-numdist'>" + numHtml + "</div>" : "") +
+      "</div>";
+    return;
+  }
+  // ② 搜了号码 → 单号统计
+  const qRaw = drawLogQ.trim();
+  const qNum = /^\d{1,2}$/.test(qRaw) ? +qRaw : null;
+  if (qNum !== null && qNum >= 1 && qNum <= 49) {
+    const s = dcStatForNum(qNum);
+    box.innerHTML = "<div class='dc-stat'>" +
+      "<div class='dc-stat-h'>🔢 " + String(s.n).padStart(2, "0") + " 号" + (s.z ? " · 属「" + s.z + "」" : "") + " <em>" + s.year + " 年</em></div>" +
+      "<div class='dc-nums'>" +
+        "<div class='dc-num'><b>" + s.yK + " 期</b><small>今年出现 · " + pct(s.yK, s.yN) + "</small></div>" +
+        "<div class='dc-num'><b>" + s.k100 + " 期</b><small>最近100期 · " + pct(s.k100, s.k100N) + "</small></div>" +
+        "<div class='dc-num'><b>" + s.asDraw + " 次</b><small>今年作开奖号</small></div>" +
+      "</div>" +
+      "<div style='font-size:10.5px;color:var(--sub);margin-top:6px'>近 30 期出现走势（左旧右新，红=7个号码中含此号）</div>" +
+      "<div class='dc-trend'>" + trendHtml(s.trend) + "</div>" +
+      "<div style='font-size:10.5px;color:var(--sub);margin-top:6px'>当前已 " + s.miss + " 期未出现（0＝最新一期就有）</div>" +
+      "</div>";
+    return;
+  }
+  // ③ 默认总览
+  const { year, recs } = dcYearRecs();
+  const cnt = {};
+  recs.forEach(r => { cnt[r.s] = (cnt[r.s] || 0) + 1; });
+  const top = Object.keys(cnt).map(z => ({ z, k: cnt[z] })).sort((a, b) => b.k - a.k).slice(0, 4);
+  box.innerHTML = "<div class='dc-stat'><div class='dc-stat-h'>📊 " + year + " 年生肖概率 <em>点上面方块看单个生肖详情</em></div>" +
+    "<div class='dc-numdist'>" + top.map(t => "<span class='dc-nd'>" + t.z + " <b>" + t.k + "</b>次 · " +
+      (recs.length ? (t.k / recs.length * 100).toFixed(1) : 0) + "%</span>").join("") + "</div></div>";
+}
+
+function dcRenderSync(html, ok) {
+  const el = document.getElementById("dcSync");
+  if (!el) return;
+  if (!html) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.className = "dc-sync" + (ok ? " ok" : "");
+  el.innerHTML = html;
+}
+
+// 自动同步：打开就检查当天是否已有官方开奖，有就自动填入并判定，用户无需再手填
+function dcAutoSync() {
+  if (!document.getElementById("dcSync")) return;
+  if (!drawLog || !drawLog.length) { dcRenderSync(""); return; }
+  const draws = loadDraws();
+  const rec = drawLog.find(r => isoToFull(r.d) === activeFull);
+  const latest = drawLog[0];
+  if (draws[activeFull]) {
+    const diff = rec && rec.s !== draws[activeFull];
+    dcRenderSync("✅ 当天开奖已就绪：" + activeFull + "「" + draws[activeFull] + "」" +
+      (rec ? "（第 " + rec.i + " 期）" : "（手动录入）") + "，无需手动填写；点上面生肖可重新确认覆盖。" +
+      (diff ? " ⚠️ 数据源显示「" + rec.s + "」，与当前记录不同，可在下方该期点「填入这天」更正。" : ""), !diff);
+    return;
+  }
+  if (!rec) {
+    dcRenderSync("📡 最新开奖：第 " + latest.i + " 期 " + latest.d + "「" + latest.s + "」。" + activeFull + " 暂无数据，可手动填，出号后自动覆盖。", false);
+    return;
+  }
+  const jx = loadData().filter(g => g.cat === 9 && dayKey(g) === activeFull);
+  applyDrawForDate(activeFull, rec.s);
+  drawSel = rec.s;
+  dcRenderSync("⚡ 已自动填入当天开奖：第 " + rec.i + " 期 " + rec.d + "「" + rec.s + "」" +
+    (jx.length ? "，" + jx.length + " 组九肖已自动判定" : "") + "，无需手动填写。", true);
+  dcRenderToday(); dcRenderFilters(); dcRenderStat(); dcRenderList();
 }
 
 async function loadDrawLog() {
-  if (drawLog) { renderDrawLogList(); return; }
+  if (drawLog) { dcAutoSync(); dcRenderFilters(); dcRenderStat(); dcRenderList(); return; }
   drawLogLoading = true;
+  dcRenderList();
   try {
     const r = await fetch("draws.json", { cache: "no-store" });
     drawLog = await r.json();
@@ -2285,53 +2599,69 @@ async function loadDrawLog() {
     drawLog = null;
   }
   drawLogLoading = false;
-  renderDrawLogList();
+  dcAutoSync();
+  dcRenderFilters();
+  dcRenderStat();
+  dcRenderList();
 }
 
-function renderDrawLogList() {
-  const box = document.getElementById("drawLogList");
+function dcRenderList() {
+  const box = document.getElementById("dcList");
   if (!box) return;
-  if (drawLogLoading) { box.innerHTML = "<div class='empty'>加载中…</div>"; return; }
+  if (drawLogLoading) { box.innerHTML = "<div class='dc-empty'>开奖数据加载中…</div>"; return; }
   if (!drawLog || !drawLog.length) {
-    box.innerHTML = "<div class='empty'>开奖数据暂时加载不到。<br>请确认手机联网后重开此窗口；若一直失败请告诉大胖助手。</div>";
+    box.innerHTML = "<div class='dc-empty'>开奖数据暂时加载不到。<br>请确认手机联网后重开此窗口。</div>";
     return;
   }
-  const q = drawLogQ.trim();
+  const q = drawLogQ.trim(), qNum = /^\d{1,2}$/.test(q) ? +q : null;
   const draws = loadDraws();
   let rows = drawLog.filter(r => {
     const full = isoToFull(r.d);
     if (drawLogUnfilled && draws[full]) return false;
+    if (dcFilter && r.s !== dcFilter) return false;
     if (!q) return true;
     if (r.d.includes(q)) return true;
     if (String(r.i) === q) return true;
     if (r.z.join("").includes(q)) return true;
+    if (r.s === q) return true;
+    if (qNum !== null && r.n.includes(qNum)) return true;
     return false;
   });
   const shown = rows.slice(0, drawLogShown);
-  let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:6px'>共 " + rows.length + " 期" +
-    (rows.length > shown.length ? "，当前显示前 " + shown.length + " 期" : "") + "</div>";
+  let html = "<div style='font-size:11px;color:var(--sub)'>筛选出 " + rows.length + " 期" +
+    (rows.length > shown.length ? "，显示前 " + shown.length + " 期" : "") +
+    (dcFilter ? " · 只看「" + dcFilter + "」开奖" : "") + "</div>";
   html += shown.map(r => {
     const full = isoToFull(r.d);
     const has = draws[full];
-    const balls = r.n.map((n, k) => k === 6
-      ? "<b style='color:var(--red);font-size:15px'>" + n + r.z[k] + "</b>"
-      : n + r.z[k]).join(" ");
-    return "<div class='group' style='align-items:center'>" +
-      "<span class='g-name' style='min-width:auto;white-space:nowrap'>第" + r.i + "期</span>" +
-      "<span class='g-zs' style='font-weight:600;white-space:nowrap'>" + r.d + "</span>" +
-      "<span class='g-zs' style='font-family:ui-monospace,Menlo,monospace'>" + balls + "</span>" +
-      (has
-        ? "<span class='mark-ok' style='white-space:nowrap'>已填 " + esc(has) + "</span>"
-        : "<button class='ghost' data-fill='" + full + "' data-z='" + r.s + "' style='font-size:11px;padding:3px 8px;white-space:nowrap'>填到当天</button>") +
+    const balls = r.n.map((n, k) => {
+      const nn = String(n).padStart(2, "0");
+      if (k === 6) return "<b>" + nn + r.z[k] + "</b>";
+      return (qNum !== null && n === qNum) ? "<span style='color:#1a56db;font-weight:700'>" + nn + r.z[k] + "</span>" : nn + r.z[k];
+    }).join(" ");
+    return "<div class='dc-row" + (dcFilter && r.s === dcFilter ? " hit" : "") + "'>" +
+      "<div class='dc-row-top'>" +
+        "<span class='no'>第" + r.i + "期</span>" +
+        "<span class='dt'>" + r.d.slice(5) + "</span>" +
+        (has ? "<span class='dc-filled'>已填 " + esc(has) + "</span>"
+             : "<button class='dc-fill' data-fill='" + full + "' data-z='" + r.s + "'>填入这天</button>") +
+      "</div>" +
+      "<div class='balls'>" + balls + "</div>" +
       "</div>";
   }).join("");
-  if (rows.length > shown.length) html += "<div style='text-align:center;margin-top:8px'><button class='ghost' id='drawLogMore'>加载更多</button></div>";
   box.innerHTML = html;
   box.querySelectorAll("button[data-fill]").forEach(btn => {
-    btn.onclick = () => { applyDrawForDate(btn.dataset.fill, btn.dataset.z); renderDrawLogList(); };
+    btn.onclick = () => {
+      applyDrawForDate(btn.dataset.fill, btn.dataset.z);
+      dcRenderFilters(); dcRenderStat(); dcRenderList();
+      if (btn.dataset.fill === activeFull) dcRenderToday();
+    };
   });
-  const more = document.getElementById("drawLogMore");
-  if (more) more.onclick = () => { drawLogShown += 40; renderDrawLogList(); };
+  const moreBox = document.getElementById("dcMoreBox");
+  if (moreBox) moreBox.innerHTML = rows.length > shown.length
+    ? "<button class='dc-more' id='dcMore'>加载更多（还有 " + (rows.length - shown.length) + " 期）</button>" : "";
+  const more = document.getElementById("dcMore");
+  if (more) more.onclick = () => { drawLogShown += 40; dcRenderList(); };
 }
 
 // 把某个日期（"2026年12月1日"）的开奖生肖写入，并重新判定当天九肖（与手动确认开奖同一套规则）
@@ -2429,7 +2759,6 @@ document.getElementById("btnClear").onclick = () => {
 };
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
 document.getElementById("btnBackup").onclick = openBackupModal;
-document.getElementById("btnDrawLog").onclick = openDrawLogModal;
 document.getElementById("btnSearch").onclick = openSearchModal;
 document.getElementById("btnQuestion").onclick = openQuestionModal;
 document.getElementById("btnRestore").onclick = openRestoreModal;
