@@ -877,6 +877,37 @@ function parseLine(line, n2z, idx) {
   return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
 }
 
+/* ---------- 九肖资料预置（11/30、12/1 两天，首次打开自动写入，不覆盖已有同名同日资料） ---------- */
+const JX_SEED={"2026年11月30日":["2308|马蛇龙兔虎牛鼠猪羊|ok|0","2308男|鼠牛虎龙马猴狗猪羊|ok|0","汉奸|猪狗鼠牛虎蛇龙鸡猴|no|1","492|鼠虎牛猪鸡龙马狗蛇|no|1","492红|马龙虎牛鼠猪狗鸡羊|ok|0","添|牛马龙猴鸡鼠狗蛇虎|no|1","123|鸡蛇虎牛狗猴鼠羊龙|ok|0","1903|牛猪龙马鸡羊鼠猴蛇|ok|0","慈善|兔牛龙狗猴羊蛇猪马|ok|0","事业|虎猪牛鸡鼠蛇猴马龙|no|1","672|蛇鼠猪虎羊牛兔马龙|ok|0","365首|马龙鼠虎狗猴鸡兔蛇|no|1","头条|虎龙蛇鼠牛羊兔狗猴|ok|0","403|鸡龙蛇兔猪羊虎牛鼠|ok|0","内幕|马羊猪狗鼠鸡牛兔猴|ok|0","铁琴|兔蛇鸡鼠牛狗羊猴猪|ok|0","铁|虎羊猴蛇牛鸡马龙猪|ok|0","502|鼠马虎兔蛇狗猴牛龙|no|1","6701|鼠羊虎鸡蛇牛龙狗猪|ok|0","49|虎龙马狗羊兔鼠猴猪|ok|0","572|龙猴鼠牛兔蛇狗马猪|no|1","4988|虎鼠狗鸡龙牛马猴羊|ok|0","89|蛇虎鸡猪兔龙鼠猴牛|no|1","7011|猴马龙兔蛇鸡鼠羊牛|ok|0","450|牛猪鼠蛇兔鸡羊马猴|ok|0","黄大仙|猪牛马鸡鼠狗猴羊兔|ok|0","新葡|鼠马猪龙虎狗牛羊兔|ok|0","招牌|兔龙虎牛鼠鸡猴狗猪|no|1","地基|猪鼠狗羊牛鸡猴龙马|ok|0","94首|鸡狗兔龙鼠牛猴猪虎|no|3","一定发|羊猴狗虎马鼠猪龙牛|ok|0","1990|马羊猴鸡兔狗虎蛇鼠|ok|0","取款机|虎马狗龙鸡牛猴猪鼠|no|2","1994|虎鼠狗龙鸡牛兔羊马|ok|0","跑|狗牛兔鸡羊马蛇猴龙|ok|0","管|鼠猪羊狗兔虎猴蛇牛|ok|0","315|狗龙牛蛇猪猴兔马鸡|no|3","168|蛇狗猴兔猪鸡马龙虎|no|2"],"2026年12月1日":["2308|马蛇兔虎牛鼠鸡猴羊|ok|0","492红|蛇龙兔牛猪狗鸡猴羊|ok|0","地基|马虎鸡羊狗牛兔猪猴|ok|0","123|龙猴虎鸡羊牛兔鼠猪|ok|0","一定发|兔狗鸡猴牛马龙虎蛇|ok|0","一定发合|龙蛇猴鸡狗猪鼠羊马|ok|0","1990|狗牛蛇鸡羊龙虎鼠兔|ok|0","1994|鸡龙狗牛虎兔猴猪鼠|ok|0","1903|兔猴牛马狗猪虎鸡蛇|ok|0","慈善|羊龙虎马狗蛇猴猪兔|no|1","672|猴兔鸡马蛇猪鼠牛龙|ok|0","跑|猪狗龙牛猴鼠羊虎兔|no|1","内幕|蛇牛羊虎兔猴鼠马龙|no|1","铁|鸡虎蛇马鼠羊猪龙狗|ok|0","管|蛇狗龙羊猪马牛鼠兔|no|1","6701|鸡龙羊牛虎鼠狗猴兔|ok|0","49|羊猴狗虎兔牛龙蛇鼠|no|1","45首|鸡兔蛇马龙虎羊猴猪|ok|0","315首琴|鼠牛狗马龙虎羊猴猪|no|1","4988|鼠兔蛇猪龙羊鸡马猴|ok|0","新葡|蛇羊牛鼠虎狗兔猴猪|no|1","45首②|鸡蛇兔马猪羊猴龙狗|ok|0","365|猪狗牛龙猴马虎鸡兔|ok|0","黄大仙|鼠牛虎兔龙蛇马狗猪|no|1","7011|虎猴兔鼠鸡牛猪马龙|ok|0","汉奸|猪狗鼠牛虎蛇龙鸡猴|ok|0","492|狗兔蛇羊虎龙鼠猪马|no|2","添|猪鸡猴鼠羊龙蛇虎牛|ok|0","94|牛羊狗兔鼠猴鸡龙猪|ok|0","招牌|虎兔牛鼠猪狗鸡猴羊|ok|0","取款机|羊狗牛蛇虎兔龙鸡鼠|ok|0","事业|牛鸡虎猪猴羊马兔蛇|ok|0","502|鼠兔狗猴蛇牛猪鸡龙|ok|0","572|狗鸡龙蛇羊猪猴牛虎|ok|0","315|鸡狗虎羊蛇兔马猪鼠|ok|0","89|兔鸡龙马蛇猴虎牛羊|ok|0","168|蛇羊猪猴龙鸡鼠牛狗|ok|0","365首|牛蛇兔猪羊鸡龙虎鼠|ok|0"]};
+function seedJX() {
+  try {
+    const flag = "sx_seed_jx_1130_1201";
+    if (localStorage.getItem(flag)) return;
+    const store = loadData();
+    const adds = [];
+    Object.keys(JX_SEED).forEach(full => {
+      const short = full.replace(/\d{4}年/, "");
+      JX_SEED[full].forEach(line => {
+        const p = line.split("|");
+        const name = p[0], zs = (p[1] || "").split(""), mark = p[2], crosses = parseInt(p[3], 10) || 0;
+        if (zs.length !== 9) return;
+        if (store.some(g => g.name === name && g.cat === 9 && ((g.dateFull || g.date) === full))) return;
+        adds.push({ name: name, raw: name + "九肖" + p[1], zs: zs, cat: 9, labelCat: 9, labeled: false,
+          mismatch: false, mark: mark, crosses: crosses,
+          missing: ZODIACS.filter(z => zs.indexOf(z) < 0),
+          key: zs.slice().sort((a, b) => ZODIACS.indexOf(a) - ZODIACS.indexOf(b)).join(""),
+          date: short, dateFull: full, ts: Date.now(), batch: "seed_jx", recv: 1, seed: 1 });
+      });
+    });
+    if (adds.length) saveData(store.concat(adds));
+    const dr = loadDraws();
+    let ch = false;
+    if (!dr["2026年11月30日"]) { dr["2026年11月30日"] = "羊"; ch = true; }
+    if (!dr["2026年12月1日"]) { dr["2026年12月1日"] = "鸡"; ch = true; }
+    if (ch) saveDraws(dr);
+    localStorage.setItem(flag, "1");
+  } catch (e) {}
+}
 /* ---------- 统计 ---------- */
 function loadData() {
   const saved = localStorage.getItem("sx_data");
@@ -3866,6 +3897,7 @@ document.getElementById("btnDemo").onclick = () => {
 "汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅\n492九肖鼠虎牛猪鸡龙马狗蛇✅\n添九肖牛马龙猴鸡鼠狗蛇虎✅\n事业九肖虎猪牛鸡鼠蛇猴马龙✅\n365首九肖马龙鼠虎狗猴鸡兔蛇✅\n502九肖鼠马虎兔蛇狗猴牛龙✅\n572九肖龙猴鼠牛兔蛇狗马猪✅\n89九肖蛇虎鸡猪兔龙鼠猴牛✅\n招牌九肖兔龙虎牛鼠鸡猴狗猪✅\n94首九肖鸡狗兔龙鼠牛猴猪虎❌❌\n取款机九肖虎马狗龙鸡牛猴猪鼠❌\n315九肖狗龙牛蛇猪猴兔马鸡❌❌\n168九肖蛇狗猴兔猪鸡马龙虎❌");
   toast("示例已填入，点「录入保存」或等待自动录入");
 };
+seedJX();
 renderNumChips();
 previewNum();
 initDateBar();
