@@ -1501,7 +1501,6 @@ function renderDrawButtons() {
     Array.from(box.children).forEach((b, i) => b.classList.toggle("sel", ZODIACS[i] === drawSel));
   };
   fill(document.getElementById("drawZbtns"), "small");
-  fill(document.getElementById("dcZgrid"), "dc-z");
 }
 // ✍️ 手动确认开奖：独立浮层，从右上角按钮进入，避免在页面里误触
 let dcManZ = "";
@@ -1564,13 +1563,8 @@ function openDrawModal() {
         "<div class='dc-head-acts'><button class='dc-hand' id='dcManualOpen'>手动确认开奖</button><button class='dc-close' id='dcClose'>关闭</button></div></div>" +
       "<div class='dc-body'>" +
         "<div class='dc-sec'>" +
-          "<div class='dc-sec-t'>① 当天开奖 <span id='dcDateTag'></span></div>" +
+          "<div class='dc-sec-t'>开奖记录 <span id='dcLogCount'></span></div>" +
           "<div class='hint' id='dcStatus' style='margin:0 0 8px'></div>" +
-          "<div class='dc-zgrid' id='dcZgrid'></div>" +
-          "<div style='margin-top:9px'><button id='dcOk' style='width:100%;padding:11px 0;font-size:15px;border-radius:9px'>确认开奖</button></div>" +
-        "</div>" +
-        "<div class='dc-sec'>" +
-          "<div class='dc-sec-t'>② 开奖记录 <span id='dcLogCount'></span></div>" +
           "<div id='dcSync'></div>" +
           "<div class='dc-search'>" +
             "<input type='text' id='dcSearch' placeholder='搜日期 / 期号 / 生肖 / 号码'>" +
@@ -1586,13 +1580,6 @@ function openDrawModal() {
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   document.getElementById("dcClose").onclick = () => ov.remove();
-  document.getElementById("dcOk").onclick = () => {
-    if (!drawSel) { toast("请先点选开奖的生肖"); return; }
-    const before = loadDraws()[activeFull];
-    confirmDraw();
-    const after = loadDraws()[activeFull];
-    if (after && after !== before) { dcRenderToday(); dcRenderList(); }
-  };
   document.getElementById("dcSearch").oninput = e => {
     drawLogQ = e.target.value; drawLogShown = 40;
     if (/^\d{1,2}$/.test(drawLogQ.trim())) dcFilter = ""; // 搜号码时自动取消生肖筛选，直接看号码统计
@@ -2462,21 +2449,23 @@ function dcYearRecs() {
   return { year, recs };
 }
 
-// ① 当天开奖区
+// 当前归属日状态行（日期 + 期号 + 开奖 + 当天九肖组数），一行讲完
 function dcRenderToday() {
-  const tagEl = document.getElementById("dcDateTag");
-  if (!tagEl) return;
+  const st = document.getElementById("dcStatus");
+  if (!st) return;
   const today = fullDate(new Date()), yest = fullDate(new Date(Date.now() - 864e5));
   const tag = activeFull === today ? "今天" : activeFull === yest ? "昨天" : "补录";
-  tagEl.textContent = activeFull + "（" + tag + "）";
-  const draws = loadDraws(), cur = draws[activeFull];
-  const store = loadData();
-  const jx = store.filter(g => g.cat === 9 && dayKey(g) === activeFull);
-  const st = document.getElementById("dcStatus");
-  if (st) st.innerHTML = cur
-    ? "当天开奖：<b style='color:var(--red)'>" + esc(cur) + "</b>（可重新点选覆盖）· 共 " + jx.length + " 组九肖"
-    : "尚未确认开奖 · 共 " + jx.length + " 组九肖" + (drawSel ? "，已选 <b>" + drawSel + "</b>" : "，请点选开奖生肖");
-  renderDrawButtons();
+  const cur = loadDraws()[activeFull];
+  const rec = (drawLog || []).find(r => isoToFull(r.d) === activeFull);
+  const jx = loadData().filter(g => g.cat === 9 && dayKey(g) === activeFull);
+  let out = "<b>" + esc(activeFull) + "（" + tag + "）</b> · ";
+  if (cur) {
+    out += (rec && rec.s === cur ? "第 " + rec.i + " 期" : "手动录入") +
+           " 开奖 <b style='color:var(--red)'>" + esc(cur) + "</b>";
+  } else {
+    out += "尚未开奖（右上角可补录）";
+  }
+  st.innerHTML = out + " · " + jx.length + " 组九肖";
 }
 
 // ② 生肖筛选方块（白底=未选，点亮=正在看；显示今年开奖次数与占比）
@@ -2611,21 +2600,23 @@ function dcAutoSync() {
   const rec = drawLog.find(r => isoToFull(r.d) === activeFull);
   const latest = drawLog[0];
   if (draws[activeFull]) {
+    dcRenderToday();
     const diff = rec && rec.s !== draws[activeFull];
-    dcRenderSync("✅ 当天开奖已就绪：" + activeFull + "「" + draws[activeFull] + "」" +
-      (rec && rec.s === draws[activeFull] ? "（第 " + rec.i + " 期）" : "（手动录入）") + "，无需手动填写；点上面生肖可重新确认覆盖。" +
-      (diff ? " ⚠️ 数据源显示「" + rec.s + "」，与当前记录不同，可在下方该期点「填入这天」更正。" : ""), !diff);
+    // 正常已就绪时不额外提示（状态行已说明），只在数据源与记录不一致时告警
+    dcRenderSync(diff
+      ? "⚠️ 数据源显示「" + rec.s + "」，与当前记录「" + draws[activeFull] + "」不同，可在下方该期点「填入这天」更正。"
+      : "", false);
     return;
   }
   if (!rec) {
-    dcRenderSync("📡 最新开奖：第 " + latest.i + " 期 " + latest.d + "「" + latest.s + "」。" + activeFull + " 暂无数据，可手动填，出号后自动覆盖。", false);
+    dcRenderToday();
+    dcRenderSync("📡 最新开奖：第 " + latest.i + " 期 " + latest.d + "「" + latest.s + "」。本日暂无数据，可手动补录，出号后自动覆盖。", false);
     return;
   }
-  const jx = loadData().filter(g => g.cat === 9 && dayKey(g) === activeFull);
+  // 自动填入：状态行会立即显示结果，不再刷长绿条
   applyDrawForDate(activeFull, rec.s);
   drawSel = rec.s;
-  dcRenderSync("⚡ 已自动填入当天开奖：第 " + rec.i + " 期 " + rec.d + "「" + rec.s + "」" +
-    (jx.length ? "，" + jx.length + " 组九肖已自动判定" : "") + "，无需手动填写。", true);
+  dcRenderSync("", true);
   dcRenderToday(); dcRenderFilters(); dcRenderStat(); dcRenderList();
 }
 
@@ -2788,6 +2779,9 @@ document.getElementById("btnManage").onclick = () => {
   clearTimeout(autoSaveTimer);
   if (activeInput().value.trim()) saveInput(false);
   renderManage(loadData());
+  // 管理台在页面下方，点完要滚过去，否则看起来像"没反应"
+  const mc = document.getElementById("manageCard");
+  if (mc) setTimeout(() => mc.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
 };
 // 自动录入：粘贴/输入资料停顿后自动保存（生肖框 + 号码框）
 ["inputZodiac","inputNum"].forEach(id => {
