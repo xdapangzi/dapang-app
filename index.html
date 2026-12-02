@@ -3331,6 +3331,46 @@ function startEveningAutoSync() {
   setInterval(eveningAutoSync, 10 * 60 * 1000);    // 21:40 后每 10 分钟一次
 }
 
+/* ---------- 第二天补判定：0 点–17 点打开页面时，若昨天有九肖资料但没开奖记录，自动从线上补抓并判定 ---------- */
+let backfillSyncDone = false;
+async function backfillYesterdaySync() {
+  if (backfillSyncDone) return;
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (mins >= 17 * 60) return;                     // 17:00 后不跑
+  const yd = new Date(Date.now() - 864e5);
+  const yestFull = fullDate(yd);
+  const jx = loadData().filter(g => g.cat === 9 && sameDayKey(dayKey(g), yestFull));
+  if (!jx.length) { backfillSyncDone = true; return; }              // 昨天没有九肖资料 → 不用补
+  if (loadDraws()[yestFull]) { backfillSyncDone = true; return; }   // 昨天已有开奖（昨晚判过）→ 不重复
+  try {
+    const r = await fetch("draws.json", { cache: "no-store" });
+    const log = await r.json();
+    const iso = yd.getFullYear() + "-" + String(yd.getMonth() + 1).padStart(2, "0") + "-" + String(yd.getDate()).padStart(2, "0");
+    const rec = (log || []).find(x => x.d === iso);
+    if (!rec) return;                              // 线上还没有昨天的 → 静默等下一轮
+    backfillSyncDone = true;
+    applyDrawForDate(yestFull, rec.s);             // 自动补判定（内部跑统计、刷错肖按钮、提示）
+  } catch (e) { /* 网络失败静默 */ }
+}
+function startBackfillSync() {
+  backfillYesterdaySync();                         // 打开页面先查一次
+  setInterval(backfillYesterdaySync, 10 * 60 * 1000);
+}
+
+/* ---------- 打开页面自动清理空壳档：没有资料的日期，其存档一律删掉 ---------- */
+function cleanShellReports() {
+  try {
+    const reports = loadReports();
+    const store = loadData();
+    let changed = false;
+    Object.keys(reports).forEach(d => {
+      if (!store.some(g => sameDayKey(dayKey(g), d))) { delete reports[d]; changed = true; }
+    });
+    if (changed) localStorage.setItem("sx_reports", JSON.stringify(reports));
+  } catch (e) {}
+}
+
 /* ---------- 备份 / 恢复（跨设备、换地址搬运资料） ---------- */
 const BAK_PREFIX = "DPBG1:";
 function openBackupModal() {
@@ -4247,6 +4287,8 @@ setTimeout(() => {
 // 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
 startNightlyWatcher();
 startEveningAutoSync();
+startBackfillSync();
+cleanShellReports();
 // 打开页面时若当天已判定过错肖，直接显示清单
 // 打开页面时若今天已判出错肖，直接显示（只认今天，不跟随统计范围）
 try { renderWrongList(fullDate(new Date())); } catch (e) {}
