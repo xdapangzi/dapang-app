@@ -3306,6 +3306,30 @@ function startNightlyWatcher() {
   setInterval(nightlyAutoArchive, 60 * 1000);      // 之后每分钟查一次
 }
 
+/* ---------- 晚间自动判定：21:40–23:59 页面开着时，每 10 分钟自动从线上拉当天开奖并判定 ---------- */
+let eveningSyncDone = false;
+async function eveningAutoSync() {
+  if (eveningSyncDone) return;                     // 今天已自动判过 → 彻底不再拉
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (mins < 21 * 60 + 40) return;                 // 21:40 前不跑（跨天后 mins 变小，自动不满足）
+  const todayFull = fullDate(now);
+  if (loadDraws()[todayFull]) { eveningSyncDone = true; return; }   // 已有当天开奖 → 不重复拉
+  try {
+    const r = await fetch("draws.json", { cache: "no-store" });
+    const log = await r.json();
+    const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    const rec = (log || []).find(x => x.d === iso);
+    if (!rec) return;                              // 线上还没当天的 → 静默等下一轮
+    eveningSyncDone = true;
+    applyDrawForDate(todayFull, rec.s);            // 自动判定：内部会跑统计、刷新错肖按钮并提示
+  } catch (e) { /* 网络失败静默，等下一轮 */ }
+}
+function startEveningAutoSync() {
+  eveningAutoSync();                               // 打开页面先查一次
+  setInterval(eveningAutoSync, 10 * 60 * 1000);    // 21:40 后每 10 分钟一次
+}
+
 /* ---------- 备份 / 恢复（跨设备、换地址搬运资料） ---------- */
 const BAK_PREFIX = "DPBG1:";
 function openBackupModal() {
@@ -4221,6 +4245,7 @@ setTimeout(() => {
 }, 600);
 // 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
 startNightlyWatcher();
+startEveningAutoSync();
 // 打开页面时若当天已判定过错肖，直接显示清单
 // 打开页面时若今天已判出错肖，直接显示（只认今天，不跟随统计范围）
 try { renderWrongList(fullDate(new Date())); } catch (e) {}
