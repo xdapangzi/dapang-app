@@ -884,14 +884,24 @@ function parseLine(line, n2z, idx) {
   return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, hintCross, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
 }
 
+// 资料名归一：同一份资料每期可能写成「合」或「独」（例：一定发合九肖 / 一定发独九肖），
+// 判定对错时视为同一家 → 「一定发合」「一定发独」都归成「一定发◈」；
+// 不带合／独的「一定发」保持「一定发」，仍算另一家，不会混进来。
+const NAME_TAIL = "◈";
+function nameKey(n) {
+  const s = String(n == null ? "" : n).replace(/\s/g, "");
+  return /[合独]$/.test(s) ? s.slice(0, -1) + NAME_TAIL : s;
+}
+
 // 上一期同名资料的对错 + 连错期数：返回 {mark:'ok'/'no'/'', cross:N}
 // 用于资料行后自动标符号。手写符号优先（用户Video里AI已标好），否则从上一期同名资料的判定续上。
 function prevResultOf(store, name, dayFull, cat) {
   const t0 = fullDateTs(dayFull);
   const wantCat = cat || 9;
+  const nk = nameKey(name);
   let best = null, bt = -1;
   store.forEach(g => {
-    if (g.name !== name || g.cat !== wantCat) return;
+    if (nameKey(g.name) !== nk || g.cat !== wantCat) return;
     const d = g.dateFull || g.date || "";
     const t = fullDateTs(d);
     if (!t || t >= t0) return;
@@ -980,9 +990,10 @@ function updateSavedInfo(store) {
 // 上一期同名九肖的对错（用于资料行后自动标符号，不用手写）
 function prevMarkOfName(store, name, dayFull) {
   const t0 = fullDateTs(dayFull);
+  const nk = nameKey(name);
   let best = null, bt = -1;
   store.forEach(g => {
-    if (g.name !== name || g.cat !== 9) return;
+    if (nameKey(g.name) !== nk || g.cat !== 9) return;
     const d = g.dateFull || g.date || "";
     const t = fullDateTs(d);
     if (!t || t >= t0) return;
@@ -1170,7 +1181,7 @@ function dedupeStat(list, store) {
   // → 直接删掉后出现的那一份，不参与统计，也不当成「两组重复」提示
   const sigSeen = new Set(), base = [], removed = [];
   list.forEach(g => {
-    const sig = String(g.name || "") + "|" + g.key + "|" + g.zs.length;
+    const sig = nameKey(g.name) + "|" + g.key + "|" + g.zs.length;
     if (sigSeen.has(sig)) { removed.push(g); return; }
     sigSeen.add(sig); base.push(g);
   });
@@ -2692,20 +2703,24 @@ function renderDrawTrend(store, draws) {
   const years = {};
   dates.forEach(d => { const m = d.match(/(\d+)年/); if (m) years[m[1]] = 1; });
   const crossYear = Object.keys(years).length > 1;
-  // 每个名字一行
-  const byName = {};
-  jx.forEach(g => { (byName[g.name] = byName[g.name] || {})[dayKey(g)] = g; });
+  // 每个名字一行（同名归一：「一定发合」「一定发独」画在同一行）
+  const byName = {}, dispName = {}, dispTs = {};
+  jx.forEach(g => {
+    const k = nameKey(g.name);
+    (byName[k] = byName[k] || {})[dayKey(g)] = g;
+    if (!dispName[k] || (g.ts || 0) >= (dispTs[k] || 0)) { dispName[k] = g.name; dispTs[k] = g.ts || 0; }
+  });
   // 排序：胜率高→低；胜率相同则判定期数多→前；完全未开奖判定的不显示在趋势图
-  const nameRank = Object.keys(byName).map(name => {
-    const dayMap = byName[name];
+  const nameRank = Object.keys(byName).map(key => {
+    const dayMap = byName[key];
     const rows = dates.filter(d => dayMap[d]);
     const okN = rows.filter(d => dayMap[d].mark === "ok").length;
     const noN = rows.filter(d => dayMap[d].mark === "no").length;
     const decided = okN + noN;
-    return { name, decided, rate: decided ? Math.round(okN / decided * 100) : null };
+    return { key, name: dispName[key] || key, decided, rate: decided ? Math.round(okN / decided * 100) : null };
   }).filter(x => x.decided > 0);
   nameRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
-  const names = nameRank.map(x => x.name);
+  const names = nameRank.map(x => x.key);
   // 视图切换按钮
   let html = "<div class='draw-switch'>" +
     "<button class='dw-btn" + (drawView === "grid" ? " on" : "") + "' onclick='setDrawView(\"grid\")'>折行网格（每天）</button>" +
@@ -2741,8 +2756,9 @@ function renderDrawTrend(store, draws) {
     if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
     return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
   }
-  names.forEach(name => {
-    const dayMap = byName[name];
+  names.forEach(key => {
+    const name = dispName[key] || key;
+    const dayMap = byName[key];
     // 胜负率：只按已判定期数算（未开奖不计入分母）——两视图共用
     const rows = dates.filter(d => dayMap[d]);
     const okN = rows.filter(d => dayMap[d].mark === "ok").length;
