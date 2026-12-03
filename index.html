@@ -4182,19 +4182,18 @@ document.getElementById("btnCopyTop").onclick = () => {
 // 汇总标题旁的「复制当天错的九肖」
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
 seedJX();
-// 粘贴/输入后：统一微信复制带来的特殊换行符，并让输入框自动长高，粘多少行就显示多少行
+// 输入框自动长高：只调整高度，绝不改写 el.value。
+// 注意：绝不能在 input/paste 事件里给 textarea.value 赋值 —— 手机浏览器会把正在进行的
+// 粘贴事务打断，导致几十行资料只粘进去前面几条。换行符归一已放在「确认录入」保存时处理。
 (function () {
   const el = activeInput();
   if (!el) return;
-  const fix = () => {
-    const v = el.value;
-    const nv = v.replace(/\r\n?/g, "\n").replace(/[\u2028\u2029]/g, "\n");
-    if (nv !== v) el.value = nv;
+  const grow = () => {
     el.style.height = "auto";
     el.style.height = Math.max(168, el.scrollHeight) + "px";
   };
-  el.addEventListener("paste", () => setTimeout(fix, 0));
-  el.addEventListener("input", fix);
+  el.addEventListener("paste", () => setTimeout(grow, 0));
+  el.addEventListener("input", () => setTimeout(grow, 0));
 })();
 setTimeout(() => { autoJudgeAfterInput(); }, 1800);
 initDateBar();
