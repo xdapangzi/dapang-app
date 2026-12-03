@@ -1738,6 +1738,7 @@ function renderResult(groups) {
   // 资料名 = 固定名 + 档位后缀（九/八/七/六肖，"肖"既是档位也是名称的一部分），
   // 去掉档位后缀后归到固定名；同一名字带不带后缀、给了几行，都只算 1 组。
   // 第一批固定 6 名；第二批 12 名里当天给了几个算几个（8~12 浮动）。
+  // 第二批固定是八肖档：只认 8 个生肖的资料行，九肖（9 个生肖）不算进第二批。
   const stripCatSuffix = (nm) => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
   const rosterMatch = (nm, roster) => {
     const base = stripCatSuffix(nm);
@@ -1748,7 +1749,7 @@ function renderResult(groups) {
     // 按固定名单顺序，每个名字只取命中它的第一条资料行 → 一名一组
     const picked = [];
     roster.forEach(n => {
-      const g = groups.find(x => rosterMatch(x.name, [n]));
+      const g = groups.find(x => rosterMatch(x.name, [n]) && (bn === 2 ? x.cat === 8 : true));
       if (g) picked.push(g);
     });
     if (!picked.length) return;
