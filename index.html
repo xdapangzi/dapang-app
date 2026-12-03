@@ -3215,15 +3215,17 @@ function openDayQueryModal() {
   ov.id = "dayQOv";
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   const yest = fullDate(new Date(Date.now() - 864e5));
-  dayQSel = dates.indexOf(yest) >= 0 ? yest : (dates[0] || null);
+  dayQSel = dates.indexOf(yest) >= 0 ? yest : (dates[0] || yest);
   ov.innerHTML =
     "<div style='background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto'>" +
       "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'>" +
         "<div style='font-weight:700;font-size:16px'>📅 查任意一天的统计资料</div>" +
         "<button class='ghost' id='dayQClose' style='font-size:13px;padding:4px 10px'>关闭</button>" +
       "</div>" +
-      "<div class='hint' style='margin:0 0 10px'>点下面的日期，查看那天的全部统计记录，并可一键复制统计结果 / 当天错的九肖。</div>" +
-      "<div class='row' id='dayQDates' style='margin:0 0 12px;flex-wrap:wrap'></div>" +
+      "<div style='display:flex;align-items:center;gap:8px;margin:0 0 12px'>" +
+        "<input type='date' id='dayQDate' style='flex:1;min-width:0;padding:9px 10px;border:1.5px solid #d4a017;border-radius:9px;font-size:15px;background:#fffdf6;color:#333'>" +
+      "</div>" +
+      "<div class='hint' style='margin:0 0 10px'>选任意一天，下面就是那天的资料；有就有，没有就没有。</div>" +
       "<div id='dayQBody'></div>" +
     "</div>";
   document.body.appendChild(ov);
@@ -3231,22 +3233,28 @@ function openDayQueryModal() {
   document.getElementById("dayQClose").onclick = () => ov.remove();
   renderDayQ();
 }
+// 日期输入框 value(2026-12-02) ↔ 内部日期(2026年12月2日)
+function fullToInput(full) {
+  const m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(full || "");
+  if (!m) return "";
+  return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+}
+function inputToFull(v) {
+  const m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v || "");
+  return m ? (+m[1]) + "年" + (+m[2]) + "月" + (+m[3]) + "日" : "";
+}
 function renderDayQ() {
-  const datesBox = document.getElementById("dayQDates");
   const body = document.getElementById("dayQBody");
-  if (!datesBox || !body) return;   // 弹窗没打开就不渲染
-  const dates = allDataDates();
-  if (!dates.length) { body.innerHTML = "<div class='hint' style='margin:0'>还没有任何资料或存档。</div>"; return; }
-  if (!dayQSel || dates.indexOf(dayQSel) < 0) dayQSel = dates[0];
-  datesBox.innerHTML = "";
-  dates.forEach(d => {
-    const n = loadData().filter(g => sameDayKey(dayKey(g), d)).length;
-    const b = document.createElement("button");
-    b.className = "small" + (d === dayQSel ? "" : " ghost");
-    b.textContent = d + (n ? "（" + n + "组）" : "");
-    b.onclick = () => { dayQSel = d; renderDayQ(); };
-    datesBox.appendChild(b);
-  });
+  const inp = document.getElementById("dayQDate");
+  if (!body || !inp) return;   // 弹窗没打开就不渲染
+  if (!dayQSel) dayQSel = fullDate(new Date(Date.now() - 864e5));
+  inp.value = fullToInput(dayQSel);
+  inp.onchange = () => {
+    const f = inputToFull(inp.value);
+    if (!f) return;
+    dayQSel = f;
+    renderDayQ();
+  };
   const day = dayQSel;
   const n = loadData().filter(g => sameDayKey(dayKey(g), day)).length;
   const draw = loadDraws()[day];
@@ -3256,6 +3264,11 @@ function renderDayQ() {
   const wrongRows = wrongListOfDay(day);
   let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>" + esc(day) + " · 资料 " + n +
     " 组 · 官方开奖" + (draw ? "「" + esc(draw) + "」" : "（未录入）") + "</div>";
+  // 这天既没资料也没存档：直接说没有，不展示空块
+  if (!n && !repTxt) {
+    body.innerHTML = html + "<div class='hint' style='margin:0'>这天没有资料。</div>";
+    return;
+  }
   // 统计记录 + 复制按钮；错九肖 + 复制按钮，两块并排按钮
   html += "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'>" +
     (repTxt ? "<button id='btnQCopyStat' style='font-size:12px;padding:7px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap'>📋 复制统计结果</button>" : "") +
@@ -3266,7 +3279,7 @@ function renderDayQ() {
   if (repTxt) {
     html += "<div style='background:#fffdf8;border:1px solid #f0d9a8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto'>" + esc(repTxt) + "</div>";
   } else {
-    html += "<div class='hint' style='margin:0 0 8px'>这天还没有资料，无法生成统计记录。</div>";
+    html += "<div class='hint' style='margin:0 0 8px'>这天还没有生成统计记录。</div>";
   }
   // 错九肖全文
   html += "<div style='font-size:14px;font-weight:700;margin:12px 0 6px'>❌ " + esc(day) + " 错的九肖" + (wrongRows.length ? "（" + wrongRows.length + "组）" : "") + "</div>";
