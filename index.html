@@ -596,9 +596,8 @@ textarea{min-height:0;}
       <div class="op-main">
         <button id="btnDayQuery" class="op-gold" style="background:#fff;color:#b8860b;border:2px solid #d4a017">📅 查任意一天的统计资料</button>
       </div>
-      <div class="op-grid g2">
-        <button id="btnSearch" class="op-sub">🔍 搜索资料</button>
-        <button id="btnManage" class="op-sub">📋 资料管理</button>
+      <div class="op-main">
+        <button id="btnSearch" class="op-sub" style="width:100%">🔍 搜索资料</button>
       </div>
       <div class="op-grid g2">
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
@@ -4316,17 +4315,8 @@ document.getElementById("btnVerify").onclick = () => {
 };
 document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 开奖（唯一入口）
 document.getElementById("btnRuleTop").onclick = openRuleModal;   // 顶部 📐 查规律
-document.getElementById("btnManage").onclick = () => {
-  clearTimeout(autoSaveTimer);
-  // 先弹日历选操作日期（默认跟随统计范围/今天），选好确定后再跳到管理台
-  openCalPick(manageSelFull || scopeTargetFull(), f => {
-    manageSelFull = f;
-    renderManage(loadData());
-    // 管理台在页面下方，选完日期滚过去
-    const mc = document.getElementById("manageCard");
-    if (mc) setTimeout(() => mc.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  });
-};
+// 资料管理台常驻显示（「资料管理」按钮已删，进台就靠页面下方的管理台卡片 + 里面的「换日期」）
+renderManage(loadData());
 // 输入框只负责编辑，不再自动保存（点「确认录入」才存档）
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
 document.getElementById("btnBackup").onclick = openBackupModal;
