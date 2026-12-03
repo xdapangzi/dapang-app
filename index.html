@@ -3225,7 +3225,6 @@ function openDayQueryModal() {
       "<div style='display:flex;align-items:center;gap:8px;margin:0 0 12px'>" +
         "<input type='date' id='dayQDate' style='flex:1;min-width:0;padding:9px 10px;border:1.5px solid #d4a017;border-radius:9px;font-size:15px;background:#fffdf6;color:#333'>" +
       "</div>" +
-      "<div class='hint' style='margin:0 0 10px'>选任意一天，下面就是那天的资料；有就有，没有就没有。</div>" +
       "<div id='dayQBody'></div>" +
     "</div>";
   document.body.appendChild(ov);
@@ -3262,11 +3261,11 @@ function renderDayQ() {
   // 点开那天没存过档且有资料 → 直接自动生成，不用再手点按钮
   if (!repTxt && n) repTxt = genReportForDay(day);
   const wrongRows = wrongListOfDay(day);
-  let html = "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>" + esc(day) + " · 资料 " + n +
+  let html = "<div style='font-size:13.5px;color:#333;font-weight:600;margin-bottom:10px'>" + esc(day) + " · 资料 " + n +
     " 组 · 官方开奖" + (draw ? "「" + esc(draw) + "」" : "（未录入）") + "</div>";
   // 这天既没资料也没存档：直接说没有，不展示空块
   if (!n && !repTxt) {
-    body.innerHTML = html + "<div class='hint' style='margin:0'>这天没有资料。</div>";
+    body.innerHTML = html + "<div style='margin:12px 0 4px;font-size:17px;font-weight:800;color:#d33;text-align:center;letter-spacing:1px'>这天没有资料。</div>";
     return;
   }
   // 统计记录 + 复制按钮；错九肖 + 复制按钮，两块并排按钮
