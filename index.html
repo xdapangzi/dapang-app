@@ -1615,9 +1615,9 @@ function renderResult(groups) {
     const txt = "共" + list.length + "组：" + concStr(sk.cnt) + "。";
     const id = "scp" + (++copyBoxSeq);
     copyBoxStore[id] = txt;
-    return '<div class="stat-copy-box" data-copysrc="' + id + '" style="border:1px solid #d4a017;background:#fffdf3;border-radius:8px;padding:8px 10px;margin-top:8px;cursor:pointer">' +
-      '<div style="font-size:12px;line-height:1.6;color:#333;user-select:text;-webkit-user-select:text">' + txt + '</div>' +
-      '<div style="font-size:10px;color:#b8860b;margin-top:4px;text-align:right">👆 点框即可复制这段统计</div>' +
+    return '<div class="stat-copy-box" data-copysrc="' + id + '" style="border:1px solid #d4a017;background:#fffdf3;border-radius:10px;padding:14px 16px;margin-top:14px;cursor:pointer">' +
+      '<div style="font-size:13px;line-height:1.9;color:#333;user-select:text;-webkit-user-select:text">' + txt + '</div>' +
+      '<div style="font-size:10px;color:#b8860b;margin-top:6px;text-align:right">👆 点框即可复制这段统计</div>' +
       '</div>';
   };
   const copyBoxStore = {};
@@ -1643,10 +1643,10 @@ function renderResult(groups) {
     const refBanner = refOnly
       ? '<div style="background:#fff1f0;border:1px solid #ffccc7;border-left:4px solid #d32f2f;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px;font-weight:700;color:#c0392b">⚠️ 仅供参考：' + title + '统计不参与自动判定，仅作参考，请勿作为唯一依据</div>'
       : '';
-    answerHtml += '<div class="vseg" style="' + (refOnly ? 'margin:6px 0 30px;border:1px solid #ffccc7;background:#fffafa;border-radius:8px;padding:8px 10px' : 'margin:6px 0 30px') + '">' +
+    answerHtml += '<div class="vseg" style="' + (refOnly ? 'margin:16px 0 40px;border:1px solid #ffccc7;background:#fffafa;border-radius:10px;padding:14px 16px' : 'margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px') + '">' +
       refBanner +
-      '<div style="font-weight:700;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:4px">' + hLine + '</div>' +
-      '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
+      '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
       statCopyBox(list);
     textOut += lead + (refOnly ? "⚠️ 仅供参考：" + title + "统计不参与自动判定，仅作参考，请勿作为唯一依据\n" : "") + hLine + "\n" + rowsTxt + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
@@ -1654,7 +1654,7 @@ function renderResult(groups) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
         c.arr.map(g => /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖").join("、") + "）");
       const mHead = "缺的三肖相同的：";
-      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:6px;padding:6px 8px;margin-top:10px;font-size:12px;color:#44546a">' +
+      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:2;color:#44546a">' +
         '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
       textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
     }
@@ -1665,7 +1665,7 @@ function renderResult(groups) {
         const hinted = list.filter(g => g.hintMark === "no" || /[❌×✗]/.test(String(g.raw || "")));
         if (hinted.length) {
           const x = "带❌ " + hinted.length + "组：" + concStr(stat(hinted).cnt) + "。";
-          answerHtml += '<div style="font-size:12px;color:#d33;margin-top:12px">'+x+'</div>';
+          answerHtml += '<div style="font-size:13px;color:#d33;margin-top:14px">'+x+'</div>';
           textOut += "\n\n" + x;
         }
       }
@@ -1676,20 +1676,20 @@ function renderResult(groups) {
       if (sym.mark === "ok") okL.push(g);
       else if (sym.mark === "no") { const k = Math.max(1, sym.cross); (crossMap[k] = crossMap[k] || []).push(g); }
     });
-    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:12px">'+x+'</div>'; textOut += (missClusters && missClusters.length ? "\n\n\n" : "\n\n") + x; }
+    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:13px;color:#2e9e5b;margin-top:14px">'+x+'</div>'; textOut += (missClusters && missClusters.length ? "\n\n\n" : "\n\n") + x; }
     const crossKeys = Object.keys(crossMap).map(Number).sort((a,b)=>a-b);
     if (simpleCross) {
       // 九肖口径：不分连错期数，所有❌合成一句「上期错 N组：生肖次数」
       const noAll = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
       if (noAll.length) {
         const x = "❌上期错 " + noAll.length + "组：" + concStr(stat(noAll).cnt) + "。";
-        answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px">'+x+'</div>';
+        answerHtml += '<div style="font-size:13px;color:#d33;margin-top:10px">'+x+'</div>';
         textOut += "\n\n" + x;
         // 附加区分：其中连错2期及以上的单独点一下（只有1组时不单独列，避免单薄）
         const deep = noAll.filter(g => Math.max(1, symOf(g, _pmStore).cross || 1) >= 2);
         if (deep.length >= 2) {
           const d = "其中连错2期以上 " + deep.length + "组：" + concStr(stat(deep).cnt) + "。";
-          answerHtml += '<div style="font-size:12px;color:#d33;margin-top:4px;opacity:.85">'+d+'</div>';
+          answerHtml += '<div style="font-size:13px;color:#d33;margin-top:6px;opacity:.85">'+d+'</div>';
           textOut += "\n" + d;
         }
       }
@@ -1697,10 +1697,10 @@ function renderResult(groups) {
       crossKeys.forEach(k => {
         const arr = crossMap[k];
         const x = "❌".repeat(k) + " 连错" + k + "期 " + arr.length + "组：" + concStr(stat(arr).cnt) + "。";
-        answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px">'+x+'</div>'; textOut += "\n\n"+x;
+        answerHtml += '<div style="font-size:13px;color:#d33;margin-top:10px">'+x+'</div>'; textOut += "\n\n"+x;
       });
       const allNo = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
-      if (allNo.length > 1) { const x = "所有❌合计 " + allNo.length + "组：" + concStr(stat(allNo).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px;font-weight:600">'+x+'</div>'; textOut += "\n\n"+x; }
+      if (allNo.length > 1) { const x = "所有❌合计 " + allNo.length + "组：" + concStr(stat(allNo).cnt) + "。"; answerHtml += '<div style="font-size:13px;color:#d33;margin-top:12px;font-weight:600">'+x+'</div>'; textOut += "\n\n"+x; }
     }
     }
     answerHtml += '</div>';
@@ -1729,9 +1729,9 @@ function renderResult(groups) {
     if (!picked.length) return;
     const rowsHtml = picked.map(g => '<div>' + rowLine(g) + '</div>').join('');
     const rowsTxt = picked.map(g => rowLine(g)).join("\n");
-    answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:8px;padding:8px 10px">' +
-      '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + title + '（共' + picked.length + '组）</div>' +
-      '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + title + '（共' + picked.length + '组）</div>' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
       statCopyBox(picked) + '</div>';
     textOut += "\n\n\n" + title + "（共" + picked.length + "组）\n" + rowsTxt + "\n\n" + "共" + picked.length + "组：" + concStr(stat(picked).cnt) + "。";
   };
@@ -1757,10 +1757,10 @@ function renderResult(groups) {
     const sRowsHtml = streakRows.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
     const sRowsTxt = streakRows.map(g => rowLine(g)).join("\n");
     const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，" + streakRows.length + "组）";
-    answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:8px;padding:8px 10px">' +
-      '<div style="font-weight:700;color:#c0392b;margin-bottom:4px">' + sHead + '</div>' +
-      '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
-      '<div style="font-size:12px;line-height:1.65;color:#333">' + sRowsHtml + '</div>' +
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#c0392b;margin-bottom:12px">' + sHead + '</div>' +
+      '<div style="font-size:12px;color:#a0642a;margin-bottom:10px;line-height:1.8">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + sRowsHtml + '</div>' +
       statCopyBox(streakRows) + '</div>';
     textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + "共" + streakRows.length + "组：" + concStr(stat(streakRows).cnt) + "。";
   }
@@ -1768,8 +1768,8 @@ function renderResult(groups) {
   // ===== 段落 5：八肖＋九肖重合去重合计 =====
   const mainD = [t8,t9].filter(Boolean).flatMap(t=>t.statList);
   if (mainD.length) {
-    answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #c9d8ec;background:#fafcff;border-radius:8px;padding:8px 10px">' +
-      '<div style="font-weight:700;color:#44546a;margin-bottom:4px">⑤ 八肖＋九肖去重合计（共' + mainD.length + '组）</div>' +
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #c9d8ec;background:#fafcff;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#44546a;margin-bottom:12px">⑤ 八肖＋九肖去重合计（共' + mainD.length + '组）</div>' +
       statCopyBox(mainD) + '</div>';
     textOut += "\n\n\n⑤ 八肖＋九肖去重合计（共" + mainD.length + "组）\n共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。";
   }
@@ -1798,7 +1798,7 @@ function renderResult(groups) {
     textOut += "\n\n\n【相同组合】" + extraTxt;
   }
   // 绑定可复制统计框：点框即复制这段统计
-  totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7'>" + answerHtml + "</div>";
+  totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 16px 8px;font-size:13px;line-height:1.8'>" + answerHtml + "</div>";
   totalsEl.querySelectorAll("[data-copysrc]").forEach(el => {
     el.onclick = () => copyAnyText(copyBoxStore[el.getAttribute("data-copysrc")], "已复制这段统计，去微信粘贴即可");
   });
