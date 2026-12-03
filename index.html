@@ -1608,6 +1608,20 @@ function renderResult(groups) {
   };
   const cntStr = (list) => sortedStr(stat(list).cnt);
 
+  // 可复制统计框：把「共N组 + 12生肖次数」装进一个自带复制按钮的框，方便一键复制发微信
+  let copyBoxSeq = 0;
+  const statCopyBox = (list) => {
+    const sk = stat(list);
+    const txt = "共" + list.length + "组：" + concStr(sk.cnt) + "。";
+    const id = "scp" + (++copyBoxSeq);
+    copyBoxStore[id] = txt;
+    return '<div class="stat-copy-box" data-copysrc="' + id + '" style="border:1px solid #d4a017;background:#fffdf3;border-radius:8px;padding:8px 10px;margin-top:8px;cursor:pointer">' +
+      '<div style="font-size:12px;line-height:1.6;color:#333;user-select:text;-webkit-user-select:text">' + txt + '</div>' +
+      '<div style="font-size:10px;color:#b8860b;margin-top:4px;text-align:right">👆 点框即可复制这段统计</div>' +
+      '</div>';
+  };
+  const copyBoxStore = {};
+
   let answerHtml = "";
   let textOut = "【分类统计结果】";
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
@@ -1633,7 +1647,7 @@ function renderResult(groups) {
       refBanner +
       '<div style="font-weight:700;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:4px">' + hLine + '</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
-      '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:12px;font-size:12px">' + cLine + '</div>';
+      statCopyBox(list);
     textOut += lead + (refOnly ? "⚠️ 仅供参考：" + title + "统计不参与自动判定，仅作参考，请勿作为唯一依据\n" : "") + hLine + "\n" + rowsTxt + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
@@ -1692,17 +1706,53 @@ function renderResult(groups) {
     answerHtml += '</div>';
   };
   const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
-  if (t9) seg("九肖", t9.statList, t9.clusters, t9.displayList, true);   // 九肖：资料全留、生肖相同按一组统计，错的只报「上期错」总数
 
-  // 🔥 连中3期九肖（热号）：判定用全量历史找连中的名字；展示/统计只取「今天这批资料」里这些名字的行。
-  // 一人一行（今天给的那一份），绝不把昨天/前天/大前天的历史资料行堆进来。
+  // 批次统计：按「固定名字」数，一名一组（不是资料行数）。
+  // 资料名 = 固定名 + 档位后缀（九/八/七/六肖，"肖"既是档位也是名称的一部分），
+  // 去掉档位后缀后归到固定名；同一名字带不带后缀、给了几行，都只算 1 组。
+  // 第一批固定 6 名（恒 6 组）；第二批 12 名当天给了几个算几个（8~12 浮动），且只认八肖档。
+  const stripCatSuffix = (nm) => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
+  const rosterMatch = (nm, roster) => {
+    const base = stripCatSuffix(nm);
+    return roster.some(n => base === n || (base.indexOf(n) === 0 && n.length >= 2) || (n.indexOf(base) === 0 && base.length >= 2));
+  };
+  const batchPicked = (roster, cat8only) => {
+    const picked = [];
+    roster.forEach(n => {
+      const g = groups.find(x => rosterMatch(x.name, [n]) && (cat8only ? x.cat === 8 : true));
+      if (g) picked.push(g);
+    });
+    return picked;
+  };
+  // 独立段落：标题 + 资料行（不隐藏）+ 可复制统计框
+  const batchSeg = (title, picked) => {
+    if (!picked.length) return;
+    const rowsHtml = picked.map(g => '<div>' + rowLine(g) + '</div>').join('');
+    const rowsTxt = picked.map(g => rowLine(g)).join("\n");
+    answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:8px;padding:8px 10px">' +
+      '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + title + '（共' + picked.length + '组）</div>' +
+      '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
+      statCopyBox(picked) + '</div>';
+    textOut += "\n\n\n" + title + "（共" + picked.length + "组）\n" + rowsTxt + "\n\n" + "共" + picked.length + "组：" + concStr(stat(picked).cnt) + "。";
+  };
+
+  // ===== 段落 1：第一批 6 个八肖 =====
+  batchSeg("① 第一批八肖（固定6名）", batchPicked(BATCH_FIRST, true));
+  // ===== 段落 2：第二批八肖（1994 等，浮动，只认八肖）=====
+  batchSeg("② 第二批八肖（1994等，当天实数）", batchPicked(BATCH_SECOND, true));
+
+  // ===== 段落 3：所有八肖（仅供参考）=====
+  if (t8) seg("③ 所有八肖", t8.statList, null, t8.displayList, false, true, true);
+
+  // ===== 段落 4：九肖（资料全留、生肖相同按一组统计，错的只报「上期错」总数）=====
+  if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true);
+
+  // 🔥 连中3期九肖：作为九肖段落里的子统计，展示/统计只取「今天这批资料」里连中名字的行。
   const streakNames = findStreak3(_pmStore);
   const streakRows = streakNames.length
     ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
     : [];
   if (streakRows.length) {
-    const sk = stat(streakRows);
-    const sLine = "共" + streakRows.length + "组：" + concStr(sk.cnt) + "。";
     const sNames = streakRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
     const sRowsHtml = streakRows.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
     const sRowsTxt = streakRows.map(g => rowLine(g)).join("\n");
@@ -1711,17 +1761,26 @@ function renderResult(groups) {
       '<div style="font-weight:700;color:#c0392b;margin-bottom:4px">' + sHead + '</div>' +
       '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + sRowsHtml + '</div>' +
-      '<div style="background:#fff3e0;border:1px solid #f0c9a8;border-radius:6px;padding:6px 8px;margin-top:12px;font-size:12px">' + sLine + '</div>' +
-      '</div>';
-    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + sLine;
+      statCopyBox(streakRows) + '</div>';
+    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + "共" + streakRows.length + "组：" + concStr(stat(streakRows).cnt) + "。";
   }
 
-  if (t8) seg("八肖", t8.statList, null, t8.displayList, false, true, true);   // 八肖：不判上期对错，只把手写带❌的合并统计；标注仅供参考
-  // 六肖＋七肖合并成一段统计（按视频口径，不再拆两段）；只统计总数，不区分上期对错
-  if (t67) seg("六肖＋七肖", t67.statList, null, t67.displayList, false, true, true);  // 六七肖：只统计总数；标注仅供参考
+  // ===== 段落 5：八肖＋九肖重合去重合计 =====
+  const mainD = [t8,t9].filter(Boolean).flatMap(t=>t.statList);
+  if (mainD.length) {
+    answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #c9d8ec;background:#fafcff;border-radius:8px;padding:8px 10px">' +
+      '<div style="font-weight:700;color:#44546a;margin-bottom:4px">⑤ 八肖＋九肖去重合计（共' + mainD.length + '组）</div>' +
+      statCopyBox(mainD) + '</div>';
+    textOut += "\n\n\n⑤ 八肖＋九肖去重合计（共" + mainD.length + "组）\n共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。";
+  }
+
+  // ===== 段落 6：六肖＋七肖（仅供参考）=====
+  if (t67) seg("⑥ 六肖＋七肖", t67.statList, null, t67.displayList, false, true, true);
+  // ===== 段落 7：必出 =====
   const bichu = tiers.flatMap(t=>t.statList).filter(g=>/必出|必开/.test(g.name));
-  if (bichu.length) seg("必出", bichu);
-  // 辅助信息折叠保留，不打断主模板
+  if (bichu.length) seg("⑦ 必出/必开", bichu);
+
+  // 辅助信息：相同组合折叠保留（不再包含批次/合计，那些已提升为正式段落）
   let extra = "", extraTxt = "";
   const emitClusters2 = (t) => {
     if (!t || !t.clusters.length) return;
@@ -1733,37 +1792,16 @@ function renderResult(groups) {
       extraTxt += line + "\n";
     });
   };
-  emitClusters2(t67);   // 九肖的缺三肖相同已在九肖段内显眼展示，这里不再重复
-  // 批次统计：按「固定名字」数，一名一组（不是资料行数）。
-  // 资料名 = 固定名 + 档位后缀（九/八/七/六肖，"肖"既是档位也是名称的一部分），
-  // 去掉档位后缀后归到固定名；同一名字带不带后缀、给了几行，都只算 1 组。
-  // 第一批固定 6 名；第二批 12 名里当天给了几个算几个（8~12 浮动）。
-  // 第二批固定是八肖档：只认 8 个生肖的资料行，九肖（9 个生肖）不算进第二批。
-  const stripCatSuffix = (nm) => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
-  const rosterMatch = (nm, roster) => {
-    const base = stripCatSuffix(nm);
-    return roster.some(n => base === n || (base.indexOf(n) === 0 && n.length >= 2) || (n.indexOf(base) === 0 && base.length >= 2));
-  };
-  [1,2].forEach(bn => {
-    const roster = bn === 1 ? BATCH_FIRST : BATCH_SECOND;
-    // 按固定名单顺序，每个名字只取命中它的第一条资料行 → 一名一组
-    const picked = [];
-    roster.forEach(n => {
-      const g = groups.find(x => rosterMatch(x.name, [n]) && (bn === 2 ? x.cat === 8 : true));
-      if (g) picked.push(g);
-    });
-    if (!picked.length) return;
-    const bt = "第" + (bn===1?"一":"二") + "批共" + picked.length + "组：" + concStr(stat(picked).cnt) + "。";
-    extra += '<div style="font-size:12px;margin:4px 0">' + bt + '</div>';
-    extraTxt += "\n" + bt + "\n";
-  });
-  const mainD = [t8,t9].filter(Boolean).flatMap(t=>t.statList);
-  if (mainD.length) { const mt = "合计（八肖＋九肖去重）共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。"; extra += '<div style="font-size:12px;margin:4px 0">'+mt+'</div>'; extraTxt += "\n"+mt+"\n"; }
+  emitClusters2(t67);
   if (extra) {
-    answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">更多统计（相同组合 / 批次 / 合计）</summary><div style="margin-top:6px">' + extra + '</div></details>';
-    textOut += "\n\n\n【更多统计】" + extraTxt;
+    answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">相同组合（辅助）</summary><div style="margin-top:6px">' + extra + '</div></details>';
+    textOut += "\n\n\n【相同组合】" + extraTxt;
   }
+  // 绑定可复制统计框：点框即复制这段统计
   totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7'>" + answerHtml + "</div>";
+  totalsEl.querySelectorAll("[data-copysrc]").forEach(el => {
+    el.onclick = () => copyAnyText(copyBoxStore[el.getAttribute("data-copysrc")], "已复制这段统计，去微信粘贴即可");
+  });
   document.getElementById("summaryCard").style.display = "block";
 
   // 分档次明细区块
