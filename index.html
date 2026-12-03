@@ -3255,78 +3255,66 @@ function openDayQueryModal() {
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   renderDayQ();
 }
-// ===== 通用日历弹窗：像开奖记录那样选年份（今年/去年/以往年份）+ 月份 + 日历网格 =====
-// curFull: 默认选中的日期（"2026年11月30日"格式）；onPick(full): 点「确定」后回调
+// ===== 通用日历弹窗（模板版）：顶部「YYYY年M月 >」+ 左右箭头翻月，周日~周六表头，
+// 选中日期蓝色圆点；底部「还原」回到今天、蓝色✓确认。curFull: 默认选中日期；onPick(full): 点✓后回调
 function openCalPick(curFull, onPick) {
   const mk = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(curFull || "");
   const today = new Date();
-  let selY = mk ? +mk[1] : today.getFullYear();
-  let selM = mk ? +mk[2] : today.getMonth() + 1;
-  let selD = mk ? +mk[3] : today.getDate();
-  // 年份列表：今年、去年，外加资料/开奖里出现过的更早年份数（从近到远）
-  const yrSet = {};
-  allDataDates().forEach(d => { const m = /^(\d{4})年/.exec(d); if (m) yrSet[m[1]] = 1; });
-  Object.keys(loadDraws()).forEach(d => { const m = /^(\d{4})年/.exec(d); if (m) yrSet[m[1]] = 1; });
-  const years = [String(today.getFullYear()), String(today.getFullYear() - 1)];
-  Object.keys(yrSet).map(Number).sort((a,b)=>b-a).forEach(y => {
-    const s = String(y);
-    if (years.indexOf(s) < 0) years.push(s);
-  });
-  years.sort((a,b)=>b-a);
+  const TODAY = { y: today.getFullYear(), m: today.getMonth() + 1, d: today.getDate() };
+  // selY/selM/selD：已选定的日期；viewY/viewM：当前正在看的月份（箭头翻月用）
+  let selY = mk ? +mk[1] : TODAY.y;
+  let selM = mk ? +mk[2] : TODAY.m;
+  let selD = mk ? +mk[3] : TODAY.d;
+  let viewY = selY, viewM = selM;
+  const isSel = (d) => d === selD && viewY === selY && viewM === selM;
   const ov = document.createElement("div");
   ov.id = "calPickOv";
-  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:flex-end;justify-content:center";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px";
   ov.innerHTML =
-    "<div id='calPickCard' style='background:#fff;border-radius:16px 16px 0 0;padding:16px 14px 20px;width:100%;max-width:520px;max-height:88vh;overflow:auto'>" +
-      "<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px'>" +
-        "<div style='font-weight:800;font-size:16px'>📅 选择日期</div>" +
-        "<button id='calPickClose' style='border:none;background:none;font-size:20px;color:#999;cursor:pointer;padding:4px 8px'>✕</button>" +
+    "<div id='calPickCard' style='background:#fff;border-radius:18px;padding:18px 16px 16px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.25)'>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:12px'>" +
+        "<div id='calTitle' style='font-weight:800;font-size:17px;color:#1f2329'>2026年12月 ›</div>" +
+        "<div style='display:flex;gap:10px'>" +
+          "<button id='calPrev' style='width:34px;height:34px;border:none;border-radius:50%;background:#f4f5f7;color:#3478f6;font-size:17px;font-weight:800;cursor:pointer'>‹</button>" +
+          "<button id='calNext' style='width:34px;height:34px;border:none;border-radius:50%;background:#f4f5f7;color:#3478f6;font-size:17px;font-weight:800;cursor:pointer'>›</button>" +
+        "</div>" +
       "</div>" +
-      "<div id='calYears' style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px'></div>" +
-      "<div id='calMonths' style='display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px'></div>" +
       "<div id='calGrid'></div>" +
-      "<button id='calPickOk' style='display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#e8b03c,#d4962a);color:#fff;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:2px'>确定</button>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-top:14px'>" +
+        "<button id='calReset' style='padding:10px 22px;border:1px solid #e6e9f1;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:700;cursor:pointer'>还原</button>" +
+        "<button id='calPickOk' style='width:48px;height:48px;border:none;border-radius:50%;background:#3478f6;color:#fff;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(52,120,246,.35)'>✓</button>" +
+      "</div>" +
     "</div>";
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("calPickClose").onclick = () => ov.remove();
-  const chip = (label, on, extra) =>
-    "<button data-v='" + label + "' style='padding:7px 13px;border-radius:999px;border:1.5px solid " + (on ? "#d4a017" : "#e6e9f1") +
-    ";background:" + (on ? "#fff3d6" : "#fff") + ";color:" + (on ? "#8a6500" : "#555") + ";font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap" + (extra||"") + "'>" + label + "</button>";
   const render = () => {
-    // 年份行
-    document.getElementById("calYears").innerHTML = years.map(y => {
-      const tag = y == today.getFullYear() ? "今年" : (y == today.getFullYear()-1 ? "去年" : y + "年");
-      return chip(tag, +y === selY).replace("data-v='" + tag + "'", "data-y='" + y + "'");
-    }).join("");
-    // 月份行
-    document.getElementById("calMonths").innerHTML = Array.from({length:12},(_,i)=>i+1).map(m =>
-      chip(m + "月", m === selM, ";padding:6px 9px")).join("");
-    // 日历网格：周日起，1 号前补空格
-    const first = new Date(selY, selM - 1, 1);
-    const days = new Date(selY, selM, 0).getDate();
-    const lead = first.getDay();
-    const dataDays = {};
-    allDataDates().forEach(d => { if (d.indexOf(selY + "年" + selM + "月") === 0) { const mm = /月(\d{1,2})日/.exec(d); if (mm) dataDays[+mm[1]] = 1; } });
-    let g = "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;color:#999;margin-bottom:6px'>" +
-      ["日","一","二","三","四","五","六"].map(w => "<div>" + w + "</div>").join("") + "</div>";
-    g += "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px'>";
+    document.getElementById("calTitle").textContent = viewY + "年" + viewM + "月 ›";
+    // 表头：周日~周六
+    let g = "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12.5px;color:#98a1b3;margin-bottom:8px'>" +
+      ["周日","周一","周二","周三","周四","周五","周六"].map(w => "<div>" + w + "</div>").join("") + "</div>";
+    const days = new Date(viewY, viewM, 0).getDate();
+    const lead = new Date(viewY, viewM - 1, 1).getDay();
+    g += "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:2px'>";
     for (let i = 0; i < lead; i++) g += "<div></div>";
     for (let d = 1; d <= days; d++) {
-      const on = d === selD;
-      const has = dataDays[d];
-      g += "<button data-d='" + d + "' style='position:relative;padding:10px 0;border-radius:9px;border:1.5px solid " + (on ? "#d4a017" : "transparent") +
-        ";background:" + (on ? "#fff3d6" : (has ? "#f4f8ff" : "#f7f8fa")) + ";color:" + (on ? "#8a6500" : "#333") + ";font-size:14px;font-weight:" + (on ? "800" : "500") + ";cursor:pointer'>" + d +
-        (has && !on ? "<span style='position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#7aa7e0'></span>" : "") + "</button>";
+      const on = isSel(d);
+      const isToday = d === TODAY.d && viewY === TODAY.y && viewM === TODAY.m;
+      g += "<button data-d='" + d + "' style='aspect-ratio:1;border:none;border-radius:50%;background:" + (on ? "#3478f6" : "transparent") +
+        ";color:" + (on ? "#fff" : (isToday ? "#3478f6" : "#1f2329")) + ";font-size:16px;font-weight:" + (on ? "800" : "500") +
+        ";cursor:pointer;margin:1px auto;min-width:38px;max-width:44px'>" + d + "</button>";
     }
     g += "</div>";
     document.getElementById("calGrid").innerHTML = g;
-    // 事件
-    document.querySelectorAll("#calYears button").forEach(b => b.onclick = () => { selY = +b.getAttribute("data-y"); selD = 1; render(); });
-    document.querySelectorAll("#calMonths button").forEach((b,i) => b.onclick = () => { selM = i + 1; selD = 1; render(); });
-    document.querySelectorAll("#calGrid button").forEach(b => b.onclick = () => { selD = +b.getAttribute("data-d"); render(); });
+    document.querySelectorAll("#calGrid button").forEach(b => b.onclick = () => {
+      selD = +b.getAttribute("data-d");
+      selY = viewY; selM = viewM;   // 选定固定到当前正在看的年月
+      render();
+    });
   };
   render();
+  document.getElementById("calPrev").onclick = () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } render(); };
+  document.getElementById("calNext").onclick = () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } render(); };
+  document.getElementById("calReset").onclick = () => { viewY = TODAY.y; viewM = TODAY.m; selY = TODAY.y; selM = TODAY.m; selD = TODAY.d; render(); };
   document.getElementById("calPickOk").onclick = () => {
     const f = selY + "年" + selM + "月" + selD + "日";
     ov.remove();
