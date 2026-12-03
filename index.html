@@ -4201,7 +4201,7 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
 (function () {
   const DIST = 88;        // 松手位移阈值 px
   const VEL = 0.45;       // 或速度阈值 px/ms（快速轻扫）
-  let ov = null, panel = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, active = false, aborted = false;
+  let ov = null, panel = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, active = false, aborted = false, warm = 0;
 
   function fullscreenOverlay(el) {
     while (el && el !== document.body && el.nodeType === 1) {
@@ -4232,12 +4232,13 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
   document.addEventListener("touchstart", function (e) {
     if (e.touches.length !== 1) return;
     const t = e.touches[0], tag = (e.target.tagName || "").toUpperCase();
-    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
     const o = fullscreenOverlay(e.target);
     if (!o || inHScroller(e.target, o)) return;
     ov = o; panel = o.firstElementChild;
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
     dx = 0; dy = 0; active = true; aborted = false;
+    // 从输入框 / 下拉框起手：先让 56px，避免选词、拖光标被误判成关闭
+    warm = (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") ? 56 : 0;
     panel.style.transition = "none";
     ov.style.transition = "none";
   }, { passive: true });
@@ -4251,6 +4252,7 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
       if (Math.abs(dy) > 10) { aborted = true; reset(); }
       return;
     }
+    if (dx < warm) return;
     if (e.cancelable) e.preventDefault();
     panel.style.transform = "translateX(" + dx + "px)";
     ov.style.background = "rgba(0,0,0," + Math.max(0, 0.5 - dx / 800).toFixed(3) + ")";
