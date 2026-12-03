@@ -1527,7 +1527,8 @@ function resetCurrentDay() {
 
 // 🔥 连中3期九肖（热号）判定：
 // 只用「历史」按开奖日判断哪些「资料名」最近3期连中，返回连中的名字集合（不返回历史资料行）。
-// 铁规则：最近3个开奖日里，断层（没录入）最多1期；给了资料的期必须全部命中；有1期给了但没中就排除。
+// 铁规则：最近3个开奖日，这3期每一期都必须实际录入了资料、且每一期都命中（含当日开奖生肖）。
+// 只要有任何一期断层（没录入）或没中，就不算连中3期——不允许任何断层。
 // 没开奖的日子跳过、不打断连中链。
 // 展示/统计时只取「今天这批资料」里、名字在集合中的行，一人一行单独统计——绝不把历史资料行堆进来。
 function findStreak3(store) {
@@ -1547,16 +1548,9 @@ function findStreak3(store) {
   const names = [];
   Object.keys(byName).forEach(name => {
     const dayMap = byName[name];
-    let given = 0, hasRealMiss = false;
-    w.forEach(d => {
-      const rows = dayMap[d] || [];
-      if (!rows.length) return;              // 断层（没录入）→ 按对处理
-      given++;                               // 实际给了资料的期数
-      if (!rows.some(g => hit(g, d))) hasRealMiss = true;  // 给了但没中
-    });
-    // 铁规则：给了的期有1期没中 → 排除；断层超过1期（实际给≤1期）→ 排除
-    if (hasRealMiss || given < 2) return;
-    names.push(name);
+    // 严格三天全中：最近3个开奖日，每一期都必须有录入且命中，缺一期或错一期都不算
+    const allHit = w.every(d => (dayMap[d] || []).some(g => hit(g, d)));
+    if (allHit) names.push(name);
   });
   return names;
 }
@@ -1710,11 +1704,11 @@ function renderResult(groups) {
     const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，" + streakRows.length + "组）";
     answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:8px;padding:8px 10px">' +
       '<div style="font-weight:700;color:#c0392b;margin-bottom:4px">' + sHead + '</div>' +
-      '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">判定：最近连续3期最多断层1期、给了的期必须全中；这里只列今天给的资料行</div>' +
+      '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + sRowsHtml + '</div>' +
       '<div style="background:#fff3e0;border:1px solid #f0c9a8;border-radius:6px;padding:6px 8px;margin-top:12px;font-size:12px">' + sLine + '</div>' +
       '</div>';
-    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期最多断层1期、给了的期必须全中；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + sLine;
+    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + sLine;
   }
 
   if (t8) seg("八肖", t8.statList, null, t8.displayList, false, true);   // 八肖：不判上期对错，只把手写带❌的合并统计
