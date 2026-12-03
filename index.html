@@ -4217,7 +4217,7 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
   function inHScroller(el, stop) {
     while (el && el !== stop && el.nodeType === 1) {
       const cs = getComputedStyle(el);
-      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 6) return true;
+      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 6 && el.scrollLeft > 2) return true;
       el = el.parentElement;
     }
     return false;
@@ -4256,10 +4256,13 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
     ov.style.background = "rgba(0,0,0," + Math.max(0, 0.5 - dx / 800).toFixed(3) + ")";
   }, { passive: false });
 
-  function end() {
+  function end(e) {
     if (!active) return;
     active = false;
     if (!ov || !panel) return;
+    // 以松手瞬间的真实位置为准（防止中途 touchmove 被合并丢帧，导致距离算少）
+    const ct = e && e.changedTouches && e.changedTouches[0];
+    if (ct) dx = ct.clientX - x0;
     const o = ov, p = panel;
     ov = null; panel = null;
     if (aborted) { reset(); return; }
