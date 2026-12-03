@@ -1526,9 +1526,10 @@ function resetCurrentDay() {
 }
 
 // 🔥 连中3期九肖（热号）筛选：
-// 按开奖日算，九肖资料必须在「最近 3 个有开奖记录的日子」都出现、且每天都含当日开奖生肖（命中），
-// 才收进结果；最近一期（最新开奖日）必须命中，最近一期错或没中就不入选。
-// 没开奖的日子跳过、不打断连中链。同一天同名多组只认命中的组，并按 名字|日期|生肖组合 去重。
+// 按开奖日算，九肖资料需在「最近 3 个有开奖记录的日子」都命中（含当日开奖生肖）才收进结果。
+// 前2期必须实际录入且命中；最近一期（最新开奖日）若录入了就必须命中，若没录入则按「对了」处理（视为命中）。
+// 最近一期录入了但没中 → 整组排除。没开奖的日子跳过、不打断连中链。
+// 同一天同名多组只认命中的组，并按 名字|日期|生肖组合 去重。
 function findStreak3(store) {
   const draws = loadDraws();
   const drawDays = Object.keys(draws).filter(d => draws[d]).sort((a, b) => fullDateTs(a) - fullDateTs(b));
@@ -1543,12 +1544,16 @@ function findStreak3(store) {
   });
   const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
   const picked = [], seen = {};
+  const w = drawDays.slice(-3);
+  const latest = w[w.length - 1];
   Object.keys(byName).forEach(name => {
     const dayMap = byName[name];
-    // 必须是最近3个开奖日连续命中；最近一期（最新开奖日）错或没中就整组不入选
-    const w = drawDays.slice(-3);
-    const allHit = w.every(d => (dayMap[d] || []).some(g => hit(g, d)));
-    if (!allHit) return;
+    // 最近一期：录入了就必须命中（全没中 → 排除）；没录入 → 按对处理，视为命中
+    const latestRows = dayMap[latest] || [];
+    if (latestRows.length && !latestRows.some(g => hit(g, latest))) return;
+    // 前2期必须实际录入且命中
+    if (!w.slice(0, 2).every(d => (dayMap[d] || []).some(g => hit(g, d)))) return;
+    // 只收实际命中、实际录入的资料行（最近一期没录入就没有行可收）
     w.forEach(d => (dayMap[d] || []).filter(g => hit(g, d)).forEach(g => {
       const k = name + "|" + d + "|" + g.zs.slice().sort().join("");
       if (seen[k]) return; seen[k] = 1; picked.push(g);
@@ -1702,11 +1707,11 @@ function renderResult(groups) {
     const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，" + streakRows.length + "组）";
     answerHtml += '<div class="vseg" style="margin:6px 0 30px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:8px;padding:8px 10px">' +
       '<div style="font-weight:700;color:#c0392b;margin-bottom:4px">' + sHead + '</div>' +
-      '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">按开奖日算：最近连续3期出现且每期都命中，最近一期必须命中</div>' +
+      '<div style="font-size:11px;color:#a0642a;margin-bottom:6px">按开奖日算：最近连续3期命中；最近一期没录入按对处理</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + sRowsHtml + '</div>' +
       '<div style="background:#fff3e0;border:1px solid #f0c9a8;border-radius:6px;padding:6px 8px;margin-top:12px;font-size:12px">' + sLine + '</div>' +
       '</div>';
-    textOut += "\n\n\n" + sHead + "\n（按开奖日算：最近连续3期出现且每期都命中，最近一期必须命中）\n" + sRowsTxt + "\n\n" + sLine;
+    textOut += "\n\n\n" + sHead + "\n（按开奖日算：最近连续3期命中；最近一期没录入按对处理）\n" + sRowsTxt + "\n\n" + sLine;
   }
 
   if (t8) seg("八肖", t8.statList, null, t8.displayList, false, true);   // 八肖：不判上期对错，只把手写带❌的合并统计
