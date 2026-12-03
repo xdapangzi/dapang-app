@@ -905,11 +905,12 @@ function parseLine(line, n2z, idx) {
 
 // 上一期同名资料的对错 + 连错期数：返回 {mark:'ok'/'no'/'', cross:N}
 // 用于资料行后自动标符号。手写符号优先（用户Video里AI已标好），否则从上一期同名资料的判定续上。
-function prevResultOf(store, name, dayFull) {
+function prevResultOf(store, name, dayFull, cat) {
   const t0 = fullDateTs(dayFull);
+  const wantCat = cat || 9;
   let best = null, bt = -1;
   store.forEach(g => {
-    if (g.name !== name || g.cat !== 9) return;
+    if (g.name !== name || g.cat !== wantCat) return;
     const d = g.dateFull || g.date || "";
     const t = fullDateTs(d);
     if (!t || t >= t0) return;
@@ -919,13 +920,15 @@ function prevResultOf(store, name, dayFull) {
   const mark = best.mark || best.prevMark || "";
   return { mark: mark, cross: mark === "no" ? Math.max(1, best.crosses || 1) : 0 };
 }
-// 计算某条资料应显示的符号（上一期连错期数）：优先手写 symbols，其次上一期同名判定
+// 计算某条资料应显示的符号（上一期连错期数）：
+// 第一优先：上一期同名同档资料的实际判定结果（记录优先，可纠正手写笔误）
+// 第二优先：手写符号（没有上一期记录时才用）
 function symOf(g, store) {
-  if (g.hintMark === "ok") return { mark: "ok", cross: 0 };
-  if (g.hintMark === "no") return { mark: "no", cross: Math.max(1, g.hintCross || 1) };
-  const p = prevResultOf(store, g.name, g.dateFull || g.date);
+  const p = prevResultOf(store, g.name, g.dateFull || g.date, g.cat);
   if (p.mark === "ok") return { mark: "ok", cross: 0 };
   if (p.mark === "no") return { mark: "no", cross: Math.max(1, p.cross) };
+  if (g.hintMark === "ok") return { mark: "ok", cross: 0 };
+  if (g.hintMark === "no") return { mark: "no", cross: Math.max(1, g.hintCross || 1) };
   return { mark: "", cross: 0 };
 }
 // 符号文本：对了 1 个✅；错了 N 期 N 个❌
@@ -1167,28 +1170,47 @@ function recvTag(g) {
 }
 
 // 完全相同的资料（生肖一样、缺的一样）只按一组统计：
-// 八肖/九肖 → 优先删除带 ✅ 的组、保留 ❌ 的组；六肖/七肖 → 自动删掉一组（保留最早发的）
+// 八肖/九肖 → 统计代表优先取最终判为❌的那组（只要组内有❌，这一组就归错）；六肖/七肖 → 保留最早发的
 function preferNoOf(cat) { return cat === 9 || cat === 8; }
-function keepOne(arr, preferNo) {
-  const noArr = preferNo ? arr.filter(g => g.mark === "no") : [];
-  const pool = noArr.length ? noArr : arr.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
-  return pool[0];
-}
-function dedupeStat(list) {
-  if (!list.length) return { stat: [], removed: [], clusters: [] };
-  const byKey = {};
-  list.forEach(g => (byKey[g.key] = byKey[g.key] || []).push(g));
+function dedupeStat(list, store) {
+  if (!list.length) return { stat: [], removed: [], clusters: [], display: [] };
+  const isNine = list[0].cat === 9;
   const preferNo = preferNoOf(list[0].cat);
-  const kept = [], removed = [], clusters = [];
-  Object.values(byKey).forEach(arr => {
-    if (arr.length === 1) { kept.push(arr[0]); return; }
-    const g0 = keepOne(arr, preferNo);
-    kept.push(g0);
-    const rem = arr.filter(g => g !== g0);
-    removed.push(...rem);
-    clusters.push({ arr, kept: g0, removed: rem });
+  const st = store || loadData();
+  const keepOne = (arr) => {
+    if (preferNo) {
+      const noArr = arr.filter(g => symOf(g, st).mark === "no");
+      if (noArr.length) return noArr[0];
+    }
+    return arr.slice().sort((a, b) => (a.ts || 0) - (b.ts || 0))[0];
+  };
+
+  // 第一步：完全重复 = 名字一样 + 生肖一样 + 生肖个数也一样（同一份资料被发了两次）
+  // → 直接删掉后出现的那一份，不参与统计，也不当成「两组重复」提示
+  const sigSeen = new Set(), base = [], removed = [];
+  list.forEach(g => {
+    const sig = String(g.name || "") + "|" + g.key + "|" + g.zs.length;
+    if (sigSeen.has(sig)) { removed.push(g); return; }
+    sigSeen.add(sig); base.push(g);
   });
-  return { stat: kept, removed, clusters };
+
+  // 第二步：生肖完全相同（名字不同）→ 统计按一组算
+  const byKey = {};
+  base.forEach(g => (byKey[g.key] = byKey[g.key] || []).push(g));
+  const keptSet = new Set(), clusters = [];
+  Object.values(byKey).forEach(arr => {
+    if (arr.length === 1) { keptSet.add(arr[0]); return; }
+    const g0 = keepOne(arr);
+    keptSet.add(g0);
+    arr.forEach(g => { if (g !== g0) removed.push(g); });
+    clusters.push({ arr, kept: g0, removed: arr.filter(g => g !== g0) });
+  });
+
+  const stat = base.filter(g => keptSet.has(g));   // 参与统计：生肖相同只算一组
+  // 九肖、八肖：资料行全部保留展示（一组都不删，只按一组统计）；六肖七肖等：展示沿用统计口径
+  const keepAllRows = list[0].cat === 9 || list[0].cat === 8;
+  const display = keepAllRows ? base : stat;
+  return { stat, removed, clusters, display };
 }
 
 // ===== 录入（只保存，不统计）=====
@@ -1212,12 +1234,15 @@ function saveInput(silent) {
       const g = parseLine(line, n2z, store.length + i);
       if (!g) return;
       g.date = today; g.dateFull = todayFull; g.ts = ts + i; g.batch = batchId; g.recv = 1;
-      const exist = store.findIndex(s => s.name === g.name && s.cat === g.cat && sameDayKey(s.dateFull || s.date, todayFull));
+      // 完全重复才算重复：名字一样 + 生肖一样 + 生肖个数一样（三样全同才是同一份资料重发）
+      const exist = store.findIndex(s => s.name === g.name && s.cat === g.cat && s.key === g.key && sameDayKey(s.dateFull || s.date, todayFull));
       if (exist >= 0) {
         g.recv = (store[exist].recv || 1) + 1;
         g.batch = store[exist].batch || batchId;
         // 保留原本已确认的对错标记；没标记的才等待回填
         if (!g.mark && store[exist].mark) { g.mark = store[exist].mark; g.crosses = store[exist].crosses || 0; }
+        // 这一次没写✅❌时，沿用上一次的手写符号（相当于「最近一次带符号」为准）
+        if (!g.hintMark && store[exist].hintMark) { g.hintMark = store[exist].hintMark; g.hintCross = store[exist].hintCross || 0; }
         store[exist] = g;
         dupNames.push(g.name + "（" + today + "第 " + g.recv + " 次发送，仍按 1 组统计）");
       } else {
@@ -1336,7 +1361,7 @@ function buildVerifySegments(list, zsOf) {
   const t8 = dedup(byTier["八肖"] || []), t9 = dedup(byTier["九肖"] || []),
         t67 = dedup(byTier["六七肖"] || []), tOther = dedup(byTier["其他"] || []);
   const _vStore = loadData();
-  const VPM = (x) => prevMarkOfName(_vStore, x.name, x.dateFull || x.date) || "";
+  const VPM = (x) => symOf(x, _vStore).mark || "";
   const ok9 = t9.filter(x => VPM(x) === "ok"), no9 = t9.filter(x => VPM(x) === "no");
   const main = t8.concat(t9);
   const allDedup = t8.concat(t9).concat(t67).concat(tOther);
@@ -1536,7 +1561,7 @@ function renderResult(groups) {
   result.innerHTML = "";
   // 对错分组口径：优先「上一期同名资料」的对错（自动判断，不用手写符号），没有才退回当天标记
   const _pmStore = loadData();
-  const PM = (g) => prevMarkOfName(_pmStore, g.name, g.dateFull || g.date) || "";
+  const PM = (g) => symOf(g, _pmStore).mark || "";
 
   // 三个档次：九肖单独 / 八肖单独 / 六肖＋七肖合并；其余归「其他」
   const tierDefs = [
@@ -1548,8 +1573,8 @@ function renderResult(groups) {
   const tiers = tierDefs
     .map(t => {
       const list = groups.filter(g => t.test(g.cat));
-      const d = dedupeStat(list);
-      return { ...t, list, statList: d.stat, removed: d.removed, clusters: d.clusters };
+      const d = dedupeStat(list, _pmStore);
+      return { ...t, list, statList: d.stat, removed: d.removed, clusters: d.clusters, displayList: d.display };
     })
     .filter(t => t.list.length);
 
@@ -1586,49 +1611,74 @@ function renderResult(groups) {
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
   // 结论后再按连错期数分组：上期✅ / 连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
-  const seg = (title, list, missClusters) => {
+  const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat) => {
     if (!list.length) return;
+    // 展示行：九肖用「全部资料行」（生肖相同也不删）；其他档次与统计口径一致
+    const disp = (displayList && displayList.length) ? displayList : list;
     const s2 = stat(list);
-    const hLine = title + "（共" + list.length + "组）";
+    const mergedN = disp.length - list.length;
+    const hLine = title + "（共" + disp.length + "组" + (mergedN > 0 ? "，按" + list.length + "组统计" : "") + "）";
     const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。";
-    const rowsHtml = list.map(g => '<div>' + rowLine(g) + '</div>').join('');
-    const rowsTxt = list.map(g => rowLine(g)).join("\n");
+    const rowsHtml = disp.map(g => '<div>' + rowLine(g) + '</div>').join('');
+    const rowsTxt = disp.map(g => rowLine(g)).join("\n");
+    // 版式间距：首档前空3行；资料行紧邻；资料→结论空2行；结论→缺三肖空1行；缺三肖→✅空2行
+    const lead = textOut === "【分类统计结果】" ? "\n\n\n\n" : "\n\n\n";
     answerHtml += '<div class="vseg" style="margin:6px 0 30px">' +
       '<div style="font-weight:700;color:#b8860b;margin-bottom:4px">' + hLine + '</div>' +
       '<div style="font-size:12px;line-height:1.65;color:#333">' + rowsHtml + '</div>' +
-      '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:5px;font-size:12px">' + cLine + '</div>';
-    textOut += "\n\n\n\n" + hLine + "\n" + rowsTxt + "\n" + cLine;
+      '<div style="background:#fffdf3;border:1px solid #f0d9a8;border-radius:6px;padding:6px 8px;margin-top:12px;font-size:12px">' + cLine + '</div>';
+    textOut += lead + hLine + "\n" + rowsTxt + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
-      const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" + c.arr.map(g => g.name).join("、") + "）");
+      const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
+        c.arr.map(g => /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖").join("、") + "）");
       const mHead = "缺的三肖相同的：";
-      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px;color:#44546a">' +
+      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:6px;padding:6px 8px;margin-top:10px;font-size:12px;color:#44546a">' +
         '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
-      textOut += "\n" + mHead + "\n" + mLines.join("\n");
+      textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
     }
-    // 按连错期数分组
+    // 按连错期数分组（六肖七肖不报对错，只统计总数，故整段跳过）
+    if (!noMarkStat) {
     const okL = [], crossMap = {};
     list.forEach(g => {
       const sym = symOf(g, _pmStore);
       if (sym.mark === "ok") okL.push(g);
       else if (sym.mark === "no") { const k = Math.max(1, sym.cross); (crossMap[k] = crossMap[k] || []).push(g); }
     });
-    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:2px">'+x+'</div>'; textOut += "\n"+x; }
+    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#2e9e5b;margin-top:12px">'+x+'</div>'; textOut += (missClusters && missClusters.length ? "\n\n\n" : "\n\n") + x; }
     const crossKeys = Object.keys(crossMap).map(Number).sort((a,b)=>a-b);
-    crossKeys.forEach(k => {
-      const arr = crossMap[k];
-      const x = "❌".repeat(k) + " 连错" + k + "期 " + arr.length + "组：" + concStr(stat(arr).cnt) + "。";
-      answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px">'+x+'</div>'; textOut += "\n"+x;
-    });
-    const allNo = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
-    if (allNo.length > 1) { const x = "所有❌合计 " + allNo.length + "组：" + concStr(stat(allNo).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:2px;font-weight:600">'+x+'</div>'; textOut += "\n"+x; }
+    if (simpleCross) {
+      // 九肖口径：不分连错期数，所有❌合成一句「上期错 N组：生肖次数」
+      const noAll = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
+      if (noAll.length) {
+        const x = "❌上期错 " + noAll.length + "组：" + concStr(stat(noAll).cnt) + "。";
+        answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px">'+x+'</div>';
+        textOut += "\n\n" + x;
+        // 附加区分：其中连错2期及以上的单独点一下（只有1组时不单独列，避免单薄）
+        const deep = noAll.filter(g => Math.max(1, symOf(g, _pmStore).cross || 1) >= 2);
+        if (deep.length >= 2) {
+          const d = "其中连错2期以上 " + deep.length + "组：" + concStr(stat(deep).cnt) + "。";
+          answerHtml += '<div style="font-size:12px;color:#d33;margin-top:4px;opacity:.85">'+d+'</div>';
+          textOut += "\n" + d;
+        }
+      }
+    } else {
+      crossKeys.forEach(k => {
+        const arr = crossMap[k];
+        const x = "❌".repeat(k) + " 连错" + k + "期 " + arr.length + "组：" + concStr(stat(arr).cnt) + "。";
+        answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px">'+x+'</div>'; textOut += "\n\n"+x;
+      });
+      const allNo = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
+      if (allNo.length > 1) { const x = "所有❌合计 " + allNo.length + "组：" + concStr(stat(allNo).cnt) + "。"; answerHtml += '<div style="font-size:12px;color:#d33;margin-top:8px;font-weight:600">'+x+'</div>'; textOut += "\n\n"+x; }
+    }
+    }
     answerHtml += '</div>';
   };
   const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
-  if (t9) seg("九肖", t9.statList, t9.clusters);   // 九肖段内显眼展示「缺的三肖相同」分组
-  if (t8) seg("八肖", t8.statList);
-  // 六肖＋七肖合并成一段统计（按视频口径，不再拆两段）
-  if (t67) seg("六肖＋七肖", t67.statList);
+  if (t9) seg("九肖", t9.statList, t9.clusters, t9.displayList, true);   // 九肖：资料全留、生肖相同按一组统计，错的只报「上期错」总数
+  if (t8) seg("八肖", t8.statList, null, t8.displayList, true);   // 八肖：同九肖口径，但不展示「缺四肖相同」
+  // 六肖＋七肖合并成一段统计（按视频口径，不再拆两段）；只统计总数，不区分上期对错
+  if (t67) seg("六肖＋七肖", t67.statList, null, t67.displayList, false, true);
   const bichu = tiers.flatMap(t=>t.statList).filter(g=>/必出|必开/.test(g.name));
   if (bichu.length) seg("必出", bichu);
   // 辅助信息折叠保留，不打断主模板
@@ -1636,7 +1686,7 @@ function renderResult(groups) {
   const emitClusters2 = (t) => {
     if (!t || !t.clusters.length) return;
     extra += '<div style="font-weight:700;margin:6px 0 4px">' + t.key + '相同组合：</div>';
-    extraTxt += "\n" + t.key + "相同组合：\n";
+    extraTxt += t.key + "相同组合：\n";
     t.clusters.forEach(c => {
       const line = c.arr.map(fullName).join("、") + "（缺" + c.arr[0].missing.join("") + "）";
       extra += '<div style="font-size:12px;margin-bottom:4px">' + line + '</div>';
@@ -1657,7 +1707,7 @@ function renderResult(groups) {
   if (mainD.length) { const mt = "合计（八肖＋九肖去重）共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。"; extra += '<div style="font-size:12px;margin:4px 0">'+mt+'</div>'; extraTxt += "\n"+mt+"\n"; }
   if (extra) {
     answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">更多统计（相同组合 / 批次 / 合计）</summary><div style="margin-top:6px">' + extra + '</div></details>';
-    textOut += "\n\n\n\n【更多统计】" + extraTxt;
+    textOut += "\n\n\n【更多统计】" + extraTxt;
   }
   totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7'>" + answerHtml + "</div>";
   document.getElementById("summaryCard").style.display = "block";
@@ -1681,7 +1731,7 @@ function renderResult(groups) {
     sec.innerHTML =
       '<div class="cat-title"><span class="badge">' + t.label + '</span>' +
       '<span class="cnt">' + sList.length + ' 组（按一组统计' +
-      (t.removed.length ? '，去重 ' + t.removed.length + ' 组' : '') + '）' +
+      (t.removed.length ? '，其中 ' + t.removed.length + ' 组重复未计入' : '') + '）' +
       (hasMark ? ' · 上期✅ ' + okList.length + ' 组 · 上期❌ ' + noList.length + ' 组' +
         (sList.length - okList.length - noList.length > 0 ? ' · 无上期 ' + (sList.length - okList.length - noList.length) + ' 组' : '') : '') +
       '</span></div>';
@@ -1762,17 +1812,14 @@ function renderResult(groups) {
   dhtml += dups.length
     ? dups.map(arr => {
         const preferNo = preferNoOf(arr[0].cat);
-        const keptG = keepOne(arr, preferNo);
-        const del = arr.filter(g => g !== keptG);
-        const rule = preferNo ? "优先删✅保❌" : "自动删一组（保留最早发的）";
-        const nm = (g) => g.name + (g.mark === "ok" ? "✅" : g.mark === "no" ? "❌".repeat(g.crosses || 1) : "");
+        const rule = preferNo ? "统计只算 1 组（资料全部保留，其中有❌就按❌算）" : "统计只算 1 组（保留最早发的）";
+        const _ddStore = loadData();
+        const nm = (g) => g.name + symText(symOf(g, _ddStore));
         return "<div class='group' style='border-color:#e5a09a;background:#fdf1ef'><span class='g-name'>" +
           arr.map(nm).join(" ＝ ") +
           "</span><span class='g-zs'>" + arr[0].zs.join("") + "</span>" +
           "<span class='g-zs' style='color:var(--red);font-weight:700'>缺：" + arr[0].missing.join("") + "</span>" +
-          "<span style='font-size:12px;color:#b8860b;font-weight:700'>" + rule +
-          "：保留 " + nm(keptG) +
-          "，删除 " + del.map(nm).join("、") + "</span></div>";
+          "<span style='font-size:12px;color:#b8860b;font-weight:700'>" + rule + "</span></div>";
       }).join("")
     : "<div class='empty' style='padding:8px 0'>没有生肖完全相同的资料</div>";
   dupBox.innerHTML = dhtml;
