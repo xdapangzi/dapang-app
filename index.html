@@ -1571,6 +1571,8 @@ function renderResult(groups) {
   const stripSym = (s) => String(s).replace(/[✅✔❌×✗]+$/g, "").trim();
   const rowLine = (g) => {
     let base = g.raw && g.raw.trim() ? g.raw.trim() : (g.name + (CN_NUM[g.cat] || g.cat) + "肖" + g.zs.join(""));
+    // 八肖不做上一期判定：资料里手写带❌就原样保留，不自动追加连错符号
+    if (g.cat === 8) return base;
     base = stripSym(base);
     return base + symText(symOf(g, _pmStore));
   };
@@ -1608,7 +1610,17 @@ function renderResult(groups) {
       textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
     }
     // 按连错期数分组（六肖七肖不报对错，只统计总数，故整段跳过）
-    if (!noMarkStat) {
+    if (noMarkStat) {
+      // 八肖：不判、也不追踪上一期对错，只把资料里手写带❌的合在一起统计
+      if (list[0].cat === 8) {
+        const hinted = list.filter(g => g.hintMark === "no" || /[❌×✗]/.test(String(g.raw || "")));
+        if (hinted.length) {
+          const x = "带❌ " + hinted.length + "组：" + concStr(stat(hinted).cnt) + "。";
+          answerHtml += '<div style="font-size:12px;color:#d33;margin-top:12px">'+x+'</div>';
+          textOut += "\n\n" + x;
+        }
+      }
+    } else {
     const okL = [], crossMap = {};
     list.forEach(g => {
       const sym = symOf(g, _pmStore);
@@ -1646,7 +1658,7 @@ function renderResult(groups) {
   };
   const t9 = tiers.find(t=>t.key==="九肖"), t8 = tiers.find(t=>t.key==="八肖"), t67 = tiers.find(t=>t.key==="六七肖");
   if (t9) seg("九肖", t9.statList, t9.clusters, t9.displayList, true);   // 九肖：资料全留、生肖相同按一组统计，错的只报「上期错」总数
-  if (t8) seg("八肖", t8.statList, null, t8.displayList, true);   // 八肖：同九肖口径，但不展示「缺四肖相同」
+  if (t8) seg("八肖", t8.statList, null, t8.displayList, false, true);   // 八肖：不判上期对错，只把手写带❌的合并统计
   // 六肖＋七肖合并成一段统计（按视频口径，不再拆两段）；只统计总数，不区分上期对错
   if (t67) seg("六肖＋七肖", t67.statList, null, t67.displayList, false, true);
   const bichu = tiers.flatMap(t=>t.statList).filter(g=>/必出|必开/.test(g.name));
@@ -1692,7 +1704,8 @@ function renderResult(groups) {
     const sList = t.statList; // 去重后参与统计的组
     const okList = sList.filter(g => PM(g) === "ok");
     const noList = sList.filter(g => PM(g) === "no");
-    const hasMark = okList.length + noList.length > 0;
+    // 八肖不判上期对错，标题里也不显示 ✅/❌ 计数
+    const hasMark = t.key !== "八肖" && okList.length + noList.length > 0;
     const { cnt, okCnt, noCnt } = stat(sList);
     const max = Math.max(1, ...Object.values(cnt));
 
