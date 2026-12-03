@@ -602,11 +602,11 @@ textarea{min-height:0;}
         <button id="btnQuestion" class="op-sub">💬 有疑问</button>
       </div>
       <div style="margin-top:12px;border:1.5px solid #f0c4bf;background:#fff6f5;border-radius:10px;padding:8px 10px 0">
-        <div style="font-size:12.5px;font-weight:800;color:#c62828;padding:2px 0 8px;letter-spacing:.5px">⚠️ 危险操作 · 点错会删资料，无法恢复</div>
+        <div id="dangerTitle" style="font-size:12.5px;font-weight:800;color:#c62828;padding:2px 0 8px;letter-spacing:.5px;cursor:default">⚠️ 危险操作 · 点错会删资料，无法恢复</div>
         <div class="op-danger-row" style="border-top:1px solid #f0c4bf;margin-top:0;padding:8px 0 8px">
           <span class="op-danger-label">危险区</span>
           <button id="btnResetDay" class="op-sub op-danger">♻️ 重置当天</button>
-          <button id="btnWipe" class="op-sub op-danger">🗑 恢复出厂</button>
+          <button id="btnWipe" class="op-sub op-danger" style="display:none">🗑 恢复出厂</button>
         </div>
       </div>
     </div>
@@ -4241,8 +4241,26 @@ document.getElementById("btnSearch").onclick = openSearchModal;
 document.getElementById("btnDayQuery").onclick = openDayQueryModal;
 document.getElementById("btnQuestion").onclick = openQuestionModal;
 document.getElementById("btnRestore").onclick = openRestoreModal;
-document.getElementById("btnWipe").onclick = () => {
-  saveData([]);
+// 「恢复出厂」平时完全隐藏：连点上面那行红色警示文字 5 次（2.5秒内）才显示，60 秒后自动再隐藏，防止误触
+let wipeTaps = 0, wipeTapTimer = null, wipeHideTimer = null;
+document.getElementById("dangerTitle").addEventListener("click", () => {
+  wipeTaps++;
+  clearTimeout(wipeTapTimer);
+  wipeTapTimer = setTimeout(() => { wipeTaps = 0; }, 2500);
+  if (wipeTaps < 5) return;
+  wipeTaps = 0;
+  const b = document.getElementById("btnWipe");
+  clearTimeout(wipeHideTimer);
+  if (b.style.display === "none") {
+    b.style.display = "";
+    toast("恢复出厂已显示，60秒后自动隐藏");
+    wipeHideTimer = setTimeout(() => { b.style.display = "none"; }, 60000);
+  } else {
+    b.style.display = "none";
+    toast("恢复出厂已隐藏");
+  }
+});
+document.getElementById("btnWipe").onclick = () => {  saveData([]);
   setInputText("");
   document.getElementById("result").innerHTML = '<div class="empty">还没有统计：资料会自动录入保存，攒够后点「开始统计」统一归类</div>';
   document.getElementById("summaryCard").style.display = "none";
