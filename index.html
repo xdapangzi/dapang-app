@@ -630,7 +630,7 @@ textarea{min-height:0;}
 
   <!-- 汇总 -->
   <div class="card" id="summaryCard" style="display:none;">
-    <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">③ 总体汇总 <div style="display:flex;gap:8px;margin-left:auto"><button id="btnCopyTop" style="font-size:12px;padding:6px 12px;border:1px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;cursor:pointer;font-weight:700;white-space:nowrap">📋 一键复制</button><button id="btnCopyWrongTop" style="display:none;font-size:12px;padding:6px 12px;border:1px solid #d33;border-radius:8px;background:#fff2f2;color:#c22;cursor:pointer;font-weight:700;white-space:nowrap" title="一键复制当天全部错肖"></button></div></h2>
+    <h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">③ 总体汇总 <div style="display:flex;gap:8px;margin-left:auto"><button id="btnCopyWrongTop" style="display:none;font-size:12px;padding:6px 12px;border:1px solid #d33;border-radius:8px;background:#fff2f2;color:#c22;cursor:pointer;font-weight:700;white-space:nowrap" title="一键复制当天全部错肖"></button></div></h2>
     <div class="totals" id="totals"></div>
   </div>
 
@@ -4290,13 +4290,6 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
   document.getElementById("drawTrendBox").innerHTML = "";
   updateSavedInfo([]);
   toast("已恢复出厂：全部资料与开奖记录已清空");
-};
-// 汇总卡片标题旁的一键复制（点一下复制整段汇总）
-document.getElementById("btnCopyTop").onclick = () => {
-  if (!lastResultText) { toast("请先统计"); return; }
-  (navigator.clipboard ? navigator.clipboard.writeText(lastResultText) : Promise.reject())
-    .then(() => toast("已复制整段汇总结果"))
-    .catch(() => toast("复制失败，请手动选择文本复制"));
 };
 // 汇总标题旁的「复制当天错的九肖」
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
