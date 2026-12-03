@@ -1798,7 +1798,17 @@ function renderResult(groups) {
     textOut += "\n\n\n【相同组合】" + extraTxt;
   }
   // 绑定可复制统计框：点框即复制这段统计
-  totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 16px 8px;font-size:13px;line-height:1.8'>" + answerHtml + "</div>";
+  // 顶部/底部大按钮：一键复制整个统计结果（全部段落），方便直接发微信
+  const bigCopyBtn = (pos) => '<button data-copyall="1" style="display:block;width:100%;box-sizing:border-box;' + (pos === 'top' ? 'margin:0 0 16px' : 'margin:16px 0 0') + ';padding:15px;border:1.5px dashed #d4a017;background:linear-gradient(135deg,#fff8e8,#ffefc9);border-radius:12px;font-size:15px;font-weight:800;color:#8a6500;cursor:pointer;letter-spacing:1px">📋 一键复制整个统计结果（全部段落）</button>';
+  totalsEl.innerHTML = "<div style='background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 16px 8px;font-size:13px;line-height:1.8'>" + bigCopyBtn('top') + answerHtml + bigCopyBtn('bottom') + "</div>";
+  totalsEl.querySelectorAll('[data-copyall]').forEach(b => {
+    b.onclick = () => {
+      if (!lastResultText) { toast("请先统计"); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(lastResultText) : Promise.reject())
+        .then(() => toast("已复制整个统计结果，去微信粘贴即可"))
+        .catch(() => toast("复制失败，请长按结果手动全选复制"));
+    };
+  });
   totalsEl.querySelectorAll("[data-copysrc]").forEach(el => {
     el.onclick = () => copyAnyText(copyBoxStore[el.getAttribute("data-copysrc")], "已复制这段统计，去微信粘贴即可");
   });
