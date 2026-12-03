@@ -587,7 +587,7 @@ textarea{min-height:0;}
           <button data-scope="yesterday">昨天</button>
           <button data-scope="custom">指定日期</button>
         </div>
-        <input type="date" id="scopeDate" style="display:none">
+        <button id="scopeDateBtn" type="button" style="display:none;width:100%;margin-top:10px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;background:#fff8e8;color:#8a6500;font-size:16px;font-weight:800;cursor:pointer;box-sizing:border-box">📅 2026年12月4日（点这里换日期）</button>
       </div>
       <div class="op-scope-hint" id="scopeHint"></div>
       <div class="op-main">
@@ -1071,14 +1071,13 @@ function filterStoreByScope(store) {
 }
 function setStatScope(scope) {
   statScope = scope;
-  const dInput = document.getElementById("scopeDate");
+  const dBtn = document.getElementById("scopeDateBtn");
   if (scope === "custom") {
-    dInput.style.display = "";
-    if (!dInput.value) dInput.value = inputFromFull(statCustomFull);
-    const f = fullFromInput(dInput.value);
-    if (f) statCustomFull = f;
+    // 原生日期输入框已废弃，改用日历弹窗选日期；按钮显示当前选定日期，点按钮可再换
+    dBtn.style.display = "";
+    dBtn.textContent = "📅 " + statCustomFull + "（点这里换日期）";
   } else {
-    dInput.style.display = "none";
+    dBtn.style.display = "none";
   }
   document.querySelectorAll("#scopeBtns button").forEach(b => b.classList.toggle("on", b.getAttribute("data-scope") === scope));
   const t = fullDate(new Date()), y = fullDate(new Date(Date.now() - 864e5));
@@ -3024,7 +3023,8 @@ const MANAGE_TIERS = [
   { key: 8,  title: "🟠 八肖",   color: "#e8a93c", bg: "#fff8e8", catTest: c => c === 8 },
   { key: 67, title: "🟢 六七肖", color: "#2e9e5b", bg: "#e8f5ee", catTest: c => c === 6 || c === 7 }
 ];
-function manageTargetFull() { return scopeTargetFull(); }  // 跟随统计范围
+function manageTargetFull() { return manageSelFull || scopeTargetFull(); }  // 优先用管理台自己选的日期；没选过则跟随统计范围
+let manageSelFull = "";   // 管理台选定的操作日期；空=跟随统计范围
 function manageTierGroups(store, tier, full) {
   // 该日期 + 该档次的资料（用 sameDayKey 兼容旧短日期）
   return store.filter(g => tier.catTest(g.cat) && sameDayKey(dayKey(g), full));
@@ -3033,7 +3033,10 @@ function renderManage(store) {
   document.getElementById("manageCard").style.display = "block";
   const full = manageTargetFull();
   document.getElementById("manageHint").innerHTML =
-    "操作日期：<b style='color:var(--text)'>" + esc(full) + "</b>（跟随上方「统计范围」）。点档次按钮 → 弹出该档次全部资料，直接改文字／加行／删行，保存后自动重新统计。";
+    "操作日期：<b style='color:var(--text)'>" + esc(full) + "</b>。点档次按钮 → 弹出该档次<b style='color:var(--text)'>" + esc(full) + "</b>的资料，直接改文字／加行／删行／粘贴新增，保存后自动重新统计。" +
+    "<button id='managePickDate' style='margin-left:6px;padding:5px 12px;border:1.5px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;font-size:12.5px;font-weight:800;cursor:pointer'>📅 换日期</button>";
+  const pd = document.getElementById("managePickDate");
+  if (pd) pd.onclick = () => openCalPick(manageTargetFull(), f => { manageSelFull = f; renderManage(loadData()); });
   const box = document.getElementById("manageTiers");
   box.innerHTML = "";
   MANAGE_TIERS.forEach(t => {
@@ -3251,6 +3254,84 @@ function openDayQueryModal() {
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   renderDayQ();
+}
+// ===== 通用日历弹窗：像开奖记录那样选年份（今年/去年/以往年份）+ 月份 + 日历网格 =====
+// curFull: 默认选中的日期（"2026年11月30日"格式）；onPick(full): 点「确定」后回调
+function openCalPick(curFull, onPick) {
+  const mk = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(curFull || "");
+  const today = new Date();
+  let selY = mk ? +mk[1] : today.getFullYear();
+  let selM = mk ? +mk[2] : today.getMonth() + 1;
+  let selD = mk ? +mk[3] : today.getDate();
+  // 年份列表：今年、去年，外加资料/开奖里出现过的更早年份数（从近到远）
+  const yrSet = {};
+  allDataDates().forEach(d => { const m = /^(\d{4})年/.exec(d); if (m) yrSet[m[1]] = 1; });
+  Object.keys(loadDraws()).forEach(d => { const m = /^(\d{4})年/.exec(d); if (m) yrSet[m[1]] = 1; });
+  const years = [String(today.getFullYear()), String(today.getFullYear() - 1)];
+  Object.keys(yrSet).map(Number).sort((a,b)=>b-a).forEach(y => {
+    const s = String(y);
+    if (years.indexOf(s) < 0) years.push(s);
+  });
+  years.sort((a,b)=>b-a);
+  const ov = document.createElement("div");
+  ov.id = "calPickOv";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:flex-end;justify-content:center";
+  ov.innerHTML =
+    "<div id='calPickCard' style='background:#fff;border-radius:16px 16px 0 0;padding:16px 14px 20px;width:100%;max-width:520px;max-height:88vh;overflow:auto'>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px'>" +
+        "<div style='font-weight:800;font-size:16px'>📅 选择日期</div>" +
+        "<button id='calPickClose' style='border:none;background:none;font-size:20px;color:#999;cursor:pointer;padding:4px 8px'>✕</button>" +
+      "</div>" +
+      "<div id='calYears' style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px'></div>" +
+      "<div id='calMonths' style='display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px'></div>" +
+      "<div id='calGrid'></div>" +
+      "<button id='calPickOk' style='display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#e8b03c,#d4962a);color:#fff;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:2px'>确定</button>" +
+    "</div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("calPickClose").onclick = () => ov.remove();
+  const chip = (label, on, extra) =>
+    "<button data-v='" + label + "' style='padding:7px 13px;border-radius:999px;border:1.5px solid " + (on ? "#d4a017" : "#e6e9f1") +
+    ";background:" + (on ? "#fff3d6" : "#fff") + ";color:" + (on ? "#8a6500" : "#555") + ";font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap" + (extra||"") + "'>" + label + "</button>";
+  const render = () => {
+    // 年份行
+    document.getElementById("calYears").innerHTML = years.map(y => {
+      const tag = y == today.getFullYear() ? "今年" : (y == today.getFullYear()-1 ? "去年" : y + "年");
+      return chip(tag, +y === selY).replace("data-v='" + tag + "'", "data-y='" + y + "'");
+    }).join("");
+    // 月份行
+    document.getElementById("calMonths").innerHTML = Array.from({length:12},(_,i)=>i+1).map(m =>
+      chip(m + "月", m === selM, ";padding:6px 9px")).join("");
+    // 日历网格：周日起，1 号前补空格
+    const first = new Date(selY, selM - 1, 1);
+    const days = new Date(selY, selM, 0).getDate();
+    const lead = first.getDay();
+    const dataDays = {};
+    allDataDates().forEach(d => { if (d.indexOf(selY + "年" + selM + "月") === 0) { const mm = /月(\d{1,2})日/.exec(d); if (mm) dataDays[+mm[1]] = 1; } });
+    let g = "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;color:#999;margin-bottom:6px'>" +
+      ["日","一","二","三","四","五","六"].map(w => "<div>" + w + "</div>").join("") + "</div>";
+    g += "<div style='display:grid;grid-template-columns:repeat(7,1fr);gap:4px'>";
+    for (let i = 0; i < lead; i++) g += "<div></div>";
+    for (let d = 1; d <= days; d++) {
+      const on = d === selD;
+      const has = dataDays[d];
+      g += "<button data-d='" + d + "' style='position:relative;padding:10px 0;border-radius:9px;border:1.5px solid " + (on ? "#d4a017" : "transparent") +
+        ";background:" + (on ? "#fff3d6" : (has ? "#f4f8ff" : "#f7f8fa")) + ";color:" + (on ? "#8a6500" : "#333") + ";font-size:14px;font-weight:" + (on ? "800" : "500") + ";cursor:pointer'>" + d +
+        (has && !on ? "<span style='position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#7aa7e0'></span>" : "") + "</button>";
+    }
+    g += "</div>";
+    document.getElementById("calGrid").innerHTML = g;
+    // 事件
+    document.querySelectorAll("#calYears button").forEach(b => b.onclick = () => { selY = +b.getAttribute("data-y"); selD = 1; render(); });
+    document.querySelectorAll("#calMonths button").forEach((b,i) => b.onclick = () => { selM = i + 1; selD = 1; render(); });
+    document.querySelectorAll("#calGrid button").forEach(b => b.onclick = () => { selD = +b.getAttribute("data-d"); render(); });
+  };
+  render();
+  document.getElementById("calPickOk").onclick = () => {
+    const f = selY + "年" + selM + "月" + selD + "日";
+    ov.remove();
+    if (onPick) onPick(f);
+  };
 }
 // 日期输入框 value(2026-12-02) ↔ 内部日期(2026年12月2日)
 function fullToInput(full) {
@@ -4221,13 +4302,18 @@ document.getElementById("btnRefresh").onclick = () => {
   u.searchParams.set("_t", Date.now());
   window.location.replace(u.toString());
 };
-// 统计范围开关
+// 统计范围开关：今天/昨天直接切；「指定日期」弹日历选任意日期（选完可点日期按钮再换）
 document.querySelectorAll("#scopeBtns button").forEach(b => {
-  b.onclick = () => setStatScope(b.getAttribute("data-scope"));
+  b.onclick = () => {
+    if (b.getAttribute("data-scope") === "custom") {
+      openCalPick(statCustomFull, f => { statCustomFull = f; setStatScope("custom"); });
+      return;
+    }
+    setStatScope(b.getAttribute("data-scope"));
+  };
 });
-document.getElementById("scopeDate").onchange = e => {
-  const f = fullFromInput(e.target.value);
-  if (f) { statCustomFull = f; setStatScope("custom"); }
+document.getElementById("scopeDateBtn").onclick = () => {
+  openCalPick(statCustomFull, f => { statCustomFull = f; setStatScope("custom"); });
 };
 document.getElementById("btnStats").onclick = () => {
   // 只统计已确认存档的资料；输入框里没点确认的内容不偷偷录入
@@ -4244,10 +4330,14 @@ document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 
 document.getElementById("btnRuleTop").onclick = openRuleModal;   // 顶部 📐 查规律
 document.getElementById("btnManage").onclick = () => {
   clearTimeout(autoSaveTimer);
-  renderManage(loadData());
-  // 管理台在页面下方，点完要滚过去，否则看起来像"没反应"
-  const mc = document.getElementById("manageCard");
-  if (mc) setTimeout(() => mc.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  // 先弹日历选操作日期（默认跟随统计范围/今天），选好确定后再跳到管理台
+  openCalPick(manageSelFull || scopeTargetFull(), f => {
+    manageSelFull = f;
+    renderManage(loadData());
+    // 管理台在页面下方，选完日期滚过去
+    const mc = document.getElementById("manageCard");
+    if (mc) setTimeout(() => mc.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  });
 };
 // 输入框只负责编辑，不再自动保存（点「确认录入」才存档）
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
