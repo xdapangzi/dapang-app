@@ -1734,12 +1734,25 @@ function renderResult(groups) {
     });
   };
   emitClusters2(t67);   // 九肖的缺三肖相同已在九肖段内显眼展示，这里不再重复
-  const nameHit = (g, names) => names.some(n => g.name === n || g.name.indexOf(n) === 0 || n.indexOf(g.name) === 0 && g.name.length >= 2);
-  const batchOf = (g) => nameHit(g, BATCH_FIRST) ? 1 : nameHit(g, BATCH_SECOND) ? 2 : 0;
+  // 批次统计：按「固定名字」数，一名一组（不是资料行数）。
+  // 资料名 = 固定名 + 档位后缀（九/八/七/六肖，"肖"既是档位也是名称的一部分），
+  // 去掉档位后缀后归到固定名；同一名字带不带后缀、给了几行，都只算 1 组。
+  // 第一批固定 6 名；第二批 12 名里当天给了几个算几个（8~12 浮动）。
+  const stripCatSuffix = (nm) => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
+  const rosterMatch = (nm, roster) => {
+    const base = stripCatSuffix(nm);
+    return roster.some(n => base === n || (base.indexOf(n) === 0 && n.length >= 2) || (n.indexOf(base) === 0 && base.length >= 2));
+  };
   [1,2].forEach(bn => {
-    const bl = groups.filter(g => batchOf(g) === bn);
-    if (!bl.length) return;
-    const bt = "第" + (bn===1?"一":"二") + "批共" + bl.length + "组：" + concStr(stat(bl).cnt) + "。";
+    const roster = bn === 1 ? BATCH_FIRST : BATCH_SECOND;
+    // 按固定名单顺序，每个名字只取命中它的第一条资料行 → 一名一组
+    const picked = [];
+    roster.forEach(n => {
+      const g = groups.find(x => rosterMatch(x.name, [n]));
+      if (g) picked.push(g);
+    });
+    if (!picked.length) return;
+    const bt = "第" + (bn===1?"一":"二") + "批共" + picked.length + "组：" + concStr(stat(picked).cnt) + "。";
     extra += '<div style="font-size:12px;margin:4px 0">' + bt + '</div>';
     extraTxt += "\n" + bt + "\n";
   });
