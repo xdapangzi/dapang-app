@@ -4199,7 +4199,7 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
    都支持：手指在面板上向右滑 → 面板跟手右移 → 松手超过阈值即关闭；不足则回弹。
    竖向滑动照常滚动内容；横向可滚动区域（如色块图）优先给它自己用。 */
 (function () {
-  // 关闭判定：右滑距离超过屏幕宽度的一半才关闭，否则回弹
+  // 关闭判定：右滑距离超过屏幕宽度的 60% 才关闭，否则回弹
   let ov = null, panel = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, active = false, aborted = false, warm = 0;
 
   function fullscreenOverlay(el) {
@@ -4267,7 +4267,7 @@ try { renderWrongList(fullDate(new Date())); } catch (e) {}
     const o = ov, p = panel;
     ov = null; panel = null;
     if (aborted) { reset(); return; }
-    if (dx > window.innerWidth / 2) {
+    if (dx > window.innerWidth * 0.6) {
       p.style.transition = "transform .17s ease-out";
       p.style.transform = "translateX(112%)";
       o.style.transition = "background .17s";
