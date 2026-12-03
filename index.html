@@ -2418,12 +2418,10 @@ async function openRuleModal() {
   ov.id = "ruleModal";
   ov.className = "dc-ov";
   ov.innerHTML = "<div class='dc-panel'>" +
-    "<div class='dc-head'><div><b>查规律</b><small>往年同日 · 每年都不落空</small></div>" +
-      "<div class='dc-head-acts'><button class='dc-close' id='ruleClose'>关闭</button></div></div>" +
+    "<div class='dc-head'><div><b>查规律</b><small>往年同日 · 每年都不落空</small></div></div>" +
     "<div class='dc-body' id='ruleBody'></div></div>";
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("ruleClose").onclick = () => ov.remove();
   ruleRender();
   await Promise.all([loadRules(), ruleLog(ruleSrc), ruleLog("hk"), loadLunar()]);
   if (document.getElementById("ruleBody")) ruleRender();
@@ -2581,7 +2579,7 @@ function openDrawModal() {
   ov.innerHTML =
     "<div class='dc-panel'>" +
       "<div class='dc-head'><div><b>🎯 开奖中心</b><small>开奖判定 · 记录 · 概率</small></div>" +
-        "<div class='dc-head-acts'><button class='dc-hand' id='dcManualOpen'>手动确认开奖</button><button class='dc-close' id='dcClose'>关闭</button></div></div>" +
+        "<div class='dc-head-acts'><button class='dc-hand' id='dcManualOpen'>手动确认开奖</button></div></div>" +
       "<div class='dc-body'>" +
         "<div class='dc-sec'>" +
           "<div class='dc-src'>" +
@@ -2608,7 +2606,6 @@ function openDrawModal() {
     "</div>";
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("dcClose").onclick = () => ov.remove();
   document.getElementById("dcSearch").oninput = e => {
     drawLogQ = e.target.value; drawLogShown = 40;
     if (/^\d{1,2}$/.test(drawLogQ.trim())) dcFilter = ""; // 搜号码时自动取消生肖筛选，直接看号码统计
@@ -3112,7 +3109,6 @@ function openDayQueryModal() {
     "<div style='background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px;max-height:88vh;overflow:auto'>" +
       "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px'>" +
         "<div style='font-weight:700;font-size:16px'>📅 查任意一天的统计资料</div>" +
-        "<button class='ghost' id='dayQClose' style='font-size:13px;padding:4px 10px'>关闭</button>" +
       "</div>" +
       "<div style='display:flex;align-items:center;gap:8px;margin:0 0 12px'>" +
         "<input type='date' id='dayQDate' style='flex:1;min-width:0;padding:9px 10px;border:1.5px solid #d4a017;border-radius:9px;font-size:15px;background:#fffdf6;color:#333'>" +
@@ -3121,7 +3117,6 @@ function openDayQueryModal() {
     "</div>";
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("dayQClose").onclick = () => ov.remove();
   renderDayQ();
 }
 // 日期输入框 value(2026-12-02) ↔ 内部日期(2026年12月2日)
@@ -3308,11 +3303,10 @@ function openBackupModal() {
       "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>已打包 <b>" + payload.data.length + "</b> 组资料、" + Object.keys(payload.draws).length + " 天开奖。点「全选复制」，把整段文字存到微信收藏或备忘录。换设备／换地址后粘贴即可恢复。</div>" +
       "<textarea id='bakText' rows='7' style='width:100%;box-sizing:border-box;padding:10px;font-size:16px;line-height:1.5;border:1px solid var(--line);border-radius:8px;resize:vertical;word-break:break-all'>" + esc(token) + "</textarea>" +
       "<div style='text-align:right;margin-top:10px'>" +
-        "<button class='ghost' id='bakClose'>关闭</button> <button id='bakCopy'>全选复制</button>" +
+        "<button id='bakCopy'>全选复制</button>" +
       "</div>" +
     "</div>";
   document.body.appendChild(ov);
-  document.getElementById("bakClose").onclick = () => ov.remove();
   document.getElementById("bakCopy").onclick = () => {
     const ta = document.getElementById("bakText");
     ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
@@ -3415,7 +3409,6 @@ function openQuestionModal() {
         "<button class='ghost' id='qSave'>保存这条疑问</button>" +
       "</div>" +
       "<div id='qList' style='margin-top:6px'></div>" +
-      "<div style='text-align:right;margin-top:10px'><button class='ghost' id='qClose'>关闭</button></div>" +
     "</div>";
   document.body.appendChild(ov);
 
@@ -3495,7 +3488,6 @@ function openQuestionModal() {
     qs.push({ id: Date.now(), text: t, date: scopeTargetFull(), done: false });
     saveQuestions(qs); refreshList(); toast("疑问已保存到清单");
   };
-  document.getElementById("qClose").onclick = () => ov.remove();
   refreshInfo(); refreshList();
 }
 
@@ -3510,14 +3502,12 @@ function openSearchModal() {
       "<div class='hint' style='margin:0 0 8px'>搜「当天」资料。输入组名（如 4929）查它缺哪几肖；也可按错符号筛，如「带两个错的」或「❌❌」。</div>" +
       "<textarea id='searchInput' style='width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:9px;min-height:92px' placeholder='例如：&#10;4929 缺少哪三肖&#10;带两个错符号的&#10;九肖 缺'></textarea>" +
       "<div style='text-align:right;margin-top:8px'>" +
-        "<button class='ghost' id='searchCancel'>关闭</button> " +
         "<button id='searchGo'>🔍 搜索</button>" +
       "</div>" +
       "<div id='searchResult' style='margin-top:10px'></div>" +
     "</div>";
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("searchCancel").onclick = () => ov.remove();
   document.getElementById("searchGo").onclick = runSearch;
 }
 
@@ -4203,6 +4193,99 @@ cleanShellReports();
 // 打开页面时若当天已判定过错肖，直接显示清单
 // 打开页面时若今天已判出错肖，直接显示（只认今天，不跟随统计范围）
 try { renderWrongList(fullDate(new Date())); } catch (e) {}
+
+/* ==================== 弹出层：右滑关闭 ====================
+   任何弹出的面板（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、改资料…）
+   都支持：手指在面板上向右滑 → 面板跟手右移 → 松手超过阈值即关闭；不足则回弹。
+   竖向滑动照常滚动内容；横向可滚动区域（如色块图）优先给它自己用。 */
+(function () {
+  const DIST = 88;        // 松手位移阈值 px
+  const VEL = 0.45;       // 或速度阈值 px/ms（快速轻扫）
+  let ov = null, panel = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, active = false, aborted = false;
+
+  function fullscreenOverlay(el) {
+    while (el && el !== document.body && el.nodeType === 1) {
+      const cs = getComputedStyle(el);
+      if (cs.position === "fixed" && cs.display !== "none" && cs.visibility !== "hidden") {
+        const r = el.getBoundingClientRect();
+        if (r.width >= window.innerWidth - 2 && r.height >= window.innerHeight - 2 && el.firstElementChild) return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function inHScroller(el, stop) {
+    while (el && el !== stop && el.nodeType === 1) {
+      const cs = getComputedStyle(el);
+      if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 6) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+  function reset() {
+    if (!panel) return;
+    panel.style.transition = "transform .22s cubic-bezier(.2,.9,.3,1)";
+    panel.style.transform = "";
+    if (ov) { ov.style.transition = "background .22s"; ov.style.background = ""; }
+  }
+
+  document.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0], tag = (e.target.tagName || "").toUpperCase();
+    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+    const o = fullscreenOverlay(e.target);
+    if (!o || inHScroller(e.target, o)) return;
+    ov = o; panel = o.firstElementChild;
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    dx = 0; dy = 0; active = true; aborted = false;
+    panel.style.transition = "none";
+    ov.style.transition = "none";
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (e) {
+    if (!active || !ov || !panel) return;
+    const t = e.touches[0];
+    dx = t.clientX - x0; dy = t.clientY - y0;
+    if (aborted) return;
+    if (dx <= 0 || Math.abs(dx) <= Math.abs(dy) * 1.1) {
+      if (Math.abs(dy) > 10) { aborted = true; reset(); }
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    panel.style.transform = "translateX(" + dx + "px)";
+    ov.style.background = "rgba(0,0,0," + Math.max(0, 0.5 - dx / 800).toFixed(3) + ")";
+  }, { passive: false });
+
+  function end() {
+    if (!active) return;
+    active = false;
+    if (!ov || !panel) return;
+    const o = ov, p = panel;
+    ov = null; panel = null;
+    if (aborted) { reset(); return; }
+    const speed = dx / Math.max(1, Date.now() - t0);
+    if (dx > DIST || (dx > 34 && speed > VEL)) {
+      p.style.transition = "transform .17s ease-out";
+      p.style.transform = "translateX(112%)";
+      o.style.transition = "background .17s";
+      o.style.background = "rgba(0,0,0,0)";
+      setTimeout(() => o.remove(), 165);
+    } else {
+      p.style.transition = "transform .22s cubic-bezier(.2,.9,.3,1)";
+      p.style.transform = "";
+      o.style.transition = "background .22s";
+      o.style.background = "";
+    }
+  }
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", function () { if (active) { active = false; reset(); } }, { passive: true });
+
+  // 兜底：点面板外的黑色空白处也关闭（备份 / 恢复 / 疑问 / 改资料等原本没有关闭按钮的弹窗都能退出）
+  document.addEventListener("click", function (e) {
+    const o = fullscreenOverlay(e.target);
+    if (o && e.target === o) o.remove();
+  });
+})();
 </script>
 </body>
 </html>
