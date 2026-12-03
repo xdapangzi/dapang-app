@@ -597,18 +597,18 @@ textarea{min-height:0;}
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
         <button id="btnRestore" class="op-sub">📥 恢复资料</button>
       </div>
-      <details class="op-fold">
-        <summary>更多功能（核对 / 提问 / 危险操作）</summary>
-        <div class="op-grid g3">
-          <button id="btnVerify" class="op-sub">仔细核对</button>
-          <button id="btnQuestion" class="op-sub">💬 有疑问</button>
-        </div>
-        <div class="op-danger-row">
+      <div class="op-grid g2">
+        <button id="btnVerify" class="op-sub">🧐 仔细核对</button>
+        <button id="btnQuestion" class="op-sub">💬 有疑问</button>
+      </div>
+      <div style="margin-top:12px;border:1.5px solid #f0c4bf;background:#fff6f5;border-radius:10px;padding:8px 10px 0">
+        <div style="font-size:12.5px;font-weight:800;color:#c62828;padding:2px 0 8px;letter-spacing:.5px">⚠️ 危险操作 · 点错会删资料，无法恢复</div>
+        <div class="op-danger-row" style="border-top:1px solid #f0c4bf;margin-top:0;padding:8px 0 8px">
           <span class="op-danger-label">危险区</span>
           <button id="btnResetDay" class="op-sub op-danger">♻️ 重置当天</button>
-          <button id="btnWipe" class="op-sub op-danger">🗑 清空全部</button>
+          <button id="btnWipe" class="op-sub op-danger">🗑 恢复出厂</button>
         </div>
-      </details>
+      </div>
     </div>
     <div class="hint" id="savedInfo"></div>
     <div id="savedList" class="saved-list"></div>
@@ -4259,7 +4259,7 @@ document.getElementById("btnWipe").onclick = () => {
   document.getElementById("drawTodayBox").innerHTML = "";
   document.getElementById("drawTrendBox").innerHTML = "";
   updateSavedInfo([]);
-  toast("已清空全部保存的资料");
+  toast("已恢复出厂：全部资料与开奖记录已清空");
 };
 // 汇总卡片标题旁的一键复制（点一下复制整段汇总）
 document.getElementById("btnCopyTop").onclick = () => {
