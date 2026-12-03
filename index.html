@@ -533,13 +533,13 @@ textarea{min-height:0;}
 .btn-confirm{width:100%;margin-top:10px;padding:13px 0;border:0;border-radius:10px;background:#c62828;color:#fff;font-size:16px;font-weight:800;letter-spacing:1px;box-shadow:0 3px 10px rgba(198,40,40,.28);}
 .btn-confirm:active{transform:translateY(1px);box-shadow:none;}
 
-.footer-slogan{position:relative;overflow:hidden;margin:22px 12px 34px;padding:20px 14px;border-radius:16px;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#42200f 0%,#1b120e 62%,#0d0907 100%);border:1px solid rgba(255,200,90,.35);box-shadow:0 8px 26px rgba(150,60,0,.35),inset 0 0 34px rgba(255,150,0,.18);}
-.footer-slogan span{display:inline-block;font-size:19px;font-weight:900;letter-spacing:3px;white-space:nowrap;background:linear-gradient(100deg,#fff9dd 0%,#ffd24a 16%,#fffdf2 30%,#ffb01f 48%,#fff6c6 64%,#ffcc3d 82%,#fff9dd 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 5px rgba(255,200,70,.95)) drop-shadow(0 0 14px rgba(255,145,0,.8)) drop-shadow(0 0 30px rgba(255,90,0,.55));animation:sloganShine 2.6s linear infinite,sloganBlink 1.5s ease-in-out infinite;}
+.slogan-bar{position:relative;overflow:hidden;margin:0 0 12px;padding:13px 12px;border-radius:12px;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#42200f 0%,#1b120e 62%,#0d0907 100%);border:1px solid rgba(255,200,90,.35);box-shadow:0 8px 26px rgba(150,60,0,.35),inset 0 0 34px rgba(255,150,0,.18);}
+.slogan-bar span{display:inline-block;font-size:17px;font-weight:900;letter-spacing:3px;white-space:nowrap;background:linear-gradient(100deg,#fff9dd 0%,#ffd24a 16%,#fffdf2 30%,#ffb01f 48%,#fff6c6 64%,#ffcc3d 82%,#fff9dd 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 5px rgba(255,200,70,.95)) drop-shadow(0 0 14px rgba(255,145,0,.8)) drop-shadow(0 0 30px rgba(255,90,0,.55));animation:sloganShine 2.6s linear infinite,sloganBlink 1.5s ease-in-out infinite;}
 @keyframes sloganShine{0%{background-position:0% 50%}100%{background-position:260% 50%}}
 @keyframes sloganBlink{0%,100%{filter:drop-shadow(0 0 4px rgba(255,200,70,.75)) drop-shadow(0 0 10px rgba(255,145,0,.6)) drop-shadow(0 0 22px rgba(255,90,0,.4));}50%{filter:drop-shadow(0 0 8px rgba(255,235,150,1)) drop-shadow(0 0 20px rgba(255,160,20,1)) drop-shadow(0 0 40px rgba(255,100,0,.75));}}
-.footer-slogan .sp{position:absolute;color:#ffe9a8;font-style:normal;font-size:14px;text-shadow:0 0 8px #ffbf3a,0 0 18px #ff8a00;animation:spTwinkle 1.7s ease-in-out infinite;}
-.footer-slogan .sp1{left:14%;top:26%;}
-.footer-slogan .sp2{right:15%;bottom:24%;animation-delay:.85s;}
+.slogan-bar .sp{position:absolute;color:#ffe9a8;font-style:normal;font-size:14px;text-shadow:0 0 8px #ffbf3a,0 0 18px #ff8a00;animation:spTwinkle 1.7s ease-in-out infinite;}
+.slogan-bar .sp1{left:7%;top:24%;}
+.slogan-bar .sp2{right:8%;bottom:26%;animation-delay:.85s;}
 @keyframes spTwinkle{0%,100%{opacity:.15;transform:scale(.7) rotate(0deg);}50%{opacity:1;transform:scale(1.25) rotate(20deg);}}
 </style>
 </head>
@@ -569,7 +569,7 @@ textarea{min-height:0;}
     </div>
     <!-- 粘贴输入区（生肖、号码都可以直接粘，自动识别） -->
     <div id="zodiacInputArea" style="margin-top:10px;">
-      <h2>② 粘贴资料（每组一行）</h2>
+      <div class="slogan-bar"><i class="sp sp1">✦</i><i class="sp sp2">✦</i><span>六合彩界来了一位天才。</span></div>
       <textarea id="inputZodiac" placeholder="例如：&#10;汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅&#10;492九肖鼠虎牛猪鸡龙马狗蛇✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
       <button id="btnConfirmInput" class="btn-confirm">✅ 确认录入（点这里才存档）</button>
     </div>
@@ -674,8 +674,6 @@ textarea{min-height:0;}
   </details>
 
 </div>
-<!-- 页脚标语 -->
-<div class="footer-slogan"><i class="sp sp1">✦</i><i class="sp sp2">✦</i><span>六合彩界来了一位天才。</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
