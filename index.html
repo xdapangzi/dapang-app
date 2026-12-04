@@ -650,12 +650,14 @@ textarea{min-height:0;}
     </details>
   </div>
 
-  <!-- 杀肖追踪档案：独立于统计结果，按名字逐日查历史 -->
+  <!-- 杀肖对错趋势（全年色块图）：模板与九肖对错趋势完全一致 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2>🔪 杀肖追踪档案</h2>
-    <div class="hint">只记录逐日战绩，不参与统计结果。点名字展开每天所杀生肖、当天特肖、杀准/杀错和连错期数。</div>
-    <div style="margin:10px 0"><button id="killTrackDateBtn" class="ghost">📅 选择查看日期</button> <span id="killTrackDateText" style="font-size:13px;color:var(--sub);margin-left:8px"></span></div>
-    <div id="killTrackBox"></div>
+    <h2>🔪 杀肖对错趋势（全年色块图）</h2>
+    <details class="trend-fold" id="killTrendFold">
+      <summary>点开看全年对错色块图</summary>
+      <div class="hint" style="margin-top:8px">点某个杀肖名字可展开它这一年每一天的杀准/杀错明细。</div>
+      <div id="killTrendBox" style="margin-top:8px;"></div>
+    </details>
   </div>
 
   <!-- 其他功能：默认折叠，需要时点开 -->
@@ -1401,37 +1403,147 @@ function dedupeStat(list, store) {
   return { stat, removed, clusters, display };
 }
 
-// ===== 独立杀肖追踪档案（不放进统计结果、不参与整段复制）=====
-let killTrackDateFull = "";
+// ===== 独立杀肖对错趋势：模板/形式/百分比完全复用九肖对错趋势 =====
+let killView = "grid"; // "grid" 折行网格 | "month" 月度汇总
+function setKillView(v) {
+  killView = v;
+  renderKillArchive();
+}
 function renderKillArchive() {
   const card = document.getElementById("killTrackCard");
-  const box = document.getElementById("killTrackBox");
+  const box = document.getElementById("killTrendBox");
   if (!card || !box) return;
   const kills = loadKills();
   if (!kills.length) { card.style.display = "none"; box.innerHTML = ""; return; }
   card.style.display = "";
-  const day = killTrackDateFull || activeFull || fullDate(new Date());
-  killTrackDateFull = day;
   const draws = loadDraws();
-  const dayRows = kills.filter(g => sameDayKey(dayKey(g), day));
-  const names = dayRows.map(g => g.name).filter((v,i,a) => a.indexOf(v) === i);
-  document.getElementById("killTrackDateText").textContent = day;
-  if (!names.length) { box.innerHTML = "<div class='hint' style='margin-top:12px'>这一天没有杀肖资料。</div>"; return; }
-  box.innerHTML = names.map(name => {
-    const hist = kills.filter(g => g.name === name).slice().sort((a,b) => String(a.dateFull || a.date).localeCompare(String(b.dateFull || b.date), "zh-CN", {numeric:true}));
-    const lines = hist.map(g => {
-      const d = g.dateFull || g.date || "";
-      const win = draws[d];
-      const sym = win ? { mark: g.zs.indexOf(win) >= 0 ? "no" : "ok", cross: g.zs.indexOf(win) >= 0 ? Math.max(1, g.crosses || 1) : 0 } : (g.mark ? { mark: g.mark, cross: g.crosses || 1 } : { mark: "", cross: 0 });
-      const verdict = sym.mark === "ok" ? "✅ 杀准" : sym.mark === "no" ? "❌ 杀错" + (sym.cross > 1 ? "（连错" + sym.cross + "期）" : "") : "· 未开奖";
-      return esc(d) + "　特肖：" + esc(win || "未开奖") + "　所杀：" + esc(g.zs.length ? g.zs.join("") : "原资料未提供") + "　" + verdict;
-    }).join("<br>");
-    return "<details style='margin:10px 0;border:1px solid #ead7d7;border-radius:8px;padding:10px 12px;background:#fffafa'><summary style='cursor:pointer;color:#8b2d2d;font-weight:700'>" + esc(name) + " 追踪档案（" + hist.length + "期）</summary><div style='font-size:12px;line-height:2.1;color:#555;padding:8px 0'>" + lines + "</div></details>";
-  }).join("");
+  // 每个杀肖身份一行（名字＋肖数；同名既杀一肖又杀两肖时分成两行，避免混在一起）
+  const identities = [];
+  kills.forEach(g => {
+    const key = g.name + "|" + g.cat;
+    if (!identities.some(x => x.key === key)) identities.push({ key, name: g.name, cat: g.cat });
+  });
+  const multiCat = new Set(kills.map(g => g.name)).size !== identities.length;
+  const labelOf = id => id.name + (multiCat ? "（" + id.cat + "肖）" : "");
+  // 全部日期轴（按每组最早时间戳排序），跨全年不截断；口径与九肖趋势一致
+  const dateTs = {};
+  kills.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
+  const dates = Object.keys(dateTs).sort((a, b) => (fullDateTs(a) || dateTs[a]) - (fullDateTs(b) || dateTs[b]));
+  const years = {};
+  dates.forEach(d => { const m = d.match(/(\d+)年/); if (m) years[m[1]] = 1; });
+  const crossYear = Object.keys(years).length > 1;
+  const byId = {};
+  kills.forEach(g => { (byId[g.name + "|" + g.cat] = byId[g.name + "|" + g.cat] || {})[dayKey(g)] = g; });
+  // 判定：当天开奖以特肖反判；无开奖用已存 mark；未开奖灰格
+  const markOf = g => {
+    const d = dayKey(g), win = draws[d];
+    if (win) return g.zs.indexOf(win) >= 0 ? "no" : "ok";
+    return g.mark || "";
+  };
+  // 排序：准确率高→低；准确率相同则判定期数多→前
+  const idRank = identities.map(id => {
+    const dayMap = byId[id.key] || {};
+    const rows = dates.filter(d => dayMap[d]);
+    const okN = rows.filter(d => markOf(dayMap[d]) === "ok").length;
+    const noN = rows.filter(d => markOf(dayMap[d]) === "no").length;
+    const decided = okN + noN;
+    return { id, decided, rate: decided ? Math.round(okN / decided * 100) : null };
+  }).filter(x => x.decided > 0);
+  idRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
+  const shown = idRank.map(x => x.id);
+  // 视图切换按钮（同一套样式）
+  let html = "<div class='draw-switch'>" +
+    "<button class='dw-btn" + (killView === "grid" ? " on" : "") + "' onclick='setKillView(\"grid\")'>折行网格（每天）</button>" +
+    "<button class='dw-btn" + (killView === "month" ? " on" : "") + "' onclick='setKillView(\"month\")'>月度汇总（每月）</button>" +
+    "</div>";
+  // 图例
+  html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>杀准（特肖没开所杀肖）</span>" +
+    "<span><i style='background:var(--red)'></i>杀错（特肖开了）</span>" +
+    "<span><i style='background:#e3e6ee'></i>当天未录入/未开奖</span></div>";
+  if (!shown.length) {
+    html += "<div class='empty' style='padding:8px 0'>还没有已开奖判定的杀肖资料，确认开奖后会自动显示在这里</div>";
+    box.innerHTML = html;
+    return;
+  }
+  html += killView === "month"
+    ? "<div class='draw-hint'>每格＝一个月，颜色深浅＝当月准确率；点月份格子展开那个月的每日色块（带日期）。</div>"
+    : "<div class='draw-hint'>每个小格＝一天，色块下方标着日期，从左到右按日期先后；点名字展开每天明细。</div>";
+  // 单个色块（两种视图共用），样式与九肖完全一致
+  function killBlkOf(d, dayMap, draws) {
+    const g = dayMap[d];
+    let cls = "none", tip = d + "：未录入";
+    if (g) {
+      const mk = markOf(g), win = draws[d];
+      if (mk === "ok") { cls = "ok"; tip = d + "：杀准" + (win ? "（特肖" + win + "）" : ""); }
+      else if (mk === "no") { cls = "no"; tip = d + "：杀错" + (win ? "（特肖" + win + "）" : ""); }
+      else tip = d + "：未开奖";
+    }
+    const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
+    let label = d;
+    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
+    return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
+  }
+  shown.forEach(id => {
+    const dayMap = byId[id.key];
+    const rows = dates.filter(d => dayMap[d]);
+    const okN = rows.filter(d => markOf(dayMap[d]) === "ok").length;
+    const noN = rows.filter(d => markOf(dayMap[d]) === "no").length;
+    const decided = okN + noN;
+    const rate = decided ? Math.round(okN / decided * 100) : null;
+    const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
+    const rateHtml = "<span class='draw-rate' title='杀准 " + okN + " 期 ÷ (杀准 " + okN + " ＋ 杀错 " + noN + " 期) = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
+      "<span style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>准" + okN + "错" + noN + "</small></span>";
+    let bodyHtml = "";
+    if (killView === "month") {
+      const byMonth = {};
+      rows.forEach(d => {
+        const m = d.match(/(\d+)年(\d+)月/);
+        if (!m) return;
+        const key = m[1] + "年" + m[2] + "月";
+        (byMonth[key] = byMonth[key] || []).push(d);
+      });
+      const monthKeys = Object.keys(byMonth).sort((a, b) => {
+        const pa = a.match(/(\d+)年(\d+)月/), pb = b.match(/(\d+)年(\d+)月/);
+        return (pa[1] - pb[1]) || (pa[2] - pb[2]);
+      });
+      let cells = "";
+      monthKeys.forEach(key => {
+        const ds = byMonth[key];
+        const mok = ds.filter(d => markOf(dayMap[d]) === "ok").length;
+        const mno = ds.filter(d => markOf(dayMap[d]) === "no").length;
+        const mdec = mok + mno;
+        const mrate = mdec ? Math.round(mok / mdec * 100) : null;
+        const bg = mrate === null ? "#f2f3f5" : mrate >= 60 ? "#e3f5e9" : mrate >= 40 ? "#fff6e0" : "#fdeaea";
+        const col = mrate === null ? "var(--sub)" : mrate >= 60 ? "#2e9e5b" : mrate >= 40 ? "#b8860b" : "#c0392b";
+        const yrs = monthKeys.map(k => k.match(/^(\d+)年/)[1]);
+        const label = (yrs[0] !== yrs[yrs.length - 1] ? key.match(/^(\d+)年/)[1].slice(-2) + "年" : "") + key.replace(/^\d+年/, "");
+        const tipM = key + "：杀准 " + mok + " ÷ (杀准 " + mok + " ＋ 杀错 " + mno + ") = " + (mrate === null ? "暂无判定" : mrate + "%");
+        const dayBlks = ds.map(d => killBlkOf(d, dayMap, draws)).join("");
+        cells += "<div class='mcell' style='background:" + bg + "' onclick='toggleMonthDetail(this)' title='" + tipM + "'>" +
+          "<b style='color:" + col + "'>" + label + " " + (mrate === null ? "—" : mrate + "%") + "</b>" +
+          "<small>准" + mok + "错" + mno + "</small>" +
+          "<div class='mday'>" + dayBlks + "</div>" +
+          "</div>";
+      });
+      bodyHtml = "<div class='mgrid'>" + cells + "</div>";
+    } else {
+      const blks = dates.map(d => killBlkOf(d, dayMap, draws)).join("");
+      bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
+    }
+    html += "<div class='draw-card'>" +
+      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml + "</div>" +
+      bodyHtml;
+    const detail = rows.map(d => {
+      const g = dayMap[d], win = draws[d], mk = markOf(g);
+      const tag = mk === "ok" ? "✅杀准" : mk === "no" ? "❌杀错" : "未开奖";
+      return d + " " + tag + (win ? "（特肖" + win + "）" : "") + "（所杀：" + (g.zs.length ? g.zs.join("") : "原资料未提供") + "）";
+    }).join("　");
+    const detailRate = " · 准确率 " + (rate === null ? "暂无判定" : rate + "%（准" + okN + "/错" + noN + "，未开奖" + (rows.length - decided) + "期不计）");
+    html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
+    html += "</div>";
+  });
+  box.innerHTML = html;
 }
-document.getElementById("killTrackDateBtn").onclick = () => {
-  openCalPick(killTrackDateFull || activeFull || fullDate(new Date()), d => { killTrackDateFull = d; renderKillArchive(); });
-};
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
 function saveInput(silent) {
@@ -2022,7 +2134,28 @@ function renderResult(groups) {
     merged: t9.displayList.length - t9.statList.length
   });
 
-  // ===== 重点：杀肖追踪统计（独立档案；紧挨连中3期九肖上方）=====
+  // 🔥 连中3期九肖：作为九肖段落里的子统计，展示/统计只取「今天这批资料」里连中名字的行。
+  const streakNames = findStreak3(_pmStore);
+  const streakRows = streakNames.length
+    ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
+    : [];
+  // 连中3期子段同样去重：生肖一样的按1组统计（与④九肖段口径一致），资料行仍全部展示
+  const streakD = streakRows.length ? dedupeStat(streakRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const streakStatRows = streakD.stat;
+  if (streakRows.length) {
+    const sNames = streakRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+    // 展示行用 display（同一家发两遍完全一样的只列一遍；生肖重合的名字不同仍各列一行）
+    const sRowsHtml = streakD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+    const sRowsTxt = streakD.display.map(g => rowLine(g)).join("\n");
+    const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，去重后" + streakStatRows.length + "组）";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#c0392b;margin-bottom:12px">' + sHead + '</div>' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + sRowsHtml + '</div>' +
+      statCopyBox(streakStatRows) + '</div>';
+    textOut += "\n\n\n" + sHead + "\n" + sRowsTxt + "\n\n" + "共" + streakStatRows.length + "组：" + concStr(stat(streakStatRows).cnt) + "。";
+  }
+
+  // ===== 杀肖统计（独立档案；紧挨连中3期九肖下方）=====
   // 独立资料库，不混入九肖；开的特肖在杀肖里=错，不在=对。
   const killAll = loadKills();
   const killTarget = scopeTargetFull();
@@ -2042,34 +2175,12 @@ function renderResult(groups) {
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
       return base + " " + (sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "");
     }).join("\n");
-    const killHead = "🔪 杀肖统计（共" + killList.length + "组；资料行符号＝昨天战绩，特肖没开所杀的肖＝杀准）";
+    const killHead = "🔥 杀肖统计（共" + killList.length + "组）";
     answerHtml += '<div class="vseg" style="margin:16px 0 22px;border:2px solid #c94b4b;background:#fff8f8;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px rgba(180,40,40,.10)">' +
       '<div style="font-weight:800;font-size:17px;color:#a12626;margin-bottom:12px">' + killHead + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + killRowsHtml + '</div>' +
       statCopyBox(killList) + '</div>';
     textOut += "\n\n\n" + killHead + "\n" + killRowsTxt + "\n\n共" + killList.length + "组：" + concStr(stat(killList).cnt) + "。";
-  }
-
-  // 🔥 连中3期九肖：作为九肖段落里的子统计，展示/统计只取「今天这批资料」里连中名字的行。
-  const streakNames = findStreak3(_pmStore);
-  const streakRows = streakNames.length
-    ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
-    : [];
-  // 连中3期子段同样去重：生肖一样的按1组统计（与④九肖段口径一致），资料行仍全部展示
-  const streakD = streakRows.length ? dedupeStat(streakRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const streakStatRows = streakD.stat;
-  if (streakRows.length) {
-    const sNames = streakRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-    // 展示行用 display（同一家发两遍完全一样的只列一遍；生肖重合的名字不同仍各列一行）
-    const sRowsHtml = streakD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-    const sRowsTxt = streakD.display.map(g => rowLine(g)).join("\n");
-    const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，去重后" + streakStatRows.length + "组）";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#c0392b;margin-bottom:12px">' + sHead + '</div>' +
-      '<div style="font-size:12px;color:#a0642a;margin-bottom:10px;line-height:1.8">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
-      '<div style="font-size:13px;line-height:2.2;color:#333">' + sRowsHtml + '</div>' +
-      statCopyBox(streakStatRows) + '</div>';
-    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + "共" + streakStatRows.length + "组：" + concStr(stat(streakStatRows).cnt) + "。";
   }
 
   // ===== 段落 5：八肖＋九肖重合去重合计 =====
