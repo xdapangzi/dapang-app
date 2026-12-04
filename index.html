@@ -650,6 +650,14 @@ textarea{min-height:0;}
     </details>
   </div>
 
+  <!-- 杀肖追踪档案：独立于统计结果，按名字逐日查历史 -->
+  <div class="card" id="killTrackCard" style="display:none;">
+    <h2>🔪 杀肖追踪档案</h2>
+    <div class="hint">只记录逐日战绩，不参与统计结果。点名字展开每天所杀生肖、当天特肖、杀准/杀错和连错期数。</div>
+    <div style="margin:10px 0"><button id="killTrackDateBtn" class="ghost">📅 选择查看日期</button> <span id="killTrackDateText" style="font-size:13px;color:var(--sub);margin-left:8px"></span></div>
+    <div id="killTrackBox"></div>
+  </div>
+
   <!-- 其他功能：默认折叠，需要时点开 -->
   <details id="moreBox" style="margin-top:12px">
     <summary style="cursor:pointer;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--sub);font-size:13px;font-weight:700">其他功能（缺肖一览 / 缺肖查询，需要时点开）</summary>
@@ -899,12 +907,14 @@ function parseKillLine(line, idx) {
   const okCount = (suffix.match(/[✅✔]/g) || []).length;
   const labelCn = m[2] || m[3] || "";
   const cnMap = {"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+  const hintSeq = (suffix.match(/[✅✔❌×✗]/g) || []).map(x => /[✅✔]/.test(x) ? "ok" : "no").join("");
   return {
     name, raw: s, zs, cat: zs.length, labelCat: cnMap[labelCn] || zs.length, labeled: true,
     kind: "kill", mark: "", crosses: 0,
-    hintMark: crossCount > 0 ? "no" : okCount > 0 ? "ok" : "",
+    hintMark: hintSeq.charAt(0) || "",
     hintCross: crossCount,
     hintWin: okCount,
+    hintSeq: (suffix.match(/[✅✔❌×✗]/g) || []).map(x => /[✅✔]/.test(x) ? "ok" : "no"),
     key: zs.slice().sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("")
   };
 }
@@ -983,23 +993,49 @@ function killSymText(sym) {
   if (sym.mark === "no") return "❌".repeat(Math.max(1, sym.cross));
   return "";
 }
+// 资料行显示逐期历史符号（最新在前）：12/3、12/2、12/1、11/30 → ✅✅✅❌。
+// 有真实逐日记录就以记录为准；旧资料没有逐日记录时才用手写勾叉补出序列。
+function killRowMarks(g, kills, draws) {
+  const day = g.dateFull || g.date || "";
+  const t0 = fullDateTs(day);
+  const hist = kills.filter(x => x.name === g.name && x.cat === g.cat && fullDateTs(x.dateFull || x.date || "") <= t0)
+    .slice().sort((a,b) => fullDateTs(b.dateFull || b.date || "") - fullDateTs(a.dateFull || a.date || ""));
+  const out = [];
+  hist.forEach(x => {
+    const d = x.dateFull || x.date || "";
+    const win = draws[d];
+    const mark = win ? (x.zs.indexOf(win) >= 0 ? "no" : "ok") : (x.mark || "");
+    if (mark) out.push(mark);
+  });
+  const hasPrev = hist.some(x => (x.dateFull || x.date) !== day && (x.mark || draws[x.dateFull || x.date || ""]));
+  if (!hasPrev) {
+    if (g.hintMark === "ok") for (let i = 0; i < Math.max(1, g.hintWin || 1); i++) out.push("ok");
+    if (g.hintMark === "no") for (let i = 0; i < Math.max(1, g.hintCross || 1); i++) out.push("no");
+  }
+  return out.map(m => m === "ok" ? "✅" : "❌").join("");
+}
+function killRowMarksHtml(marks) {
+  if (!marks) return "<span style='color:#c3c8d0'>·</span>";
+  return [...marks].map(m => m === "✅" ? "<span style='color:#2e9e5b'>✅</span>" : "<span style='color:var(--red)'>❌</span>").join("");
+}
 // 把手写勾叉转成历史战绩：4勾=含上一期连续4期杀准；4叉=含上一期连续4期杀错。
 // 只在对应日期没有真实资料时补「战绩记录」，不虚构当时所杀生肖，也不覆盖真实开奖判定。
 function seedKillHistory(g, kills) {
-  const isWin = g.hintMark === "ok" && (g.hintWin || 0) >= 1;
-  const isCross = g.hintMark === "no" && (g.hintCross || 0) >= 1;
-  if (!isWin && !isCross) return false;
-  let changed = false, d = g.dateFull || g.date;
-  const n = isWin ? g.hintWin : g.hintCross;
-  for (let i = 1; i <= n; i++) {
+  const rawSeq = g.hintSeq || (g.hintMark === "ok" ? "ok".repeat(Math.max(1, g.hintWin || 1)) : g.hintMark === "no" ? "no".repeat(Math.max(1, g.hintCross || 1)) : "");
+  const seq = Array.isArray(rawSeq) ? rawSeq : (rawSeq.match(/.{1,2}/g) || []);
+  if (!seq.length) return false;
+  let changed = false, d = g.dateFull || g.date, crossRun = 0;
+  for (let i = 0; i < seq.length; i++) {
     d = shiftFullDate(d, -1);
     if (!d) break;
+    const mark = seq[i];
+    crossRun = mark === "no" ? crossRun + 1 : 0;
     if (kills.some(x => x.name === g.name && x.cat === g.cat && sameDayKey(x.dateFull || x.date, d))) continue;
     kills.push({
       name: g.name, raw: "历史战绩（原资料未提供所杀生肖）", zs: [], cat: g.cat,
       labelCat: g.cat, labeled: true, kind: "kill", key: "", date: d.replace(/^\d{4}年/, ""),
-      dateFull: d, ts: (g.ts || Date.now()) - i, mark: isWin ? "ok" : "no",
-      crosses: isWin ? 0 : i, hintSeed: 1, recv: 1
+      dateFull: d, ts: (g.ts || Date.now()) - (i + 1), mark: mark,
+      crosses: mark === "no" ? crossRun : 0, hintSeed: 1, recv: 1
     });
     changed = true;
   }
@@ -1060,15 +1096,21 @@ function killWinStreak(g, kills, draws) {
   }
   return n;
 }
-// 展示某行杀肖符号：当天已开奖显示「含当天」的最新连续战绩；没开奖显示上一期/手写战绩
+// 统计资料行只显示「昨天」一个符号；今天开奖结果只进入追踪档案。
+// 优先用昨天的真实资料/开奖判定；旧数据没有逐日记录时才回退到手写第一个符号。
 function killDisplaySym(g, kills, draws) {
-  const win = draws[g.dateFull || g.date || ""];
-  if (win) {
-    const bad = g.zs.indexOf(win) >= 0;
-    return { mark: bad ? "no" : "ok", cross: bad ? Math.max(1, g.crosses || 1) : 0, win: bad ? 0 : killWinStreak(g, kills, draws) };
+  const day = g.dateFull || g.date || "";
+  const prev = shiftFullDate(day, -1);
+  const pg = prev ? kills.find(x => x.name === g.name && x.cat === g.cat && sameDayKey(x.dateFull || x.date, prev)) : null;
+  if (pg) {
+    const win = draws[prev];
+    const mark = win ? (pg.zs.indexOf(win) >= 0 ? "no" : "ok") : (pg.mark || "");
+    return { mark: mark, cross: mark === "no" ? Math.max(1, pg.crosses || 1) : 0 };
   }
-  if (g.mark) return { mark: g.mark, cross: g.mark === "no" ? Math.max(1, g.crosses || 1) : 0 };
-  return killSymOf(g, kills);
+  const seq = Array.isArray(g.hintSeq) ? g.hintSeq.join("") : String(g.hintSeq || "");
+  const first = seq.slice(0, 2);
+  const hint = first ? (first === "no" ? "no" : first === "ok" ? "ok" : "") : (g.hintMark || "");
+  return { mark: hint, cross: hint === "no" ? Math.max(1, g.hintCross || 1) : 0 };
 }
 
 /* ---------- 九肖资料预置（11/30、12/1 两天，首次打开自动写入，不覆盖已有同名同日资料） ---------- */
@@ -1165,14 +1207,14 @@ function renderSavedList() {
       "<span class='sl-zs'>" + g.zs.join("") + "</span><span class='sl-mk'>" + mk + "</span></div>";
   }).join("");
   const killRows = killList.map(g => {
-    const sym = killSymOf(g, kills);
+    const sym = killDisplaySym(g, kills, loadDraws());
     const mk = sym.mark === "ok" ? "<span style='color:#2e9e5b'>✅</span>"
-             : sym.mark === "no" ? "<span style='color:var(--red)'>" + killSymText(sym) + "</span>"
+             : sym.mark === "no" ? "<span style='color:var(--red)'>❌</span>"
              : "<span style='color:#c3c8d0'>·</span>";
     return "<div class='sl-row'><span class='sl-nm'>🔪 " + esc(g.name) + "</span>" +
       "<span class='sl-zs'>" + g.zs.join("") + "</span><span class='sl-mk'>" + mk + "</span></div>";
   }).join("");
-  box.innerHTML = "<div class='sl-t'>当天录入 " + (list.length + killList.length) + " 组 · 行尾符号＝<b>上一期连错期数</b>（✅上期对；❌几个＝连错几期，直到对了才回✅；· 表示没有上期记录）</div>" + rows + killRows;
+  box.innerHTML = "<div class='sl-t'>当天录入 " + (list.length + killList.length) + " 组 · 九肖行尾符号＝上一期连错期数；杀肖行尾符号＝昨天战绩（✅昨天杀准；❌昨天杀错），完整历史在独立追踪档案</div>" + rows + killRows;
 }
 
 function fmtDate(d) { return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
@@ -1359,6 +1401,38 @@ function dedupeStat(list, store) {
   return { stat, removed, clusters, display };
 }
 
+// ===== 独立杀肖追踪档案（不放进统计结果、不参与整段复制）=====
+let killTrackDateFull = "";
+function renderKillArchive() {
+  const card = document.getElementById("killTrackCard");
+  const box = document.getElementById("killTrackBox");
+  if (!card || !box) return;
+  const kills = loadKills();
+  if (!kills.length) { card.style.display = "none"; box.innerHTML = ""; return; }
+  card.style.display = "";
+  const day = killTrackDateFull || activeFull || fullDate(new Date());
+  killTrackDateFull = day;
+  const draws = loadDraws();
+  const dayRows = kills.filter(g => sameDayKey(dayKey(g), day));
+  const names = dayRows.map(g => g.name).filter((v,i,a) => a.indexOf(v) === i);
+  document.getElementById("killTrackDateText").textContent = day;
+  if (!names.length) { box.innerHTML = "<div class='hint' style='margin-top:12px'>这一天没有杀肖资料。</div>"; return; }
+  box.innerHTML = names.map(name => {
+    const hist = kills.filter(g => g.name === name).slice().sort((a,b) => String(a.dateFull || a.date).localeCompare(String(b.dateFull || b.date), "zh-CN", {numeric:true}));
+    const lines = hist.map(g => {
+      const d = g.dateFull || g.date || "";
+      const win = draws[d];
+      const sym = win ? { mark: g.zs.indexOf(win) >= 0 ? "no" : "ok", cross: g.zs.indexOf(win) >= 0 ? Math.max(1, g.crosses || 1) : 0 } : (g.mark ? { mark: g.mark, cross: g.crosses || 1 } : { mark: "", cross: 0 });
+      const verdict = sym.mark === "ok" ? "✅ 杀准" : sym.mark === "no" ? "❌ 杀错" + (sym.cross > 1 ? "（连错" + sym.cross + "期）" : "") : "· 未开奖";
+      return esc(d) + "　特肖：" + esc(win || "未开奖") + "　所杀：" + esc(g.zs.length ? g.zs.join("") : "原资料未提供") + "　" + verdict;
+    }).join("<br>");
+    return "<details style='margin:10px 0;border:1px solid #ead7d7;border-radius:8px;padding:10px 12px;background:#fffafa'><summary style='cursor:pointer;color:#8b2d2d;font-weight:700'>" + esc(name) + " 追踪档案（" + hist.length + "期）</summary><div style='font-size:12px;line-height:2.1;color:#555;padding:8px 0'>" + lines + "</div></details>";
+  }).join("");
+}
+document.getElementById("killTrackDateBtn").onclick = () => {
+  openCalPick(killTrackDateFull || activeFull || fullDate(new Date()), d => { killTrackDateFull = d; renderKillArchive(); });
+};
+
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
 function saveInput(silent) {
   const text = activeInput().value;
@@ -1388,7 +1462,7 @@ function saveInput(silent) {
           kg.recv = (kills[exist].recv || 1) + 1;
           kg.batch = kills[exist].batch || batchId;
           if (!kg.mark && kills[exist].mark) { kg.mark = kills[exist].mark; kg.crosses = kills[exist].crosses || 0; }
-          if (!kg.hintMark && kills[exist].hintMark) { kg.hintMark = kills[exist].hintMark; kg.hintCross = kills[exist].hintCross || 0; kg.hintWin = kills[exist].hintWin || 0; }
+          if (!kg.hintMark && kills[exist].hintMark) { kg.hintMark = kills[exist].hintMark; kg.hintCross = kills[exist].hintCross || 0; kg.hintWin = kills[exist].hintWin || 0; kg.hintSeq = kills[exist].hintSeq || ""; }
           kills[exist] = kg;
           if (seedKillHistory(kg, kills)) addedKills++;
           dupNames.push(kg.name + " 杀肖（" + today + "第 " + kg.recv + " 次发送，仍按 1 组统计）");
@@ -1474,6 +1548,7 @@ function runStats() {
   // 主统计按「统计范围」过滤：全部日期=原行为；今天/昨天/指定日期只算那一天的资料。
   // 趋势图、开奖判定不受影响，仍用全量数据。
   renderResult(filterStoreByScope(store));
+  renderKillArchive();
   updateSavedInfo(store);
   renderMiss(store);
   renderDrawAll(store);
@@ -1817,14 +1892,17 @@ function renderResult(groups) {
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
   // 结论后再按连错期数分组：上期✅ / 连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
-  const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly) => {
+  const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly, dedupeInfo) => {
     if (!list.length) return;
     // 展示行：九肖用「全部资料行」（生肖相同也不删）；其他档次与统计口径一致
     const disp = (displayList && displayList.length) ? displayList : list;
     const s2 = stat(list);
     const mergedN = disp.length - list.length;
     const refTag = refOnly ? "⚠️ 仅供参考：" : "";
-    const hLine = refTag + title + "（共" + disp.length + "组" + (mergedN > 0 ? "，按" + list.length + "组统计" : "") + "）";
+    const hLine = refTag + title + "（" + (dedupeInfo ? "原始" + dedupeInfo.original + "条，去重后" + list.length + "组" : "共" + disp.length + "组" + (mergedN > 0 ? "，按" + list.length + "组统计" : "")) + "）";
+    const dedupeLine = dedupeInfo
+      ? "原始" + dedupeInfo.original + "条 → 完全重复" + dedupeInfo.exact + "条 → 生肖重合合并" + dedupeInfo.merged + "条 → 去重后" + list.length + "组"
+      : "";
     const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。" + (refOnly ? "（仅供参考）" : "");
     const rowsHtml = disp.map(g => '<div>' + rowLine(g) + '</div>').join('');
     const rowsTxt = disp.map(g => rowLine(g)).join("\n");
@@ -1837,8 +1915,9 @@ function renderResult(groups) {
       refBanner +
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
+      (dedupeLine ? '<div style="margin-top:12px;padding:10px 12px;border:1px solid #d7e0ec;background:#f7f9fc;border-radius:8px;font-size:13px;font-weight:700;color:#44546a">' + esc(dedupeLine) + '</div>' : '') +
       statCopyBox(list);
-    textOut += lead + (refOnly ? "⚠️ 仅供参考：" + title + "统计不参与自动判定，仅作参考，请勿作为唯一依据\n" : "") + hLine + "\n" + rowsTxt + "\n\n\n" + cLine;
+    textOut += lead + (refOnly ? "⚠️ 仅供参考：" + title + "统计不参与自动判定，仅作参考，请勿作为唯一依据\n" : "") + hLine + "\n" + rowsTxt + (dedupeLine ? "\n\n" + dedupeLine : "") + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
@@ -1937,7 +2016,11 @@ function renderResult(groups) {
   if (t8) seg("③ 所有八肖", t8.statList, null, t8.displayList, false, true, true);
 
   // ===== 段落 4：九肖（资料全留、生肖相同按一组统计，错的只报「上期错」总数）=====
-  if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true);
+  if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true, false, false, {
+    original: t9.list.length,
+    exact: t9.list.length - t9.displayList.length,
+    merged: t9.displayList.length - t9.statList.length
+  });
 
   // ===== 重点：杀肖追踪统计（独立档案；紧挨连中3期九肖上方）=====
   // 独立资料库，不混入九肖；开的特肖在杀肖里=错，不在=对。
@@ -1949,7 +2032,7 @@ function renderResult(groups) {
     const killRowsHtml = killList.map(g => {
       const sym = killDisplaySym(g, killAll, killDraws);
       const mk = sym.mark === "ok" ? "<span style='color:#2e9e5b'>✅</span>"
-               : sym.mark === "no" ? "<span style='color:var(--red)'>" + killSymText(sym) + "</span>"
+               : sym.mark === "no" ? "<span style='color:var(--red)'>❌</span>"
                : "<span style='color:#c3c8d0'>·</span>";
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
       return "<div>" + esc(base) + " " + mk + "</div>";
@@ -1957,27 +2040,13 @@ function renderResult(groups) {
     const killRowsTxt = killList.map(g => {
       const sym = killDisplaySym(g, killAll, killDraws);
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
-      return base + " " + killSymText(sym);
+      return base + " " + (sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "");
     }).join("\n");
-    // 按名字建立追踪档案：全量历史，不受统计日期筛选影响；展开可查每天的记录。
-    const killNames = killList.map(g => g.name).filter((v,i,a) => a.indexOf(v) === i);
-    const killArchive = killNames.map(name => {
-      const hist = killAll.filter(g => g.name === name).slice().sort((a,b) => String(a.dateFull || a.date).localeCompare(String(b.dateFull || b.date), "zh-CN", {numeric:true}));
-      const lines = hist.map(g => {
-        const win = killDraws[g.dateFull || g.date || ""];
-        // 历史档案按「当天」记录：当天未开奖就不能拿上一期结果冒充当天结果。
-        const sym = win ? killDisplaySym(g, killAll, killDraws) : (g.mark ? { mark: g.mark, cross: g.crosses || 1 } : { mark: "", cross: 0 });
-        const verdict = sym.mark === "ok" ? "✅ 杀准" : sym.mark === "no" ? "❌ 杀错" + (sym.cross > 1 ? "（连错" + sym.cross + "期）" : "") : "· 未开奖";
-        return esc(String(g.dateFull || g.date)) + "　特肖：" + esc(win || "未开奖") + "　所杀：" + esc(g.zs.length ? g.zs.join("") : "原资料未提供") + "　" + verdict;
-      }).join("<br>");
-      return "<details style='margin:8px 0;border-top:1px dashed #e6c3c3;padding-top:6px'><summary style='cursor:pointer;color:#8b2d2d;font-weight:700'>" + esc(name) + " 追踪档案（" + hist.length + "期）</summary><div style='font-size:12px;line-height:2;color:#555;padding:6px 0'>" + lines + "</div></details>";
-    }).join("");
-    const killHead = "🔪 杀肖追踪统计（共" + killList.length + "组；资料行符号＝历史战绩，特肖没开所杀的肖＝杀准）";
+    const killHead = "🔪 杀肖统计（共" + killList.length + "组；资料行符号＝昨天战绩，特肖没开所杀的肖＝杀准）";
     answerHtml += '<div class="vseg" style="margin:16px 0 22px;border:2px solid #c94b4b;background:#fff8f8;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px rgba(180,40,40,.10)">' +
       '<div style="font-weight:800;font-size:17px;color:#a12626;margin-bottom:12px">' + killHead + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + killRowsHtml + '</div>' +
-      statCopyBox(killList) +
-      "<div style='font-size:12px;color:#999;margin-top:8px'>点下面名字可展开该名字的全部杀肖历史（独立档案，不影响统计）</div>" + killArchive + '</div>';
+      statCopyBox(killList) + '</div>';
     textOut += "\n\n\n" + killHead + "\n" + killRowsTxt + "\n\n共" + killList.length + "组：" + concStr(stat(killList).cnt) + "。";
   }
 
@@ -4659,6 +4728,7 @@ setStatScope("today");   // 默认范围=今天，生成提示文字
 renderDrawAll(loadData());
 updateSavedInfo(loadData());
 renderSavedList();
+renderKillArchive();
 // 打开页面只恢复已保存资料的信息，不自动统计；需要结果时点「开始统计」
 if (loadData().length) {
   document.getElementById("result").innerHTML =
