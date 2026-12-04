@@ -2020,16 +2020,14 @@ function renderResult(groups) {
     const rowsTxt = disp.map(g => rowLine(g)).join("\n");
     // 版式间距：首档前空3行；资料行紧邻；资料→结论空2行；结论→缺三肖空1行；缺三肖→✅空2行
     const lead = textOut === "【分类统计结果】" ? "\n\n\n\n" : "\n\n\n";
-    const refBanner = refOnly
-      ? '<div style="background:#fff1f0;border:1px solid #ffccc7;border-left:4px solid #d32f2f;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px;font-weight:700;color:#c0392b">⚠️ 仅供参考：' + title + '统计不参与自动判定，仅作参考，请勿作为唯一依据</div>'
-      : '';
+    const refBanner = '';
     answerHtml += '<div class="vseg" style="' + (refOnly ? 'margin:16px 0 40px;border:1px solid #ffccc7;background:#fffafa;border-radius:10px;padding:14px 16px' : 'margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px') + '">' +
       refBanner +
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
       (dedupeLine ? '<div style="margin-top:12px;padding:10px 12px;border:1px solid #d7e0ec;background:#f7f9fc;border-radius:8px;font-size:13px;font-weight:700;color:#44546a">' + esc(dedupeLine) + '</div>' : '') +
       statCopyBox(list);
-    textOut += lead + (refOnly ? "⚠️ 仅供参考：" + title + "统计不参与自动判定，仅作参考，请勿作为唯一依据\n" : "") + hLine + "\n" + rowsTxt + (dedupeLine ? "\n\n" + dedupeLine : "") + "\n\n\n" + cLine;
+    textOut += lead + hLine + "\n" + rowsTxt + (dedupeLine ? "\n\n" + dedupeLine : "") + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
