@@ -1750,17 +1750,20 @@ function renderResult(groups) {
   const streakRows = streakNames.length
     ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
     : [];
+  // 连中3期子段同样去重：生肖一样的按1组统计（与④九肖段口径一致），资料行仍全部展示
+  const streakD = streakRows.length ? dedupeStat(streakRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const streakStatRows = streakD.stat;
   if (streakRows.length) {
     const sNames = streakRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
     const sRowsHtml = streakRows.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
     const sRowsTxt = streakRows.map(g => rowLine(g)).join("\n");
-    const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，" + streakRows.length + "组）";
+    const sHead = "🔥 连中3期九肖（最近连续3期全中，共" + sNames.length + "家，去重后" + streakStatRows.length + "组）";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
       '<div style="font-weight:700;font-size:15px;color:#c0392b;margin-bottom:12px">' + sHead + '</div>' +
       '<div style="font-size:12px;color:#a0642a;margin-bottom:10px;line-height:1.8">判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + sRowsHtml + '</div>' +
-      statCopyBox(streakRows) + '</div>';
-    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + "共" + streakRows.length + "组：" + concStr(stat(streakRows).cnt) + "。";
+      statCopyBox(streakStatRows) + '</div>';
+    textOut += "\n\n\n" + sHead + "\n（判定：最近连续3期每期都有给且每期都命中（不允断层、错1期即不算）；这里只列今天给的资料行）\n" + sRowsTxt + "\n\n" + "共" + streakStatRows.length + "组：" + concStr(stat(streakStatRows).cnt) + "。";
   }
 
   // ===== 段落 5：八肖＋九肖重合去重合计 =====
