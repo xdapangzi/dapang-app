@@ -572,6 +572,7 @@ textarea{min-height:0;}
       <div class="slogan-bar"><i class="sp sp1">✦</i><i class="sp sp2">✦</i><span>六合彩界来了一位天才。</span></div>
       <textarea id="inputZodiac" placeholder="例如：&#10;汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅&#10;492九肖鼠虎牛猪鸡龙马狗蛇✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
       <button id="btnConfirmInput" class="btn-confirm">✅ 确认录入（点这里才存档）</button>
+      <div id="missingAlert" style="display:none;margin-top:12px;padding:12px 14px;border:1px solid #ffd666;border-left:5px solid #fa8c16;border-radius:10px;background:#fffbe6;"></div>
     </div>
 
     <!-- 招财进宝 · 大胖操作台 -->
@@ -1255,6 +1256,7 @@ function setActiveDate(full, silent) {
   document.getElementById("dateTag").textContent = "归属：" + full + "（" + tag + "）";
   document.getElementById("dateBarHint").innerHTML = "开奖结果只判这一天的九肖";
   if (!silent) { try { renderDrawAll(loadData()); renderSaved(); renderSavedList(); } catch (e) {} }
+  updateMissingAlert();
 }
 function initDateBar() {
   document.getElementById("dateToday").onclick = () => setActiveDate(fullDate(new Date()));
@@ -1618,7 +1620,68 @@ function saveInput(silent) {
   updateSavedInfo(store);
   renderSavedList();
   autoJudgeAfterInput();
+  updateMissingAlert();
   return added + addedKills;
+}
+
+// ===== 昨天有、今天没给的资料提醒（仅九肖 / 杀一肖 / 杀二肖）=====
+const MISSING_TYPES = { 9: "九肖", 1: "杀一肖", 2: "杀二肖" };
+function missingMaterialId(g) { return g.name + "|" + g.cat; }
+function missingMaterialLabel(g) { return g.name + MISSING_TYPES[g.cat]; }
+function missingMaterialCandidates(store, kills, day) {
+  const out = [], seen = new Set();
+  const take = g => {
+    if (!MISSING_TYPES[g.cat]) return;
+    if ((g.dateFull || g.date) !== day) return;
+    const id = missingMaterialId(g);
+    if (seen.has(id)) return;
+    seen.add(id); out.push({ id: id, name: g.name, cat: g.cat, label: missingMaterialLabel(g) });
+  };
+  store.forEach(take); kills.forEach(take);
+  return out;
+}
+function getMissingMaterials() {
+  const store = loadData(), kills = loadKills();
+  const prev = fullDate(new Date(dateFromFull(activeFull).getTime() - 864e5));
+  const yesterday = missingMaterialCandidates(store, kills, prev);
+  const today = new Set(missingMaterialCandidates(store, kills, activeFull).map(x => x.id));
+  const key = "sx_missing_ignored_" + activeFull;
+  let ignored = [];
+  try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+  return yesterday.filter(x => !today.has(x.id) && ignored.indexOf(x.id) < 0);
+}
+function updateMissingAlert() {
+  const box = document.getElementById("missingAlert");
+  if (!box) return;
+  // 今天一条资料都没给时先不提醒，避免一打开就列昨天全部名单
+  const todayCount = loadData().filter(g => MISSING_TYPES[g.cat] && (g.dateFull || g.date) === activeFull).length +
+                     loadKills().filter(g => MISSING_TYPES[g.cat] && (g.dateFull || g.date) === activeFull).length;
+  const list = todayCount ? getMissingMaterials() : [];
+  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const labels = list.map(x => esc(x.label));
+  box.innerHTML =
+    '<div style="font-weight:800;font-size:14px;color:#ad4e00;margin-bottom:6px;">⚠️ 今天的资料少了 ' + list.length + ' 条</div>' +
+    '<div style="font-size:13px;line-height:1.9;color:#874d00;margin-bottom:10px;">' + labels.join('、') + '</div>' +
+    '<div style="display:flex;gap:8px;">' +
+      '<button class="small" style="background:#fa8c16;color:#fff;border:0;" onclick="goAddMissing()">去补录</button>' +
+      '<button class="small ghost" onclick="ignoreMissingToday()">今天没给</button>' +
+    '</div>';
+  box.style.display = "block";
+}
+function goAddMissing() {
+  const list = getMissingMaterials();
+  const area = document.getElementById("inputZodiac");
+  area.scrollIntoView({ behavior: "smooth", block: "center" });
+  area.focus();
+  toast(list.length ? "请补录：" + list.map(x => x.label).join("、") : "请补录资料");
+}
+function ignoreMissingToday() {
+  const key = "sx_missing_ignored_" + activeFull;
+  let ignored = [];
+  try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+  getMissingMaterials().forEach(x => { if (ignored.indexOf(x.id) < 0) ignored.push(x.id); });
+  localStorage.setItem(key, JSON.stringify(ignored));
+  updateMissingAlert();
 }
 
 // ===== 输入框：只编辑不自动保存，点「确认录入」才建档 =====
