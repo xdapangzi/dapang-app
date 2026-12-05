@@ -3317,16 +3317,27 @@ function renderDrawTrend(store, draws) {
   // 每个名字一行
   const byName = {};
   jx.forEach(g => { (byName[g.name] = byName[g.name] || {})[dayKey(g)] = g; });
-  // 排序：胜率高→低；胜率相同则判定期数多→前；完全未开奖判定的不显示在趋势图
+  // 排序：最近3期表现分组 —— 全✅最前(✅多者前) / 有❌居中间(❌多者后) / 最近2期没给沉底
+  const recent3 = dates.slice(-3);
+  const sinkDates = dates.slice(-2);
   const nameRank = Object.keys(byName).map(name => {
     const dayMap = byName[name];
     const rows = dates.filter(d => dayMap[d]);
     const okN = rows.filter(d => dayMap[d].mark === "ok").length;
     const noN = rows.filter(d => dayMap[d].mark === "no").length;
     const decided = okN + noN;
-    return { name, decided, rate: decided ? Math.round(okN / decided * 100) : null };
+    const recentOk = recent3.filter(d => dayMap[d] && dayMap[d].mark === "ok").length;
+    const recentNo = recent3.filter(d => dayMap[d] && dayMap[d].mark === "no").length;
+    const sunk = sinkDates.length === 2 && sinkDates.every(d => !dayMap[d]);
+    const group = sunk ? 2 : (recentNo >= 1 ? 1 : 0);
+    return { name, decided, rate: decided ? Math.round(okN / decided * 100) : null, recentOk, recentNo, group };
   }).filter(x => x.decided > 0);
-  nameRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
+  nameRank.sort((a, b) => {
+    if (a.group !== b.group) return a.group - b.group;
+    if (a.group === 0) return (b.recentOk - a.recentOk) || (b.rate - a.rate) || (b.decided - a.decided);
+    if (a.group === 1) return (a.recentNo - b.recentNo) || (b.recentOk - a.recentOk) || (b.rate - a.rate) || (b.decided - a.decided);
+    return (b.rate - a.rate) || (b.decided - a.decided);
+  });
   const names = nameRank.map(x => x.name);
   // 视图切换按钮
   let html = "<div class='draw-switch'>" +
