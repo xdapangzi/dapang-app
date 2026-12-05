@@ -115,6 +115,9 @@
   .draw-blk.ok { background: #2e9e5b; }
   .draw-blk.no { background: var(--red); }
   .draw-blk.none { background: #e3e6ee; }
+  .draw-fold-arrow { display:inline-block; min-width:14px; cursor:pointer; color:var(--sub); font-size:12px; user-select:none; text-align:center; }
+  .draw-fold-arrow:hover { color:var(--blue); }
+  .draw-card.folded .draw-card-head { margin-bottom:0; }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -3412,9 +3415,13 @@ function renderDrawTrend(store, draws) {
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
 
-    html += "<div class='draw-card'>" +
-      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml + "</div>" +
-      bodyHtml;
+    // 最近连续2期都没给资料 → 默认折叠
+    const last2 = dates.slice(-2);
+    const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
+    const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
+    html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
+      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml + "</div>" +
+      "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
     const detail = rows.map(d => {
       const g = dayMap[d], win = draws[d];
@@ -3431,6 +3438,15 @@ function toggleDrawDetail(el) {
   const card = el.closest(".draw-card");
   const d = card && card.querySelector(".draw-detail");
   if (d) d.style.display = (d.style.display === "none" ? "block" : "none");
+}
+function toggleDrawFold(el) {
+  const card = el.closest(".draw-card");
+  const body = card && card.querySelector(".draw-fold-body");
+  if (!body) return;
+  const nowHidden = body.style.display === "none";
+  body.style.display = nowHidden ? "" : "none";
+  card.classList.toggle("folded", !nowHidden);
+  el.textContent = nowHidden ? "▼" : "▶";
 }
 let missSel = null;
 function renderMiss(store) {
