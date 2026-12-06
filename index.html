@@ -1078,6 +1078,25 @@ function seedJXHistory(g, store) {
   }
   return changed;
 }
+// 打开 APP 时全局补档：把所有已保存的、带手写勾叉的九肖/杀肖资料统一扫一遍，
+// 按其符号序列补齐所有缺失的历史日期；那天已有记录（真实资料/系统判定/旧补档）一律不动。
+// 幂等：补过的日期已存在同名同档记录，重复扫描不会重复补，也不会改动任何已有判定。
+function seedAllHistory() {
+  try {
+    const store = loadData();
+    const kills = loadKills();
+    const seqLen = v => Array.isArray(v) ? v.length : (v ? String(v).length : 0);
+    let nJX = 0, nKill = 0;
+    store.forEach(g => {
+      if (g.cat === 9 && seqLen(g.hintSeq)) { if (seedJXHistory(g, store)) nJX++; }
+    });
+    kills.forEach(g => {
+      if (seqLen(g.hintSeq) || g.hintMark) { if (seedKillHistory(g, kills)) nKill++; }
+    });
+    if (nJX) saveData(store);
+    if (nKill) saveKills(kills);
+  } catch (e) {}
+}
 // 判定某天全部杀肖，并把连错期数写回资料；返回当天杀肖组数
 function judgeKillsForDate(day, win, kills, draws) {
   const dayKills = kills.filter(g => sameDayKey(dayKey(g), day));
@@ -5002,6 +5021,7 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
 // 汇总标题旁的「复制当天错的九肖」
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
 seedJX();
+seedAllHistory();   // 打开 APP 全局补档：把所有带符号资料的缺失历史日期一次性补齐
 setTimeout(() => { autoJudgeAfterInput(); }, 1800);
 initDateBar();
 setStatScope("today");   // 默认范围=今天，生成提示文字
