@@ -1040,7 +1040,15 @@ function seedKillHistory(g, kills) {
     if (!d) break;
     const mark = seq[i];
     crossRun = mark === "no" ? crossRun + 1 : 0;
-    if (kills.some(x => x.name === g.name && x.cat === g.cat && sameDayKey(x.dateFull || x.date, d))) continue;
+    const exist = kills.find(x => x.name === g.name && x.cat === g.cat && sameDayKey(x.dateFull || x.date, d));
+    if (exist) {
+      // 用户已手判：直接用手写符号覆盖那天的对错
+      exist.mark = mark;
+      exist.crosses = mark === "no" ? crossRun : 0;
+      exist.hintSeed = 1;
+      changed = true;
+      continue;
+    }
     kills.push({
       name: g.name, raw: "历史战绩（原资料未提供所杀生肖）", zs: [], cat: g.cat,
       labelCat: g.cat, labeled: true, kind: "kill", key: "", date: d.replace(/^\d{4}年/, ""),
@@ -1064,7 +1072,15 @@ function seedJXHistory(g, store) {
     if (!d) break;
     const mark = seq[i];
     crossRun = mark === "no" ? crossRun + 1 : 0;
-    if (store.some(x => x.name === g.name && x.cat === 9 && sameDayKey(x.dateFull || x.date, d))) continue;
+    const exist = store.find(x => x.name === g.name && x.cat === 9 && sameDayKey(x.dateFull || x.date, d));
+    if (exist) {
+      // 用户已手判：直接用手写符号覆盖那天的对错
+      exist.mark = mark;
+      exist.crosses = mark === "no" ? crossRun : 0;
+      exist.hintSeed = 1;
+      changed = true;
+      continue;
+    }
     store.push({
       name: g.name, raw: "历史战绩（原资料未提供生肖）", zs: [], cat: 9,
       labelCat: 9, labeled: false, mismatch: false, missing: ZODIACS.slice(),
