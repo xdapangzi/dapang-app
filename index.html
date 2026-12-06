@@ -864,6 +864,8 @@ function parseLine(line, n2z, idx) {
   const crossCount = (line.match(/[❌]/g) || []).length;
   const hintMark = crossCount > 0 ? "no" : okCount > 0 ? "ok" : "";  // 上一期连错符号（手写优先），不参与当天判定
   const hintCross = crossCount;                                      // 手写❌个数＝上一期连错期数
+  // 逐期战绩序列（最新在前）：第1个符号=昨天、第2个=前天……与杀肖同口径，用于补九肖历史档案
+  const hintSeq = (line.match(/[✅✔❌×✗]/g) || []).map(x => /[✅✔]/.test(x) ? "ok" : "no");
   let mark = "", crosses = 0;
 
   // 生肖集合（生肖/号码自动识别）
@@ -896,7 +898,7 @@ function parseLine(line, n2z, idx) {
   // 档次以实际生肖个数为准（标签只用于核对）：写九肖实际8个 → 归八肖
   const cat = distinct;
   const mismatch = !!lm && labelCat !== null && labelCat !== distinct;
-  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, hintCross, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
+  return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, hintCross, hintSeq, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
 }
 
 // 杀肖资料独立解析：支持「心水杀一肖狗」「403杀两肖马蛇」「0649一肖杀龙」
@@ -1043,6 +1045,31 @@ function seedKillHistory(g, kills) {
       name: g.name, raw: "历史战绩（原资料未提供所杀生肖）", zs: [], cat: g.cat,
       labelCat: g.cat, labeled: true, kind: "kill", key: "", date: d.replace(/^\d{4}年/, ""),
       dateFull: d, ts: (g.ts || Date.now()) - (i + 1), mark: mark,
+      crosses: mark === "no" ? crossRun : 0, hintSeed: 1, recv: 1
+    });
+    changed = true;
+  }
+  return changed;
+}
+// 九肖手写勾叉 → 逐日补历史战绩档案（与杀肖 seedKillHistory 同口径）：
+// 第1个符号=昨天、第2个=前天……只在对应日期没有该名字的真实九肖资料时补战绩，
+// 不虚构生肖（zs 留空）、不覆盖真实开奖判定，也不影响当天统计（补档日期是过去）。
+function seedJXHistory(g, store) {
+  const seq = Array.isArray(g.hintSeq) ? g.hintSeq
+    : (g.hintSeq ? String(g.hintSeq).match(/.{1,2}/g) || [] : []);
+  if (!seq.length) return false;
+  let changed = false, d = g.dateFull || g.date, crossRun = 0;
+  for (let i = 0; i < seq.length; i++) {
+    d = shiftFullDate(d, -1);
+    if (!d) break;
+    const mark = seq[i];
+    crossRun = mark === "no" ? crossRun + 1 : 0;
+    if (store.some(x => x.name === g.name && x.cat === 9 && sameDayKey(x.dateFull || x.date, d))) continue;
+    store.push({
+      name: g.name, raw: "历史战绩（原资料未提供生肖）", zs: [], cat: 9,
+      labelCat: 9, labeled: false, mismatch: false, missing: ZODIACS.slice(),
+      key: "", date: d.replace(/^\d{4}年/, ""), dateFull: d,
+      ts: (g.ts || Date.now()) - (i + 1), mark: mark,
       crosses: mark === "no" ? crossRun : 0, hintSeed: 1, recv: 1
     });
     changed = true;
@@ -1560,7 +1587,7 @@ function saveInput(silent) {
   const n2z = buildNum2Z(loadMap());
   const store = loadData();
   const kills = loadKills();
-  let added = 0, addedKills = 0;
+  let added = 0, addedKills = 0, seededJX = 0;
   let killChanged = false;
   const today = activeShort();
   const todayFull = activeFull;
@@ -1602,11 +1629,14 @@ function saveInput(silent) {
         g.batch = store[exist].batch || batchId;
         if (!g.mark && store[exist].mark) { g.mark = store[exist].mark; g.crosses = store[exist].crosses || 0; }
         if (!g.hintMark && store[exist].hintMark) { g.hintMark = store[exist].hintMark; g.hintCross = store[exist].hintCross || 0; }
+        if (!g.hintSeq && store[exist].hintSeq) g.hintSeq = store[exist].hintSeq;
         store[exist] = g;
+        if (g.cat === 9 && seedJXHistory(g, store)) seededJX++;
         dupNames.push(g.name + "（" + today + "第 " + g.recv + " 次发送，仍按 1 组统计）");
       } else {
         const sameSet = store.find(s => s.key === g.key);
         store.push(g); added++;
+        if (g.cat === 9 && seedJXHistory(g, store)) seededJX++;
         if (sameSet) dupNames.push(g.name + " 的生肖与 " + sameSet.name + " 完全相同，统计时自动按一组处理");
       }
       if (g.cat === 9 && !g.mark) newGroups.push(g);
@@ -1614,12 +1644,13 @@ function saveInput(silent) {
   });
   const filled = backfillAfterInput(store, newGroups);
   const filledKills = backfillKillsAfterInput(newKills, kills);
-  if (added || addedKills || dupNames.length || filled || filledKills) {
+  if (added || addedKills || seededJX || dupNames.length || filled || filledKills) {
     saveData(store);
     if (addedKills || filledKills || killChanged) saveKills(kills);
     setInputText("");
     if (mode === "num") previewNum();
     if (filled || filledKills) toast("已按开奖记录补上 " + (filled + filledKills) + " 组资料的对错符号");
+    else if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
     else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
     else if (!silent) toast("已自动录入保存 " + (added + addedKills) + " 组资料（未统计）");
   }
@@ -3700,7 +3731,8 @@ function runTierSave(t, full, txt) {
     const g = {
       name: ng.name, raw: ng.raw, cat: ng.cat, labelCat: ng.labelCat, labeled: ng.labeled,
       mismatch: ng.mismatch, zs: ng.zs.slice(), missing: ng.missing.slice(), key: ng.key,
-      mark: ng.mark, crosses: ng.crosses, dateFull: full, date: short,
+      mark: ng.mark, crosses: ng.crosses, hintMark: ng.hintMark, hintCross: ng.hintCross, hintSeq: ng.hintSeq || [],
+      dateFull: full, date: short,
       ts: old ? old.ts : ts + i, recv: old ? (old.recv||1) : 1, batch: old ? old.batch : ("mng_" + ts)
     };
     return g;
@@ -3732,9 +3764,11 @@ function runTierSave(t, full, txt) {
   // 整档替换：删除该日期该档次旧资料 → 插入重建资料（保持其余档次/日期不动）
   const rest = store.filter(g => !(t.catTest(g.cat) && sameDayKey(dayKey(g), full)));
   const next = rest.concat(rebuilt);
+  let seeded = 0;
+  if (t.key === 9) rebuilt.forEach(g => { if (seedJXHistory(g, next)) seeded++; });
   saveData(next);
   refreshAfterManage(next);
-  toast("已保存 " + t.title.slice(2) + " " + rebuilt.length + " 组，统计已按新资料更新");
+  toast("已保存 " + t.title.slice(2) + " " + rebuilt.length + " 组，统计已按新资料更新" + (seeded ? "，并按勾叉补上 " + seeded + " 天历史档案" : ""));
   return true;
 }
 // 保存后统一刷新：已保存提示、趋势图、开奖名单、统计；并重画管理台按钮组数
