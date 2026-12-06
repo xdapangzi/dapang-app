@@ -118,6 +118,8 @@
   .draw-fold-arrow { display:inline-block; min-width:14px; cursor:pointer; color:var(--sub); font-size:12px; user-select:none; text-align:center; }
   .draw-fold-arrow:hover { color:var(--blue); }
   .draw-card.folded .draw-card-head { margin-bottom:0; }
+  .draw-del { margin-left:auto; font-size:11px; color:#c0392b; cursor:pointer; white-space:nowrap; border:1px solid #f0c2c2; border-radius:5px; padding:2px 6px; user-select:none; }
+  .draw-del:hover { background:#fff0f0; }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -1536,7 +1538,8 @@ function renderKillArchive() {
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card'>" +
-      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml + "</div>" +
+      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
+      "<span class='draw-del' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
     const detail = rows.map(d => {
       const g = dayMap[d], win = draws[d], mk = markOf(g);
@@ -2053,9 +2056,9 @@ function renderResult(groups) {
 
   // 可复制统计框：把「共N组 + 12生肖次数」装进一个自带复制按钮的框，方便一键复制发微信
   let copyBoxSeq = 0;
-  const statCopyBox = (list, extraText) => {
+  const statCopyBox = (list, extraText, customText) => {
     const sk = stat(list);
-    const txt = "共" + list.length + "组：" + concStr(sk.cnt) + "。" + (extraText || "");
+    const txt = customText || ("共" + list.length + "组：" + concStr(sk.cnt) + "。" + (extraText || ""));
     const id = "scp" + (++copyBoxSeq);
     copyBoxStore[id] = txt;
     return '<div class="stat-copy-box" data-copysrc="' + id + '" style="border:1px solid #d4a017;background:#fffdf3;border-radius:10px;padding:14px 16px;margin-top:14px;cursor:pointer">' +
@@ -2239,12 +2242,17 @@ function renderResult(groups) {
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
       return base + " " + (sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "");
     }).join("\n");
+    // 单独统计：今天这批里「上一期杀准（✅）」的那几条，每个生肖出现多少次
+    const prevOkList = killList.filter(g => killDisplaySym(g, killAll, killDraws).mark === "ok");
+    const prevOkTxt = "共" + killList.length + "组：上一期对的有" + prevOkList.length + "组：" + concStr(stat(prevOkList).cnt) + "。";
     const killHead = "🔥 杀肖统计（共" + killList.length + "组）";
     answerHtml += '<div class="vseg" style="margin:16px 0 22px;border:2px solid #c94b4b;background:#fff8f8;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px rgba(180,40,40,.10)">' +
       '<div style="font-weight:800;font-size:17px;color:#a12626;margin-bottom:12px">' + killHead + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + killRowsHtml + '</div>' +
-      statCopyBox(killList) + '</div>';
-    textOut += "\n\n\n" + killHead + "\n" + killRowsTxt + "\n\n共" + killList.length + "组：" + concStr(stat(killList).cnt) + "。";
+      statCopyBox(killList) +
+      statCopyBox(prevOkList, null, prevOkTxt) + '</div>';
+    textOut += "\n\n\n" + killHead + "\n" + killRowsTxt + "\n\n共" + killList.length + "组：" + concStr(stat(killList).cnt) + "。" +
+      "\n\n" + prevOkTxt;
   }
 
   // ===== 段落 5：八肖＋九肖重合去重合计 =====
@@ -3431,7 +3439,8 @@ function renderDrawTrend(store, draws) {
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
-      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml + "</div>" +
+      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml +
+      "<span class='draw-del' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
     const detail = rows.map(d => {
@@ -3458,6 +3467,41 @@ function toggleDrawFold(el) {
   body.style.display = nowHidden ? "" : "none";
   card.classList.toggle("folded", !nowHidden);
   el.textContent = nowHidden ? "▼" : "▶";
+}
+// 趋势卡片删除键：删该名字全部历史资料（九肖按name，杀肖按name+cat），带确认/取消
+function confirmDelTrend(kind, name, cat) {
+  const isKill = kind === "kill";
+  const store = isKill ? loadKills() : loadData();
+  const matched = store.filter(g => g.name === name && (isKill ? g.cat === cat : g.cat === 9));
+  if (!matched.length) { toast("没找到 " + name + " 的资料"); return; }
+  const label = name + (isKill ? "（" + cat + "肖）" : "九肖");
+  const overlay = document.createElement("div");
+  overlay.id = "delTrendOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  overlay.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:420px'>" +
+      "<div style='font-weight:700;margin-bottom:8px'>删除 " + esc(label) + "</div>" +
+      "<div style='font-size:14px;line-height:1.8;color:var(--text)'>" +
+        "将删除该名字的<b style='color:var(--red)'>全部 " + matched.length + " 组资料</b>（所有日期）。" +
+      "</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin:8px 0'>删除后该名字从趋势里彻底消失。<b>此操作不可撤销。</b></div>" +
+      "<div style='text-align:right;margin-top:10px'>" +
+        "<button class='ghost' id='delTrendCancel'>取消</button> " +
+        "<button id='delTrendOk'>确认删除</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(overlay);
+  document.getElementById("delTrendCancel").onclick = () => overlay.remove();
+  document.getElementById("delTrendOk").onclick = () => {
+    const rest = store.filter(g => !(g.name === name && (isKill ? g.cat === cat : g.cat === 9)));
+    if (isKill) saveKills(rest); else saveData(rest);
+    overlay.remove();
+    if (isKill) renderKillArchive(); else renderDrawAll(rest);
+    updateSavedInfo(loadData());
+    try { renderSavedList(); } catch (e) {}
+    try { runStats(); } catch (e) {}
+    toast("已删除 " + label + " 的全部 " + matched.length + " 组资料");
+  };
 }
 let missSel = null;
 function renderMiss(store) {
