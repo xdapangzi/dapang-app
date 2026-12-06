@@ -4850,7 +4850,8 @@ function dcRenderList() {
 function applyDrawForDate(day, z) {
   const store = loadData();
   const kills = loadKills();
-  const jx = store.filter(g => g.cat === 9 && sameDayKey(dayKey(g), day));
+  // 手动补的历史战绩（hintSeed）是用户已人工判定的最终结果，不参与开奖重判
+  const jx = store.filter(g => g.cat === 9 && !g.hintSeed && sameDayKey(dayKey(g), day));
   jx.forEach(g => {
     if (g.zs.includes(z)) { g.mark = "ok"; g.crosses = 0; }
     else { g.mark = "no"; g.crosses = 1; }
