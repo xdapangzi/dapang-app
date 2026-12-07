@@ -2167,8 +2167,7 @@ function renderResult(groups) {
       refBanner +
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
-      (dedupeLine ? '<div style="margin-top:12px;padding:10px 12px;border:1px solid #d7e0ec;background:#f7f9fc;border-radius:8px;font-size:13px;font-weight:700;color:#44546a">' + esc(dedupeLine) + '</div>' : '') +
-      statCopyBox(list);
+      statCopyBox(list, null, dedupeLine ? dedupeLine + "\n" + cLine : undefined);
     textOut += lead + hLine + "\n" + rowsTxt + (dedupeLine ? "\n\n" + dedupeLine : "") + "\n\n\n" + cLine;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
