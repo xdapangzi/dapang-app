@@ -2382,40 +2382,22 @@ function renderResult(groups) {
     textOut += "\n\n\n" + nRowsTxt + "\n\n\n" + nHead + "\n" + nStatTxt;
   }
 
-  // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类放一起，各自统计，只取今天这批资料里符合名字的行。
+  // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
   const st2 = findStreak2Both(_pmStore, scopeTargetFull());
-  const st2WinNames = st2.win;
-  const st2LoseNames = st2.lose;
-  const st2WinRows = st2WinNames.length
-    ? groups.filter(g => g.cat === 9 && st2WinNames.indexOf(g.name) >= 0) : [];
-  const st2LoseRows = st2LoseNames.length
-    ? groups.filter(g => g.cat === 9 && st2LoseNames.indexOf(g.name) >= 0) : [];
-  const st2WinD = st2WinRows.length ? dedupeStat(st2WinRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const st2LoseD = st2LoseRows.length ? dedupeStat(st2LoseRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  if (st2WinRows.length || st2LoseRows.length) {
-    let st2Html = '', st2Txt = '';
-    if (st2WinRows.length) {
-      const wNames = st2WinRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-      const wRowsHtml = st2WinD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-      const wRowsTxt = st2WinD.display.map(g => rowLine(g)).join("\n");
-      const wHead = "🔥 连准2期以上九肖（连续2期以上都中，共" + wNames.length + "家，去重后" + st2WinD.stat.length + "组）";
-      const wStatTxt = "共" + st2WinD.stat.length + "组：" + concStr(stat(st2WinD.stat).cnt) + "。";
-      st2Html += '<div style="font-size:13px;line-height:2.2;color:#333">' + wRowsHtml + '</div>' +
-        statCopyBox(st2WinD.stat, null, wHead + "\n" + wStatTxt);
-      st2Txt += wRowsTxt + "\n\n\n" + wHead + "\n" + wStatTxt;
-    }
-    if (st2LoseRows.length) {
-      const lNames = st2LoseRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-      const lRowsHtml = st2LoseD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-      const lRowsTxt = st2LoseD.display.map(g => rowLine(g)).join("\n");
-      const lHead = "🔥 连错2期以上九肖（连续2期以上都没中，共" + lNames.length + "家，去重后" + st2LoseD.stat.length + "组）";
-      const lStatTxt = "共" + st2LoseD.stat.length + "组：" + concStr(stat(st2LoseD.stat).cnt) + "。";
-      st2Html += '<div style="font-size:13px;line-height:2.2;color:#333;margin-top:12px">' + lRowsHtml + '</div>' +
-        statCopyBox(st2LoseD.stat, null, lHead + "\n" + lStatTxt);
-      st2Txt += "\n\n\n" + lRowsTxt + "\n\n\n" + lHead + "\n" + lStatTxt;
-    }
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' + st2Html + '</div>';
-    textOut += "\n\n\n" + st2Txt;
+  const st2Names = st2.win.concat(st2.lose).filter((v, i, a) => a.indexOf(v) === i);
+  const st2Rows = st2Names.length
+    ? groups.filter(g => g.cat === 9 && st2Names.indexOf(g.name) >= 0) : [];
+  const st2D = st2Rows.length ? dedupeStat(st2Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  if (st2Rows.length) {
+    const qNames = st2Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+    const qRowsHtml = st2D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+    const qRowsTxt = st2D.display.map(g => rowLine(g)).join("\n");
+    const qHead = "🔥 连准2期或连错2期以上九肖（共" + qNames.length + "家，去重后" + st2D.stat.length + "组）";
+    const qStatTxt = "共" + st2D.stat.length + "组：" + concStr(stat(st2D.stat).cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + qRowsHtml + '</div>' +
+      statCopyBox(st2D.stat, null, qHead + "\n" + qStatTxt) + '</div>';
+    textOut += "\n\n\n" + qRowsTxt + "\n\n\n" + qHead + "\n" + qStatTxt;
   }
 
   // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
