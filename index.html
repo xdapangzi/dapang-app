@@ -2023,42 +2023,8 @@ function resetCurrentDay() {
   };
 }
 
-// 🔥 连中4期九肖（热号）判定：
-// 只用「历史」按开奖日判断哪些「资料名」最近4期连中，返回连中的名字集合（不返回历史资料行）。
-// 铁规则：以这份资料的归属日期为固定基准，只查该日期「之前」最近4个开奖日；今天查昨天的资料，也仍用昨天的窗口。
-// 这4期每一期都必须实际录入了资料、且每一期都命中（含当日开奖生肖）。
-// 只要有任何一期断层（没录入）或没中，就不算连中4期——不允许任何断层。
-// 没开奖的日子跳过、不打断连中链。
-// 展示/统计时只取「这批资料」里、名字在集合中的行，一人一行单独统计——绝不把历史资料行堆进来。
-function findStreak4(store, targetFull) {
-  const draws = loadDraws();
-  const targetTs = fullDateTs(targetFull);
-  const drawDays = Object.keys(draws)
-    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
-    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
-  if (drawDays.length < 4) return [];
-  const jx = store.filter(g => g.cat === 9);
-  // name -> { 日期: [该日该名的组] }
-  const byName = {};
-  jx.forEach(g => {
-    const d = g.dateFull || g.date || "";
-    const m = byName[g.name] = byName[g.name] || {};
-    (m[d] = m[d] || []).push(g);
-  });
-  const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
-  const w = drawDays.slice(-4);
-  const names = [];
-  Object.keys(byName).forEach(name => {
-    const dayMap = byName[name];
-    // 严格四天全中：资料日期之前最近4个开奖日，每一期都必须有录入且命中，缺一期或错一期都不算
-    const allHit = w.every(d => (dayMap[d] || []).some(g => hit(g, d)));
-    if (allHit) names.push(name);
-  });
-  return names;
-}
-
 // 🔥 连准2期以上 / 连错2期以上九肖判定：以历史按开奖日判断哪些「资料名」在最近2个开奖日里连续全中或连续全错。
-// 铁规则同连中4期：以资料归属日期为固定基准，只查该日期「之前」最近2个开奖日；今天查昨天的资料，也仍用昨天的窗口。
+// 铁规则：以资料归属日期为固定基准，只查该日期「之前」最近2个开奖日；今天查昨天的资料，也仍用昨天的窗口。
 // 这2期每一期都必须实际录入了资料：特肖在该名9肖里＝中，不在＝错；连续2期全中＝连准2期以上，连续2期全错＝连错2期以上（连3期以上自然也满足最近2期）。
 // 有断层（某期没录入）不算——2期必须都有资料。没开奖的日子跳过、不占窗口。
 // 返回 {win:[连准名字], lose:[连错名字]}；展示/统计时只取「这批资料」里名字在集合中的行。
@@ -2089,41 +2055,6 @@ function findStreak2Both(store, targetFull) {
     else if (allMiss) lose.push(name);
   });
   return { win, lose };
-}
-
-// 🔥 近6期错1期九肖（含全对）：只用「历史」按开奖日判断哪些「资料名」在最近6个开奖日里只错0期或1期。
-// 铁规则同前：以资料归属日期为固定基准，只查该日期「之前」最近6个开奖日；今天查昨天的资料，也仍用昨天的窗口。
-// 这6期每一期都必须实际录入了资料：特肖在该名9肖里＝对，不在＝错；错0期（全对）或错1期（对5期）都算，错2期以上不算。
-// 有断层（某期没录入）不算——6期必须都有资料。没开奖的日子跳过、不占窗口。
-// 展示/统计时只取「这批资料」里、名字在集合中的行，绝不把历史资料行堆进来。
-function findNear6OneMiss(store, targetFull) {
-  const draws = loadDraws();
-  const targetTs = fullDateTs(targetFull);
-  const drawDays = Object.keys(draws)
-    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
-    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
-  if (drawDays.length < 6) return [];
-  const jx = store.filter(g => g.cat === 9);
-  const byName = {};
-  jx.forEach(g => {
-    const d = g.dateFull || g.date || "";
-    const m = byName[g.name] = byName[g.name] || {};
-    (m[d] = m[d] || []).push(g);
-  });
-  const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
-  const w = drawDays.slice(-6);
-  const names = [];
-  Object.keys(byName).forEach(name => {
-    const dayMap = byName[name];
-    let wrong = 0, gap = false;
-    w.forEach(d => {
-      const gs = dayMap[d] || [];
-      if (!gs.length) { gap = true; return; }
-      if (!gs.some(g => hit(g, d))) wrong++;
-    });
-    if (!gap && wrong <= 1) names.push(name);
-  });
-  return names;
 }
 
 // 某名字上三期的实际对错符号：以资料日期为基准往前3个开奖日，从近到远＝昨天/前天/大前天。
@@ -2278,7 +2209,7 @@ function renderResult(groups) {
         const x = "❌上期错 " + noAll.length + "组：" + concStr(stat(noAll).cnt) + "。";
         answerHtml += '<div style="font-size:13px;color:#d33;margin-top:10px">'+x+'</div>';
         textOut += "\n\n" + x;
-        // 连错2期以上/3期以上已并入下方「近6期错1期或连错2期以上」并集统计，此处不再单列
+        // 连错2期以上/3期以上已并入下方「连准2期或连错2期以上」并集统计，此处不再单列
       }
     } else {
       crossKeys.forEach(k => {
@@ -2339,48 +2270,6 @@ function renderResult(groups) {
     exact: t9.list.length - t9.displayList.length,
     merged: t9.displayList.length - t9.statList.length
   });
-
-  // 🔥 连中4期九肖：作为九肖段落里的子统计，展示/统计只取「今天这批资料」里连中名字的行。
-  const streakNames = findStreak4(_pmStore, scopeTargetFull());
-  const streakRows = streakNames.length
-    ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
-    : [];
-  // 连中4期子段同样去重：生肖一样的按1组统计（与④九肖段口径一致），资料行仍全部展示
-  const streakD = streakRows.length ? dedupeStat(streakRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const streakStatRows = streakD.stat;
-  if (streakRows.length) {
-    const sNames = streakRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-    // 展示行用 display（同一家发两遍完全一样的只列一遍；生肖重合的名字不同仍各列一行）
-    const sRowsHtml = streakD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-    const sRowsTxt = streakD.display.map(g => rowLine(g)).join("\n");
-    const sHead = "🔥 连中4期九肖（最近连续4期全中，共" + sNames.length + "家，去重后" + streakStatRows.length + "组）";
-    const sStatTxt = "共" + streakStatRows.length + "组：" + concStr(stat(streakStatRows).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-size:13px;line-height:2.2;color:#333">' + sRowsHtml + '</div>' +
-      statCopyBox(streakStatRows, null, sHead + "\n" + sStatTxt) + '</div>';
-    textOut += "\n\n\n" + sRowsTxt + "\n\n\n" + sHead + "\n" + sStatTxt;
-  }
-
-  // 🔥 近6期错1期 ∪ 连错2期以上（含3期以上）九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
-  const near6Names = findNear6OneMiss(_pmStore, scopeTargetFull());
-  const cross2Names = groups.filter(g => g.cat === 9 && Math.max(1, symOf(g, _pmStore).cross || 0) >= 2).map(g => g.name);
-  const comboNames = near6Names.concat(cross2Names).filter((v, i, a) => a.indexOf(v) === i);
-  const near6Rows = comboNames.length
-    ? groups.filter(g => g.cat === 9 && comboNames.indexOf(g.name) >= 0)
-    : [];
-  const near6D = near6Rows.length ? dedupeStat(near6Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const near6StatRows = near6D.stat;
-  if (near6Rows.length) {
-    const nNames = near6Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-    const nRowsHtml = near6D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-    const nRowsTxt = near6D.display.map(g => rowLine(g)).join("\n");
-    const nHead = "🔥 近6期错1期或连错2期以上九肖（共" + nNames.length + "家，去重后" + near6StatRows.length + "组）";
-    const nStatTxt = "共" + near6StatRows.length + "组：" + concStr(stat(near6StatRows).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-size:13px;line-height:2.2;color:#333">' + nRowsHtml + '</div>' +
-      statCopyBox(near6StatRows, null, nHead + "\n" + nStatTxt) + '</div>';
-    textOut += "\n\n\n" + nRowsTxt + "\n\n\n" + nHead + "\n" + nStatTxt;
-  }
 
   // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
   const st2 = findStreak2Both(_pmStore, scopeTargetFull());
