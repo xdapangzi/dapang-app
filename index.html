@@ -2057,6 +2057,40 @@ function findStreak4(store, targetFull) {
   return names;
 }
 
+// 🔥 连准2期以上 / 连错2期以上九肖判定：以历史按开奖日判断哪些「资料名」在最近2个开奖日里连续全中或连续全错。
+// 铁规则同连中4期：以资料归属日期为固定基准，只查该日期「之前」最近2个开奖日；今天查昨天的资料，也仍用昨天的窗口。
+// 这2期每一期都必须实际录入了资料：特肖在该名9肖里＝中，不在＝错；连续2期全中＝连准2期以上，连续2期全错＝连错2期以上（连3期以上自然也满足最近2期）。
+// 有断层（某期没录入）不算——2期必须都有资料。没开奖的日子跳过、不占窗口。
+// 返回 {win:[连准名字], lose:[连错名字]}；展示/统计时只取「这批资料」里名字在集合中的行。
+function findStreak2Both(store, targetFull) {
+  const draws = loadDraws();
+  const targetTs = fullDateTs(targetFull);
+  const drawDays = Object.keys(draws)
+    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
+    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
+  const win = [], lose = [];
+  if (drawDays.length < 2) return { win, lose };
+  const jx = store.filter(g => g.cat === 9);
+  const byName = {};
+  jx.forEach(g => {
+    const d = g.dateFull || g.date || "";
+    const m = byName[g.name] = byName[g.name] || {};
+    (m[d] = m[d] || []).push(g);
+  });
+  const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
+  const w = drawDays.slice(-2);
+  Object.keys(byName).forEach(name => {
+    const dayMap = byName[name];
+    // 每期都必须实际录入，缺任何一期都不算
+    if (!w.every(d => (dayMap[d] || []).length)) return;
+    const allHit = w.every(d => (dayMap[d] || []).some(g => hit(g, d)));
+    const allMiss = w.every(d => !(dayMap[d] || []).some(g => hit(g, d)));
+    if (allHit) win.push(name);
+    else if (allMiss) lose.push(name);
+  });
+  return { win, lose };
+}
+
 // 🔥 近6期错1期九肖（含全对）：只用「历史」按开奖日判断哪些「资料名」在最近6个开奖日里只错0期或1期。
 // 铁规则同前：以资料归属日期为固定基准，只查该日期「之前」最近6个开奖日；今天查昨天的资料，也仍用昨天的窗口。
 // 这6期每一期都必须实际录入了资料：特肖在该名9肖里＝对，不在＝错；错0期（全对）或错1期（对5期）都算，错2期以上不算。
@@ -2346,6 +2380,42 @@ function renderResult(groups) {
       '<div style="font-size:13px;line-height:2.2;color:#333">' + nRowsHtml + '</div>' +
       statCopyBox(near6StatRows, null, nHead + "\n" + nStatTxt) + '</div>';
     textOut += "\n\n\n" + nRowsTxt + "\n\n\n" + nHead + "\n" + nStatTxt;
+  }
+
+  // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类放一起，各自统计，只取今天这批资料里符合名字的行。
+  const st2 = findStreak2Both(_pmStore, scopeTargetFull());
+  const st2WinNames = st2.win;
+  const st2LoseNames = st2.lose;
+  const st2WinRows = st2WinNames.length
+    ? groups.filter(g => g.cat === 9 && st2WinNames.indexOf(g.name) >= 0) : [];
+  const st2LoseRows = st2LoseNames.length
+    ? groups.filter(g => g.cat === 9 && st2LoseNames.indexOf(g.name) >= 0) : [];
+  const st2WinD = st2WinRows.length ? dedupeStat(st2WinRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const st2LoseD = st2LoseRows.length ? dedupeStat(st2LoseRows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  if (st2WinRows.length || st2LoseRows.length) {
+    let st2Html = '', st2Txt = '';
+    if (st2WinRows.length) {
+      const wNames = st2WinRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+      const wRowsHtml = st2WinD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+      const wRowsTxt = st2WinD.display.map(g => rowLine(g)).join("\n");
+      const wHead = "🔥 连准2期以上九肖（连续2期以上都中，共" + wNames.length + "家，去重后" + st2WinD.stat.length + "组）";
+      const wStatTxt = "共" + st2WinD.stat.length + "组：" + concStr(stat(st2WinD.stat).cnt) + "。";
+      st2Html += '<div style="font-size:13px;line-height:2.2;color:#333">' + wRowsHtml + '</div>' +
+        statCopyBox(st2WinD.stat, null, wHead + "\n" + wStatTxt);
+      st2Txt += wRowsTxt + "\n\n\n" + wHead + "\n" + wStatTxt;
+    }
+    if (st2LoseRows.length) {
+      const lNames = st2LoseRows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+      const lRowsHtml = st2LoseD.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+      const lRowsTxt = st2LoseD.display.map(g => rowLine(g)).join("\n");
+      const lHead = "🔥 连错2期以上九肖（连续2期以上都没中，共" + lNames.length + "家，去重后" + st2LoseD.stat.length + "组）";
+      const lStatTxt = "共" + st2LoseD.stat.length + "组：" + concStr(stat(st2LoseD.stat).cnt) + "。";
+      st2Html += '<div style="font-size:13px;line-height:2.2;color:#333;margin-top:12px">' + lRowsHtml + '</div>' +
+        statCopyBox(st2LoseD.stat, null, lHead + "\n" + lStatTxt);
+      st2Txt += "\n\n\n" + lRowsTxt + "\n\n\n" + lHead + "\n" + lStatTxt;
+    }
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' + st2Html + '</div>';
+    textOut += "\n\n\n" + st2Txt;
   }
 
   // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
