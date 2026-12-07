@@ -2279,20 +2279,7 @@ function renderResult(groups) {
         const x = "❌上期错 " + noAll.length + "组：" + concStr(stat(noAll).cnt) + "。";
         answerHtml += '<div style="font-size:13px;color:#d33;margin-top:10px">'+x+'</div>';
         textOut += "\n\n" + x;
-        // 附加区分：其中连错2期及以上的单独点一下（只有1组时不单独列，避免单薄）
-        const deep = noAll.filter(g => Math.max(1, symOf(g, _pmStore).cross || 1) >= 2);
-        if (deep.length >= 2) {
-          const d = "其中连错2期以上 " + deep.length + "组：" + concStr(stat(deep).cnt) + "。";
-          answerHtml += '<div style="font-size:13px;color:#d33;margin-top:6px;opacity:.85">'+d+'</div>';
-          textOut += "\n" + d;
-        }
-        // 附加区分：其中连错3期及以上的单独统计（跟连错放在一起）
-        const deep3 = noAll.filter(g => Math.max(1, symOf(g, _pmStore).cross || 1) >= 3);
-        if (deep3.length) {
-          const d3 = "其中连错3期以上 " + deep3.length + "组：" + concStr(stat(deep3).cnt) + "。";
-          answerHtml += '<div style="font-size:13px;color:#d33;margin-top:6px;opacity:.85">'+d3+'</div>';
-          textOut += "\n" + d3;
-        }
+        // 连错2期以上/3期以上已并入下方「近5期错1期或连错2期以上」并集统计，此处不再单列
       }
     } else {
       crossKeys.forEach(k => {
@@ -2375,10 +2362,12 @@ function renderResult(groups) {
     textOut += "\n\n\n" + sRowsTxt + "\n\n\n" + sHead + "\n" + sStatTxt;
   }
 
-  // 🔥 近5期错1期九肖（含全对）：独立子统计，展示/统计只取「今天这批资料」里符合名字的行。
+  // 🔥 近5期错1期 ∪ 连错2期以上（含3期以上）九肖：三类取并集统一统计，只取今天这批资料里符合名字的行。
   const near5Names = findNear5OneMiss(_pmStore, scopeTargetFull());
-  const near5Rows = near5Names.length
-    ? groups.filter(g => g.cat === 9 && near5Names.indexOf(g.name) >= 0)
+  const cross2Names = groups.filter(g => g.cat === 9 && Math.max(1, symOf(g, _pmStore).cross || 0) >= 2).map(g => g.name);
+  const comboNames = near5Names.concat(cross2Names).filter((v, i, a) => a.indexOf(v) === i);
+  const near5Rows = comboNames.length
+    ? groups.filter(g => g.cat === 9 && comboNames.indexOf(g.name) >= 0)
     : [];
   const near5D = near5Rows.length ? dedupeStat(near5Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
   const near5StatRows = near5D.stat;
@@ -2386,7 +2375,7 @@ function renderResult(groups) {
     const nNames = near5Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
     const nRowsHtml = near5D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
     const nRowsTxt = near5D.display.map(g => rowLine(g)).join("\n");
-    const nHead = "🔥 近5期错1期九肖（最近5期只错0或1期，共" + nNames.length + "家，去重后" + near5StatRows.length + "组）";
+    const nHead = "🔥 近5期错1期或连错2期以上九肖（共" + nNames.length + "家，去重后" + near5StatRows.length + "组）";
     const nStatTxt = "共" + near5StatRows.length + "组：" + concStr(stat(near5StatRows).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + nRowsHtml + '</div>' +
