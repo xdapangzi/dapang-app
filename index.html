@@ -2741,7 +2741,7 @@ function ruleFestNextCond(fest, recs, z) {
 /* 每年这一天（当天没开奖就顺延最近一期）起 P 期内开出该生肖，且每年不落空
    P=1 只看当期；P=2、3 看当月起几期内，任一期开出就算 */
 function ruleKv(k) { const p = String(k).replace(/^R/, "").split("-"); return parseInt(p[0], 10) * 100 + parseInt(p[1], 10); }
-function ruleAllList(recs, lunar, P, need) {
+function ruleAllList(recs, lunar, P, need, excludeToday) {
   P = P || 1;
   need = need || 1;
   const asc = ruleAsc(recs), dates = asc.map(r => String(r.d));
@@ -2758,7 +2758,7 @@ function ruleAllList(recs, lunar, P, need) {
     const arr = [];
     for (let y = ruleYearMax; y >= ruleYearMin && arr.length < RULE_YEARS; y--) {
       const day = y + "-" + k;
-      if (day > todayStr) continue;
+      if (excludeToday ? day >= todayStr : day > todayStr) continue;
       arr.push(day);
     }
     return arr.reverse();
@@ -2774,7 +2774,7 @@ function ruleAllList(recs, lunar, P, need) {
   if (lunar) {
     if (!LUNAR) return [];
     Object.keys(LUNAR).forEach(d => {
-      if (String(d) > todayStr) return;
+      if (excludeToday ? String(d) >= todayStr : String(d) > todayStr) return;
       const k = LUNAR[d];
       if (!k || String(k).charAt(0) === "R") return;
       (groups[k] = groups[k] || []).push(d);
@@ -3096,7 +3096,6 @@ async function openRuleModal() {
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 async function showDayNotice() {
   if (localStorage.getItem("sx_notice_on") === "0") return;
-  if (nowMin() >= 9 * 60 + 30) return;   /* 9:30 之后不再弹提醒，改看开奖结果 */
   const today = isoToday();
   if (document.getElementById("dayTip")) return;
   const rules = await loadRules();
@@ -3125,13 +3124,13 @@ async function showDayNotice() {
     /* 第一优先：当期就开 */
     for (let i = 0; i < modes.length && !got; i++) {
       if (!keys[i]) continue;
-      const one = ruleAllList(recs, modes[i], 1).filter(v => v.k === keys[i])[0];
+      const one = ruleAllList(recs, modes[i], 1, 1, true).filter(v => v.k === keys[i])[0];
       if (one) got = { lb: p[0], mode: modes[i], label: one.label, n: one.n, z: one.z, w: 1 };
     }
     /* 没有当期就开，往三期内看：每年这 3 期里至少中 2 期才算（一年中 1 次可能是偶然） */
     for (let i = 0; i < modes.length && !got; i++) {
       if (!keys[i]) continue;
-      const three = ruleAllList(recs, modes[i], 3, 2).filter(v => v.k === keys[i])[0];
+      const three = ruleAllList(recs, modes[i], 3, 2, true).filter(v => v.k === keys[i])[0];
       if (three) got = { lb: p[0], mode: modes[i], label: three.label, n: three.n, z: three.z, w: 3 };
     }
     if (!got) return;
@@ -5048,11 +5047,9 @@ if (loadData().length) {
   document.getElementById("result").innerHTML =
     '<div class="empty">已恢复 ' + loadData().length + ' 组已保存资料，点「开始统计」统一归类查看结果</div>';
 }
-// 今日提示：延迟一点，先让首页渲染完，再拉数据算今天的历史
+// 今日提示：全天打开都弹提醒窗口（口径=不含当天连续6年），先让首页渲染完再算
 setTimeout(() => {
-  const m = nowMin();
-  if (m < 9 * 60 + 30) showDayNotice().catch(() => {});
-  else if (m >= 9 * 60 + 40) showDayResult().catch(() => {});
+  showDayNotice().catch(() => {});
 }, 600);
 // 夜间 23:30-24:00 自动存档当天汇总（页面开着时生效）
 startNightlyWatcher();
