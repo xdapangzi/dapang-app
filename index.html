@@ -1824,9 +1824,6 @@ function buildVerifySegments(list, zsOf) {
   };
   const t8 = dedup(byTier["八肖"] || []), t9 = dedup(byTier["九肖"] || []),
         t67 = dedup(byTier["六七肖"] || []), tOther = dedup(byTier["其他"] || []);
-  const _vStore = loadData();
-  const VPM = (x) => symOf(x, _vStore).mark || "";
-  const ok9 = t9.filter(x => VPM(x) === "ok"), no9 = t9.filter(x => VPM(x) === "no");
   const main = t8.concat(t9);
   const allDedup = t8.concat(t9).concat(t67).concat(tOther);
   const bichu = allDedup.filter(x => /必出|必开/.test(x.name));
@@ -1835,8 +1832,6 @@ function buildVerifySegments(list, zsOf) {
   if (t8.length) add("八肖去重", t8, 8);
   if (t9.length) {
     add("九肖去重", t9, 9);
-    if (ok9.length) add("上期✅", ok9, 9);
-    if (no9.length) add("上期❌", no9, 9);
   }
   if (main.length) add("合计八＋九", main, null);
   if (t67.length) add("六七肖", t67, null);
@@ -2145,7 +2140,7 @@ function renderResult(groups) {
   let textOut = "【分类统计结果】";
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
-  // 结论后再按连错期数分组：上期✅ / 连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
+  // 结论后再按连错期数分组（非九肖档）：连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
   const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly, dedupeInfo) => {
     if (!list.length) return;
     // 展示行：九肖用「全部资料行」（生肖相同也不删）；其他档次与统计口径一致
@@ -2194,24 +2189,13 @@ function renderResult(groups) {
         }
       }
     } else {
-    const okL = [], crossMap = {};
+    const crossMap = {};
     list.forEach(g => {
       const sym = symOf(g, _pmStore);
-      if (sym.mark === "ok") okL.push(g);
-      else if (sym.mark === "no") { const k = Math.max(1, sym.cross); (crossMap[k] = crossMap[k] || []).push(g); }
+      if (sym.mark === "no") { const k = Math.max(1, sym.cross); (crossMap[k] = crossMap[k] || []).push(g); }
     });
-    if (okL.length) { const x = "✅上期对 " + okL.length + "组：" + concStr(stat(okL).cnt) + "。"; answerHtml += '<div style="font-size:13px;color:#2e9e5b;margin-top:14px">'+x+'</div>'; textOut += (missClusters && missClusters.length ? "\n\n\n" : "\n\n") + x; }
     const crossKeys = Object.keys(crossMap).map(Number).sort((a,b)=>a-b);
-    if (simpleCross) {
-      // 九肖口径：不分连错期数，所有❌合成一句「上期错 N组：生肖次数」
-      const noAll = crossKeys.reduce((a,k)=>a.concat(crossMap[k]), []);
-      if (noAll.length) {
-        const x = "❌上期错 " + noAll.length + "组：" + concStr(stat(noAll).cnt) + "。";
-        answerHtml += '<div style="font-size:13px;color:#d33;margin-top:10px">'+x+'</div>';
-        textOut += "\n\n" + x;
-        // 连错2期以上/3期以上已并入下方「连准2期或连错2期以上」并集统计，此处不再单列
-      }
-    } else {
+    if (!simpleCross) {
       crossKeys.forEach(k => {
         const arr = crossMap[k];
         const x = "❌".repeat(k) + " 连错" + k + "期 " + arr.length + "组：" + concStr(stat(arr).cnt) + "。";
@@ -2243,7 +2227,7 @@ function renderResult(groups) {
     return picked;
   };
   // 独立段落：标题 + 资料行（不隐藏）+ 可复制统计框
-  // 统计口径与④九肖段一致：生肖组合一样的按1组算（代表优先取上期❌的），资料行仍全部展示
+  // 统计口径与④九肖段一致：生肖组合一样的按1组算（代表优先取错的那条），资料行仍全部展示
   const batchSeg = (title, picked) => {
     if (!picked.length) return;
     const d = dedupeStat(picked, _pmStore);
@@ -2264,7 +2248,7 @@ function renderResult(groups) {
   // ===== 段落 3：所有八肖（仅供参考）=====
   if (t8) seg("③ 所有八肖", t8.statList, null, t8.displayList, false, true, true);
 
-  // ===== 段落 4：九肖（资料全留、生肖相同按一组统计，错的只报「上期错」总数）=====
+  // ===== 段落 4：九肖（资料全留、生肖相同按一组统计）=====
   if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true, false, false, {
     original: t9.list.length,
     exact: t9.list.length - t9.displayList.length,
@@ -2377,11 +2361,7 @@ function renderResult(groups) {
     any = true;
     const list = t.list; // 全部组（明细展示用）
     const sList = t.statList; // 去重后参与统计的组
-    const okList = sList.filter(g => PM(g) === "ok");
-    const noList = sList.filter(g => PM(g) === "no");
-    // 八肖不判上期对错，标题里也不显示 ✅/❌ 计数
-    const hasMark = t.key !== "八肖" && okList.length + noList.length > 0;
-    const { cnt, okCnt, noCnt } = stat(sList);
+    const { cnt } = stat(sList);
     const max = Math.max(1, ...Object.values(cnt));
 
     const sec = document.createElement("div");
@@ -2390,19 +2370,16 @@ function renderResult(groups) {
       '<div class="cat-title"><span class="badge">' + t.label + '</span>' +
       '<span class="cnt">' + sList.length + ' 组（按一组统计' +
       (t.removed.length ? '，其中 ' + t.removed.length + ' 组重复未计入' : '') + '）' +
-      (hasMark ? ' · 上期✅ ' + okList.length + ' 组 · 上期❌ ' + noList.length + ' 组' +
-        (sList.length - okList.length - noList.length > 0 ? ' · 无上期 ' + (sList.length - okList.length - noList.length) + ' 组' : '') : '') +
       '</span></div>';
 
     let agg = "";
     ZODIACS.slice()
       .sort((a, b) => cnt[b] - cnt[a])
       .forEach(z => {
-      const sub = hasMark ? '<span class="sub">(上期✅' + okCnt[z] + '/❌' + noCnt[z] + ')</span>' : "";
       agg += '<div class="agg-item' + (cnt[z] === list.length ? ' top' : '') + '">' +
              '<span class="bz">' + z + '</span>' +
              '<span class="bar-track"><span class="bar-fill" style="width:' + (cnt[z]/max*100) + '%"></span></span>' +
-             '<span class="bn">' + cnt[z] + '</span>' + sub + '</div>';
+             '<span class="bn">' + cnt[z] + '</span></div>';
     });
     sec.innerHTML += '<div class="agg">' + agg + '</div>';
 
