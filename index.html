@@ -2025,13 +2025,17 @@ function resetCurrentDay() {
 
 // 🔥 连中3期九肖（热号）判定：
 // 只用「历史」按开奖日判断哪些「资料名」最近3期连中，返回连中的名字集合（不返回历史资料行）。
-// 铁规则：最近3个开奖日，这3期每一期都必须实际录入了资料、且每一期都命中（含当日开奖生肖）。
+// 铁规则：以这份资料的归属日期为固定基准，只查该日期「之前」最近3个开奖日；今天查昨天的资料，也仍用昨天的窗口。
+// 这3期每一期都必须实际录入了资料、且每一期都命中（含当日开奖生肖）。
 // 只要有任何一期断层（没录入）或没中，就不算连中3期——不允许任何断层。
 // 没开奖的日子跳过、不打断连中链。
-// 展示/统计时只取「今天这批资料」里、名字在集合中的行，一人一行单独统计——绝不把历史资料行堆进来。
-function findStreak3(store) {
+// 展示/统计时只取「这批资料」里、名字在集合中的行，一人一行单独统计——绝不把历史资料行堆进来。
+function findStreak3(store, targetFull) {
   const draws = loadDraws();
-  const drawDays = Object.keys(draws).filter(d => draws[d]).sort((a, b) => fullDateTs(a) - fullDateTs(b));
+  const targetTs = fullDateTs(targetFull);
+  const drawDays = Object.keys(draws)
+    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
+    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
   if (drawDays.length < 3) return [];
   const jx = store.filter(g => g.cat === 9);
   // name -> { 日期: [该日该名的组] }
@@ -2046,7 +2050,7 @@ function findStreak3(store) {
   const names = [];
   Object.keys(byName).forEach(name => {
     const dayMap = byName[name];
-    // 严格三天全中：最近3个开奖日，每一期都必须有录入且命中，缺一期或错一期都不算
+    // 严格三天全中：资料日期之前最近3个开奖日，每一期都必须有录入且命中，缺一期或错一期都不算
     const allHit = w.every(d => (dayMap[d] || []).some(g => hit(g, d)));
     if (allHit) names.push(name);
   });
@@ -2254,7 +2258,7 @@ function renderResult(groups) {
   });
 
   // 🔥 连中3期九肖：作为九肖段落里的子统计，展示/统计只取「今天这批资料」里连中名字的行。
-  const streakNames = findStreak3(_pmStore);
+  const streakNames = findStreak3(_pmStore, scopeTargetFull());
   const streakRows = streakNames.length
     ? groups.filter(g => g.cat === 9 && streakNames.indexOf(g.name) >= 0)
     : [];
