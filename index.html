@@ -2092,18 +2092,18 @@ function findNear5OneMiss(store, targetFull) {
   return names;
 }
 
-// 🔥 近8期对6期九肖：只用「历史」按开奖日判断哪些「资料名」在最近8个开奖日里对6期及以上。
-// 铁规则同前：以资料归属日期为固定基准，只查该日期「之前」最近8个开奖日；今天查昨天的资料，也仍用昨天的窗口。
-// 这8期每一期都必须实际录入了资料：特肖在该名9肖里＝对，不在＝错；对6期及以上（错0/1/2期）都算，错3期以上不算。
-// 有断层（某期没录入）不算——8期必须都有资料。没开奖的日子跳过、不占窗口。
+// 🔥 近6期错1期九肖（含全对）：只用「历史」按开奖日判断哪些「资料名」在最近6个开奖日里只错0期或1期。
+// 铁规则同前：以资料归属日期为固定基准，只查该日期「之前」最近6个开奖日；今天查昨天的资料，也仍用昨天的窗口。
+// 这6期每一期都必须实际录入了资料：特肖在该名9肖里＝对，不在＝错；错0期（全对）或错1期（对5期）都算，错2期以上不算。
+// 有断层（某期没录入）不算——6期必须都有资料。没开奖的日子跳过、不占窗口。
 // 展示/统计时只取「这批资料」里、名字在集合中的行，绝不把历史资料行堆进来。
-function findNear8Hit6(store, targetFull) {
+function findNear6OneMiss(store, targetFull) {
   const draws = loadDraws();
   const targetTs = fullDateTs(targetFull);
   const drawDays = Object.keys(draws)
     .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
     .sort((a, b) => fullDateTs(a) - fullDateTs(b));
-  if (drawDays.length < 8) return [];
+  if (drawDays.length < 6) return [];
   const jx = store.filter(g => g.cat === 9);
   const byName = {};
   jx.forEach(g => {
@@ -2112,17 +2112,17 @@ function findNear8Hit6(store, targetFull) {
     (m[d] = m[d] || []).push(g);
   });
   const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
-  const w = drawDays.slice(-8);
+  const w = drawDays.slice(-6);
   const names = [];
   Object.keys(byName).forEach(name => {
     const dayMap = byName[name];
-    let right = 0, gap = false;
+    let wrong = 0, gap = false;
     w.forEach(d => {
       const gs = dayMap[d] || [];
       if (!gs.length) { gap = true; return; }
-      if (gs.some(g => hit(g, d))) right++;
+      if (!gs.some(g => hit(g, d))) wrong++;
     });
-    if (!gap && right >= 6) names.push(name);
+    if (!gap && wrong <= 1) names.push(name);
   });
   return names;
 }
@@ -2387,22 +2387,22 @@ function renderResult(groups) {
     textOut += "\n\n\n" + nRowsTxt + "\n\n\n" + nHead + "\n" + nStatTxt;
   }
 
-  // 🔥 近8期对6期九肖：独立子统计，展示/统计只取「今天这批资料」里符合名字的行。
-  const near8Names = findNear8Hit6(_pmStore, scopeTargetFull());
-  const near8Rows = near8Names.length
-    ? groups.filter(g => g.cat === 9 && near8Names.indexOf(g.name) >= 0)
+  // 🔥 近6期错1期九肖：独立子统计，展示/统计只取「今天这批资料」里符合名字的行。
+  const near6Names = findNear6OneMiss(_pmStore, scopeTargetFull());
+  const near6Rows = near6Names.length
+    ? groups.filter(g => g.cat === 9 && near6Names.indexOf(g.name) >= 0)
     : [];
-  const near8D = near8Rows.length ? dedupeStat(near8Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const near8StatRows = near8D.stat;
-  if (near8Rows.length) {
-    const eNames = near8Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-    const eRowsHtml = near8D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-    const eRowsTxt = near8D.display.map(g => rowLine(g)).join("\n");
-    const eHead = "🔥 近8期对6期九肖（最近8期对6期及以上，共" + eNames.length + "家，去重后" + near8StatRows.length + "组）";
-    const eStatTxt = "共" + near8StatRows.length + "组：" + concStr(stat(near8StatRows).cnt) + "。";
+  const near6D = near6Rows.length ? dedupeStat(near6Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const near6StatRows = near6D.stat;
+  if (near6Rows.length) {
+    const eNames = near6Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+    const eRowsHtml = near6D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+    const eRowsTxt = near6D.display.map(g => rowLine(g)).join("\n");
+    const eHead = "🔥 近6期错1期九肖（最近6期只错0或1期，共" + eNames.length + "家，去重后" + near6StatRows.length + "组）";
+    const eStatTxt = "共" + near6StatRows.length + "组：" + concStr(stat(near6StatRows).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + eRowsHtml + '</div>' +
-      statCopyBox(near8StatRows, null, eHead + "\n" + eStatTxt) + '</div>';
+      statCopyBox(near6StatRows, null, eHead + "\n" + eStatTxt) + '</div>';
     textOut += "\n\n\n" + eRowsTxt + "\n\n\n" + eHead + "\n" + eStatTxt;
   }
 
