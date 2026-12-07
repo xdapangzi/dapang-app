@@ -2057,6 +2057,41 @@ function findStreak4(store, targetFull) {
   return names;
 }
 
+// 🔥 近5期错1期九肖（含全对）：只用「历史」按开奖日判断哪些「资料名」在最近5个开奖日里只错0期或1期。
+// 铁规则同连中4期：以资料归属日期为固定基准，只查该日期「之前」最近5个开奖日；今天查昨天的资料，也仍用昨天的窗口。
+// 这5期每一期都必须实际录入了资料：特肖在该名9肖里＝对，不在＝错；错0期（全对）或错1期（对4期）都算，错2期以上不算。
+// 有断层（某期没录入）不算——5期必须都有资料。没开奖的日子跳过、不占窗口。
+// 展示/统计时只取「这批资料」里、名字在集合中的行，绝不把历史资料行堆进来。
+function findNear5OneMiss(store, targetFull) {
+  const draws = loadDraws();
+  const targetTs = fullDateTs(targetFull);
+  const drawDays = Object.keys(draws)
+    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
+    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
+  if (drawDays.length < 5) return [];
+  const jx = store.filter(g => g.cat === 9);
+  const byName = {};
+  jx.forEach(g => {
+    const d = g.dateFull || g.date || "";
+    const m = byName[g.name] = byName[g.name] || {};
+    (m[d] = m[d] || []).push(g);
+  });
+  const hit = (g, d) => g.zs.indexOf(draws[d]) >= 0;
+  const w = drawDays.slice(-5);
+  const names = [];
+  Object.keys(byName).forEach(name => {
+    const dayMap = byName[name];
+    let wrong = 0, gap = false;
+    w.forEach(d => {
+      const gs = dayMap[d] || [];
+      if (!gs.length) { gap = true; return; }
+      if (!gs.some(g => hit(g, d))) wrong++;
+    });
+    if (!gap && wrong <= 1) names.push(name);
+  });
+  return names;
+}
+
 // 某名字上三期的实际对错符号：以资料日期为基准往前3个开奖日，从近到远＝昨天/前天/大前天。
 // 判定口径与九肖统计一致：当天开奖特肖在该名9肖里＝✅，不在＝❌；那天该名没资料或没开奖＝·。
 function last3Marks(name, targetFull, store) {
@@ -2298,7 +2333,26 @@ function renderResult(groups) {
     textOut += "\n\n\n" + sRowsTxt + "\n\n\n" + sHead + "\n" + sStatTxt;
   }
 
-  // ===== 杀肖统计（独立档案；紧挨连中4期九肖下方）=====
+  // 🔥 近5期错1期九肖（含全对）：独立子统计，展示/统计只取「今天这批资料」里符合名字的行。
+  const near5Names = findNear5OneMiss(_pmStore, scopeTargetFull());
+  const near5Rows = near5Names.length
+    ? groups.filter(g => g.cat === 9 && near5Names.indexOf(g.name) >= 0)
+    : [];
+  const near5D = near5Rows.length ? dedupeStat(near5Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const near5StatRows = near5D.stat;
+  if (near5Rows.length) {
+    const nNames = near5Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
+    const nRowsHtml = near5D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
+    const nRowsTxt = near5D.display.map(g => rowLine(g)).join("\n");
+    const nHead = "🔥 近5期错1期九肖（最近5期只错0或1期，共" + nNames.length + "家，去重后" + near5StatRows.length + "组）";
+    const nStatTxt = "共" + near5StatRows.length + "组：" + concStr(stat(near5StatRows).cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + nRowsHtml + '</div>' +
+      statCopyBox(near5StatRows, null, nHead + "\n" + nStatTxt) + '</div>';
+    textOut += "\n\n\n" + nRowsTxt + "\n\n\n" + nHead + "\n" + nStatTxt;
+  }
+
+  // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
   // 独立资料库，不混入九肖；开的特肖在杀肖里=错，不在=对。
   const killAll = loadKills();
   const killTarget = scopeTargetFull();
