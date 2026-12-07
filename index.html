@@ -2057,6 +2057,23 @@ function findStreak3(store, targetFull) {
   return names;
 }
 
+// 某名字上三期的实际对错符号：以资料日期为基准往前3个开奖日，从近到远＝昨天/前天/大前天。
+// 判定口径与九肖统计一致：当天开奖特肖在该名9肖里＝✅，不在＝❌；那天该名没资料或没开奖＝·。
+function last3Marks(name, targetFull, store) {
+  const draws = loadDraws();
+  const targetTs = fullDateTs(targetFull);
+  const days = Object.keys(draws)
+    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
+    .sort((a, b) => fullDateTs(b) - fullDateTs(a))   // 近→远
+    .slice(0, 3);
+  const list = store || loadData();
+  return days.map(d => {
+    const g = list.find(x => x.name === name && x.cat === 9 && sameDayKey(x.dateFull || x.date, d));
+    if (!g || !draws[d]) return "·";
+    return g.zs.indexOf(draws[d]) >= 0 ? "✅" : "❌";
+  }).join("");
+}
+
 function renderResult(groups) {
   const result = document.getElementById("result");
   const totalsEl = document.getElementById("totals");
@@ -2156,7 +2173,11 @@ function renderResult(groups) {
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
-        c.arr.map(g => /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖").join("、") + "）");
+        c.arr.map(g => {
+          const nm = /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖";
+          const seq = last3Marks(g.name, scopeTargetFull(), _pmStore);
+          return nm + (seq ? " " + seq : "");
+        }).join("、") + "）");
       const mHead = "缺的三肖相同的：";
       answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:2;color:#44546a">' +
         '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
