@@ -2258,8 +2258,9 @@ function renderResult(groups) {
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
   // 结论后再按连错期数分组（非九肖档）：连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
-  const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly, dedupeInfo) => {
+  const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly, dedupeInfo, bottomMargin) => {
     if (!list.length) return;
+    const bm = (bottomMargin == null ? 40 : bottomMargin);
     // 展示行：九肖用「全部资料行」（生肖相同也不删）；其他档次与统计口径一致
     const disp = (displayList && displayList.length) ? displayList : list;
     const s2 = stat(list);
@@ -2275,7 +2276,7 @@ function renderResult(groups) {
     // 版式间距：首档前空3行；资料行紧邻；资料→结论空2行；结论→缺三肖空1行；缺三肖→✅空2行
     const lead = textOut === "【分类统计结果】" ? "\n\n\n\n" : "\n\n\n";
     const refBanner = '';
-    answerHtml += '<div class="vseg" style="' + (refOnly ? 'margin:16px 0 40px;border:1px solid #ffccc7;background:#fffafa;border-radius:10px;padding:14px 16px' : 'margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px') + '">' +
+    answerHtml += '<div class="vseg" style="margin:16px 0 ' + bm + 'px;' + (refOnly ? 'border:1px solid #ffccc7;background:#fffafa;border-radius:10px;padding:14px 16px' : 'border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px') + '">' +
       refBanner +
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
@@ -2369,47 +2370,23 @@ function renderResult(groups) {
   if (t8) seg("③ 所有八肖", t8.statList, null, t8.displayList, false, true, true);
 
   // ===== 段落 4：九肖（资料全留、生肖相同按一组统计）=====
+  // 资料展示顺序：✅（上一期对）→ 上期错1个 → 错2个 → 错3个 → 错4个 … 依次往下；无判定的排最后
+  if (t9) {
+    const _ord9 = g => {
+      const s = symOf(g, _pmStore);
+      if (s.mark === "ok") return 0;
+      if (s.mark === "no") return Math.max(1, s.cross || 1);
+      return 999;
+    };
+    t9.displayList = t9.displayList.slice().sort((a, b) => _ord9(a) - _ord9(b));
+  }
   if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true, false, false, {
     original: t9.list.length,
     exact: t9.list.length - t9.displayList.length,
     merged: t9.displayList.length - t9.statList.length
-  });
+  }, 12);
 
-  // ===== 段落 4-2：十肖（独立段）=====
-  // 口径同杀肖：资料行全部展示（带✅/❌），但生肖统计、缺两肖分组只算「上一期对」的十肖，上一期错的不计入。
-  // 判定用 symOf（上一期同名同档的实际判定，行尾符号同源）；上一期对=ok。
-  const t10 = tiers.find(t => t.key === "十肖");
-  if (t10) {
-    // 资料行：全部展示（生肖相同也不删行，带上一期符号）
-    const rowsHtml = t10.displayList.map(g => '<div>' + rowLine(g) + '</div>').join('');
-    const rowsTxt = t10.displayList.map(g => rowLine(g)).join("\n");
-    // 统计：只取「上一期对」的十肖，去重后按生肖计数
-    const okRows = t10.list.filter(g => symOf(g, _pmStore).mark === "ok");
-    const okD = dedupeStat(okRows, _pmStore);
-    const okS = stat(okD.stat);
-    const okHead = "④-2 十肖（共" + t10.list.length + "条，上一期对" + okRows.length + "条）";
-    const okTxt = okHead + "\n共" + t10.list.length + "条 → 上一期对的有" + okRows.length + "条（去重后" + okD.stat.length + "组）：" + concStr(okS.cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + okHead + '</div>' +
-      '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
-      statCopyBox(okD.stat, null, okTxt) + '</div>';
-    textOut += "\n\n\n" + rowsTxt + "\n\n\n" + okTxt;
-    // 缺两肖相同的分组：同样只算上一期对的
-    if (okD.clusters && okD.clusters.length) {
-      const mLines = okD.clusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
-        c.arr.map(g => {
-          const nm = /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖";
-          const seq = last3Marks(g.name, scopeTargetFull(), _pmStore);
-          return nm + (seq ? " " + seq : "");
-        }).join("、") + "）");
-      const mHead = "缺的两肖相同的：";
-      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:2;color:#44546a">' +
-        '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
-      textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
-    }
-  }
-
-  // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
+  // 🔥 紧接「缺的三肖相同的」下方：连准2期以上 ∪ 连错2期以上九肖，两类取并集统一统计，只取今天这批资料里符合名字的行。
   const st2 = findStreak2Both(_pmStore, scopeTargetFull());
   const st2Names = st2.win.concat(st2.lose).filter((v, i, a) => a.indexOf(v) === i);
   const st2Rows = st2Names.length
@@ -2417,14 +2394,12 @@ function renderResult(groups) {
   const st2D = st2Rows.length ? dedupeStat(st2Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
   if (st2Rows.length) {
     const qNames = st2Rows.map(g => g.name).filter((v,i,a)=>a.indexOf(v)===i);
-    const qRowsHtml = st2D.display.map(g => '<div>' + esc(rowLine(g)) + '</div>').join('');
-    const qRowsTxt = st2D.display.map(g => rowLine(g)).join("\n");
     const qHead = "🔥 连准2期或连错2期以上九肖（共" + qNames.length + "家，去重后" + st2D.stat.length + "组）";
     const qStatTxt = "共" + st2D.stat.length + "组：" + concStr(stat(st2D.stat).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-size:13px;line-height:2.2;color:#333">' + qRowsHtml + '</div>' +
+    // 资料展示已在「④ 九肖」出现一次，此处只给统计结果，不重复列资料行
+    answerHtml += '<div class="vseg" style="margin:0 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
       statCopyBox(st2D.stat, null, qHead + "\n" + qStatTxt) + '</div>';
-    textOut += "\n\n\n" + qRowsTxt + "\n\n\n" + qHead + "\n" + qStatTxt;
+    textOut += "\n\n\n" + qHead + "\n" + qStatTxt;
   }
 
   // 🔥 十肖＋连对三期九肖合并统计：十肖沿用「只算上一期对」，九肖只取连对三期；两组去重后合并，按生肖次数从多到少。
