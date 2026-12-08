@@ -1650,7 +1650,8 @@ function renderKillArchive() {
     }
     html += "<div class='draw-card'>" +
       "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
-      "<span class='draw-del' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
+      "<span class='draw-backup" + (isBackup9(id.name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(id.name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isBackup9(id.name) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
     const detail = rows.map(d => {
       const g = dayMap[d], win = draws[d], mk = markOf(g);
