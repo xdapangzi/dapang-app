@@ -901,12 +901,12 @@ function parseLine(line, n2z, idx) {
   return { name, raw: line, zs, cat, labelCat, labeled: !!lm, mismatch, mark, crosses, hintMark, hintCross, hintSeq, missing, key: zs.sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("") };
 }
 
-// 杀肖资料独立解析：支持「心水杀一肖狗」「403杀两肖马蛇」「0649一肖杀龙」
+// 杀肖资料独立解析：支持「心水杀一肖狗」「403杀两肖马蛇」「0649一肖杀龙」「123杀龙虎兔」（不带"肖"字也认）
 // 返回 null 表示这行不是杀肖资料，交回普通九肖/八肖解析。
 function parseKillLine(line, idx) {
   let s = String(line || "").trim();
   if (!s || /^大胖$/.test(s) || /^\d{4}年\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2}$/.test(s)) return null;
-  const m = s.match(/^(.*?)(?:杀\s*(一|二|两|三|四|五|六|七|八|九|十)?\s*肖|(一|二|两|三|四|五|六|七|八|九|十)?\s*肖\s*杀)\s*([鼠牛虎兔龙蛇马羊猴鸡狗猪]+)\s*([✅✔❌×✗]*)\s*$/);
+  const m = s.match(/^(.*?)(?:杀\s*(?:(一|二|两|三|四|五|六|七|八|九|十)?\s*肖)?|(一|二|两|三|四|五|六|七|八|九|十)?\s*肖\s*杀)\s*([鼠牛虎兔龙蛇马羊猴鸡狗猪]+)\s*([✅✔❌×✗]*)\s*$/);
   if (!m) return null;
   let name = (m[1] || "").replace(/^[\s·•\-—]+/, "").trim();
   if (!name) name = "第 " + (idx + 1) + " 组";
@@ -926,6 +926,35 @@ function parseKillLine(line, idx) {
     hintWin: okCount,
     hintSeq: (suffix.match(/[✅✔❌×✗]/g) || []).map(x => /[✅✔]/.test(x) ? "ok" : "no"),
     key: zs.slice().sort((a,b)=>ZODIACS.indexOf(a)-ZODIACS.indexOf(b)).join("")
+  };
+}
+
+// ===== 杀两肖 → 自动换算「剩余十肖」：十二肖去掉被杀的那两肖，就是十肖档资料 =====
+const ALL12 = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
+function tenFromKill(kg) {
+  if (!kg || kg.cat !== 2) return null;              // 只对「杀两肖」换算；杀一肖剩11肖、杀三肖剩9肖都不进十肖档
+  const left = ALL12.filter(z => (kg.zs || []).indexOf(z) < 0);
+  if (left.length !== 10) return null;
+  return {
+    name: kg.name, raw: kg.name + "十肖" + left.join(""),
+    zs: left.slice(), cat: 10, labelCat: 10, labeled: true, mismatch: false,
+    mark: "", crosses: 0, hintMark: "", hintCross: 0, hintSeq: [],
+    key: left.slice().sort((a, b) => ALL12.indexOf(a) - ALL12.indexOf(b)).join(""),
+    autoFromKill: true
+  };
+}
+
+// ===== 杀三肖 → 自动换算「剩余九肖」：十二肖去掉被杀的三肖，并入九肖档一起统计 =====
+function nineFromKill(kg) {
+  if (!kg || kg.cat !== 3) return null;              // 只对「杀三肖」换算；杀两肖进十肖档、杀一肖不换算
+  const left = ALL12.filter(z => (kg.zs || []).indexOf(z) < 0);
+  if (left.length !== 9) return null;
+  return {
+    name: kg.name, raw: kg.name + "九肖" + left.join(""),
+    zs: left.slice(), cat: 9, labelCat: 9, labeled: true, mismatch: false,
+    mark: "", crosses: 0, hintMark: "", hintCross: 0, hintSeq: [],
+    key: left.slice().sort((a, b) => ALL12.indexOf(a) - ALL12.indexOf(b)).join(""),
+    autoFromKill: true
   };
 }
 
@@ -1213,6 +1242,7 @@ function saveKills(d) { localStorage.setItem("sx_kills", JSON.stringify(d)); }
 
 function tierName(cat) {
   if (cat === 9) return "九肖";
+  if (cat === 10) return "十肖";
   if (cat === 8) return "八肖";
   if (cat === 6 || cat === 7) return "六七肖";
   return "其他";
@@ -1376,7 +1406,7 @@ function shiftFullDate(s, deltaDays) {
   return fullDate(d);
 }
 function backfillOne(g, store, draws, drawDates) {
-  if (g.cat !== 9 || g.mark) return false;
+  if ((g.cat !== 9 && g.cat !== 10) || g.mark) return false;
   const ownDate = g.dateFull || g.date || "";
   const D = ownDate;                 // 只用归属日期当天的开奖记录
   const win = draws[D];
@@ -1384,7 +1414,7 @@ function backfillOne(g, store, draws, drawDates) {
   if (g.zs.includes(win)) { g.mark = "ok"; g.crosses = 0; return true; }
   // 连错：从判定日往前，按名字各判各天，连续没中累加
   let crosses = 1, cur = D;
-  const hist = store.filter(x => x.name === g.name && x.cat === 9 && x !== g &&
+  const hist = store.filter(x => x.name === g.name && x.cat === g.cat && x !== g &&
     (x.dateFull || x.date) !== ownDate && x.mark);
   for (let i = 0; i < 60; i++) {
     cur = shiftFullDate(cur, -1);
@@ -1416,7 +1446,7 @@ function recvTag(g) {
 
 // 完全相同的资料（生肖一样、缺的一样）只按一组统计：
 // 八肖/九肖 → 统计代表优先取最终判为❌的那组（只要组内有❌，这一组就归错）；六肖/七肖 → 保留最早发的
-function preferNoOf(cat) { return cat === 9 || cat === 8; }
+function preferNoOf(cat) { return cat === 9 || cat === 10 || cat === 8; }
 function dedupeStat(list, store) {
   if (!list.length) return { stat: [], removed: [], clusters: [], display: [] };
   const isNine = list[0].cat === 9;
@@ -1452,8 +1482,8 @@ function dedupeStat(list, store) {
   });
 
   const stat = base.filter(g => keptSet.has(g));   // 参与统计：生肖相同只算一组
-  // 九肖、八肖：资料行全部保留展示（一组都不删，只按一组统计）；六肖七肖等：展示沿用统计口径
-  const keepAllRows = list[0].cat === 9 || list[0].cat === 8;
+  // 九肖、十肖、八肖：资料行全部保留展示（一组都不删，只按一组统计）；六肖七肖等：展示沿用统计口径
+  const keepAllRows = list[0].cat === 9 || list[0].cat === 10 || list[0].cat === 8;
   const display = keepAllRows ? base : stat;
   return { stat, removed, clusters, display };
 }
@@ -1639,6 +1669,36 @@ function saveInput(silent) {
           if (seedKillHistory(kg, kills)) addedKills++;
         }
         if (!kg.mark) newKills.push(kg);
+        // 杀两肖 → 自动换算剩余十肖，写进「十肖」档（同名同日只保留一组）
+        const tg = tenFromKill(kg);
+        if (tg) {
+          tg.date = today; tg.dateFull = todayFull; tg.ts = ts + i; tg.batch = batchId; tg.recv = 1;
+          const ti = store.findIndex(s => s.cat === 10 && s.name === tg.name && sameDayKey(s.dateFull || s.date, todayFull));
+          if (ti >= 0) {
+            tg.recv = (store[ti].recv || 1) + 1;
+            tg.batch = store[ti].batch || batchId;
+            if (store[ti].mark) { tg.mark = store[ti].mark; tg.crosses = store[ti].crosses || 0; }
+            store[ti] = tg;
+          } else {
+            store.push(tg);
+          }
+          if (!tg.mark) newGroups.push(tg);
+        }
+        // 杀三肖 → 自动换算剩余九肖，并入九肖档统计
+        const ng9 = nineFromKill(kg);
+        if (ng9) {
+          ng9.date = today; ng9.dateFull = todayFull; ng9.ts = ts + i; ng9.batch = batchId; ng9.recv = 1;
+          const ni = store.findIndex(s => s.cat === 9 && s.name === ng9.name && sameDayKey(s.dateFull || s.date, todayFull));
+          if (ni >= 0) {
+            ng9.recv = (store[ni].recv || 1) + 1;
+            ng9.batch = store[ni].batch || batchId;
+            if (store[ni].mark) { ng9.mark = store[ni].mark; ng9.crosses = store[ni].crosses || 0; }
+            store[ni] = ng9;
+          } else {
+            store.push(ng9);
+          }
+          if (!ng9.mark) newGroups.push(ng9);
+        }
         return;
       }
       const g = parseLine(line, n2z, store.length + i);
@@ -1660,7 +1720,7 @@ function saveInput(silent) {
         if (g.cat === 9 && seedJXHistory(g, store)) seededJX++;
         if (sameSet) dupNames.push(g.name + " 的生肖与 " + sameSet.name + " 完全相同，统计时自动按一组处理");
       }
-      if (g.cat === 9 && !g.mark) newGroups.push(g);
+      if ((g.cat === 9 || g.cat === 10) && !g.mark) newGroups.push(g);
     });
   });
   const filled = backfillAfterInput(store, newGroups);
@@ -2077,12 +2137,13 @@ function renderResult(groups) {
   const _pmStore = loadData();
   const PM = (g) => symOf(g, _pmStore).mark || "";
 
-  // 三个档次：九肖单独 / 八肖单独 / 六肖＋七肖合并；其余归「其他」
+  // 档次：九肖 / 十肖 / 八肖 各单独 / 六肖＋七肖合并；其余归「其他」
   const tierDefs = [
     { key: "九肖", label: "九肖（9 个生肖）", test: c => c === 9 },
+    { key: "十肖", label: "十肖（10 个生肖）", test: c => c === 10 },
     { key: "八肖", label: "八肖（8 个生肖）", test: c => c === 8 },
     { key: "六七肖", label: "六肖＋七肖（6 / 7 个生肖，合并统计）", test: c => c === 6 || c === 7 },
-    { key: "其他", label: "其他", test: c => c !== 9 && c !== 8 && c !== 6 && c !== 7 }
+    { key: "其他", label: "其他", test: c => c !== 9 && c !== 10 && c !== 8 && c !== 6 && c !== 7 }
   ];
   const tiers = tierDefs
     .map(t => {
@@ -2253,6 +2314,14 @@ function renderResult(groups) {
     original: t9.list.length,
     exact: t9.list.length - t9.displayList.length,
     merged: t9.displayList.length - t9.statList.length
+  });
+
+  // ===== 段落 4-2：十肖（独立段，判定口径同九肖：特肖在10肖里=对）=====
+  const t10 = tiers.find(t => t.key === "十肖");
+  if (t10) seg("④-2 十肖", t10.statList, t10.clusters, t10.displayList, true, false, false, {
+    original: t10.list.length,
+    exact: t10.list.length - t10.displayList.length,
+    merged: t10.displayList.length - t10.statList.length
   });
 
   // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
@@ -3536,7 +3605,15 @@ function confirmDelTrend(kind, name, cat) {
   document.getElementById("delTrendCancel").onclick = () => overlay.remove();
   document.getElementById("delTrendOk").onclick = () => {
     const rest = store.filter(g => !(g.name === name && (isKill ? g.cat === cat : g.cat === 9)));
-    if (isKill) saveKills(rest); else saveData(rest);
+    if (isKill) {
+      saveKills(rest);
+      // 删「杀两肖/杀三肖」时，连带删掉由它自动换算出来的十肖/九肖
+      if (cat === 2 || cat === 3) {
+        const killCat = cat === 2 ? 10 : 9;
+        const d0 = loadData();
+        saveData(d0.filter(g => !(g.name === name && g.cat === killCat && g.autoFromKill)));
+      }
+    } else saveData(rest);
     overlay.remove();
     if (isKill) renderKillArchive(); else renderDrawAll(rest);
     updateSavedInfo(loadData());
@@ -3620,6 +3697,7 @@ function showMiss(store) {
    点档次按钮 → 弹出该档次当天的全部原始行 → 直接改/加/删 → 保存后整档替换并重算。 */
 const MANAGE_TIERS = [
   { key: 9,  title: "🔴 九肖",   color: "#c1272d", bg: "#fdecea", catTest: c => c === 9 },
+  { key: 10, title: "🟣 十肖",   color: "#8e44ad", bg: "#f6ecfa", catTest: c => c === 10 },
   { key: 8,  title: "🟠 八肖",   color: "#e8a93c", bg: "#fff8e8", catTest: c => c === 8 },
   { key: 67, title: "🟢 六七肖", color: "#2e9e5b", bg: "#e8f5ee", catTest: c => c === 6 || c === 7 },
   { key: "kill", title: "🔪 杀肖", color: "#a33", bg: "#fff0f0", catTest: null }
@@ -3709,6 +3787,45 @@ function runKillTierSave(full, txt) {
   const draws = loadDraws();
   if (draws[full]) judgeKillsForDate(full, draws[full], kills, draws);
   saveKills(kills);
+  // 同步十肖档：该日「杀两肖」自动换算成剩余十肖（只重建自动生成的，手动录入的十肖不动）
+  {
+    const store0 = loadData();
+    const st2 = store0.filter(g => !((g.cat === 9 || g.cat === 10) && g.autoFromKill && sameDayKey(dayKey(g), full)));
+    const mkDraw = draws[full];
+    rebuilt.forEach((kg, i) => {
+      const tg = tenFromKill(kg);
+      if (tg) {
+        tg.dateFull = full; tg.date = fmtDate(dateFromFull(full)); tg.ts = Date.now() + i; tg.recv = 1; tg.batch = "autoten_" + Date.now();
+        st2.push(tg);
+      }
+      const ng9 = nineFromKill(kg);
+      if (ng9) {
+        ng9.dateFull = full; ng9.date = fmtDate(dateFromFull(full)); ng9.ts = Date.now() + i; ng9.recv = 1; ng9.batch = "autonine_" + Date.now();
+        st2.push(ng9);
+      }
+    });
+    if (mkDraw) {
+      const byNameDate = {};
+      st2.forEach(g => { if (g.cat === 9 || g.cat === 10) byNameDate[g.name + "|" + g.cat + "|" + dayKey(g)] = g; });
+      st2.filter(g => (g.cat === 9 || g.cat === 10) && g.autoFromKill && sameDayKey(dayKey(g), full)).forEach(g => {
+        if (g.zs.includes(mkDraw)) { g.mark = "ok"; g.crosses = 0; }
+        else {
+          g.mark = "no"; g.crosses = 1;
+          let c = 1, d = full;
+          for (let i = 0; i < 60; i++) {
+            d = shiftFullDate(d, -1);
+            if (!d || !draws[d]) break;
+            const pg = byNameDate[g.name + "|" + g.cat + "|" + d];
+            if (!pg) break;
+            if (pg.zs.includes(draws[d])) break;
+            c++;
+          }
+          g.crosses = c;
+        }
+      });
+    }
+    saveData(st2);
+  }
   refreshAfterManage(loadData());
   toast("已保存杀肖 " + rebuilt.length + " 组，统计已按新资料更新");
   return true;
@@ -3748,12 +3865,12 @@ function runTierSave(t, full, txt) {
     };
     return g;
   });
-  // 九肖：当天已开奖 → 按开奖自动重判（含=对，不含=错+连错天数）
-  if (t.key === 9) {
+  // 九肖/十肖：当天已开奖 → 按开奖自动重判（含=对，不含=错+连错天数）
+  if (t.key === 9 || t.key === 10) {
     const win = loadDraws()[full];
     if (win) {
       const byNameDate = {};
-      store.forEach(x => { if (x.cat === 9) byNameDate[x.name + "|" + dayKey(x)] = x; });
+      store.forEach(x => { if (x.cat === t.key) byNameDate[x.name + "|" + dayKey(x)] = x; });
       rebuilt.forEach(g => {
         if (g.zs.includes(win)) { g.mark = "ok"; g.crosses = 0; }
         else {
@@ -4885,7 +5002,7 @@ function applyDrawForDate(day, z) {
   const store = loadData();
   const kills = loadKills();
   // 手动补的历史战绩（hintSeed）是用户已人工判定的最终结果，不参与开奖重判
-  const jx = store.filter(g => g.cat === 9 && !g.hintSeed && sameDayKey(dayKey(g), day));
+  const jx = store.filter(g => (g.cat === 9 || g.cat === 10) && !g.hintSeed && sameDayKey(dayKey(g), day));
   jx.forEach(g => {
     if (g.zs.includes(z)) { g.mark = "ok"; g.crosses = 0; }
     else { g.mark = "no"; g.crosses = 1; }
@@ -4893,14 +5010,14 @@ function applyDrawForDate(day, z) {
   const draws = loadDraws();
   draws[day] = z;
   const byNameDate = {};
-  store.filter(g => g.cat === 9).forEach(g => { byNameDate[g.name + "|" + dayKey(g)] = g; });
+  store.filter(g => g.cat === 9 || g.cat === 10).forEach(g => { byNameDate[g.name + "|" + g.cat + "|" + dayKey(g)] = g; });
   jx.forEach(g => {
     if (g.mark !== "no") return;
     let c = 1, d = day;
     for (let i = 0; i < 60; i++) {
       d = shiftFullDate(d, -1);
       if (!d || !draws[d]) break;
-      const pg = byNameDate[g.name + "|" + d];
+      const pg = byNameDate[g.name + "|" + g.cat + "|" + d];
       if (!pg) break;
       if (pg.zs.includes(draws[d])) break;
       c++;
@@ -4910,7 +5027,7 @@ function applyDrawForDate(day, z) {
   const killCount = judgeKillsForDate(day, z, kills, draws);
   saveData(store); saveKills(kills); saveDraws(draws);
   const msg = [];
-  if (jx.length) msg.push(jx.length + " 组九肖已重新判定");
+  if (jx.length) msg.push(jx.length + " 组九肖/十肖已重新判定");
   if (killCount) msg.push(killCount + " 组杀肖已重新判定");
   toast(msg.length ? "已把「" + day + "」开奖填为「" + z + "」：" + msg.join("，")
     : "已记录「" + day + "」开奖「" + z + "」（当天暂无资料，补录后会自动判定）");
@@ -4924,7 +5041,7 @@ async function autoJudgeAfterInput() {
   if (jxAutoBusy) return;
   const store = loadData();
   const kills = loadKills();
-  const jx = store.filter(g => g.cat === 9 && sameDayKey(dayKey(g), activeFull));
+  const jx = store.filter(g => (g.cat === 9 || g.cat === 10) && sameDayKey(dayKey(g), activeFull));
   const dayKills = kills.filter(g => sameDayKey(dayKey(g), activeFull));
   if (!jx.length && !dayKills.length) return;
   const draws = loadDraws();
