@@ -2402,35 +2402,10 @@ function renderResult(groups) {
     textOut += "\n\n\n" + qHead + "\n" + qStatTxt;
   }
 
-  // 🔥 十肖＋连对三期九肖合并统计：十肖沿用「只算上一期对」，九肖只取连对三期；两组去重后合并，按生肖次数从多到少。
-  const combo3Names = findStreak3Win(_pmStore, scopeTargetFull());
-  const combo9Rows = combo3Names.length
-    ? groups.filter(g => g.cat === 9 && combo3Names.indexOf(g.name) >= 0) : [];
-  const combo9D = combo9Rows.length ? dedupeStat(combo9Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  // 十肖（只取上一期对）供下方「十肖＋十一肖＋连准/连错九肖合计」使用
   const t10ForCombo = tiers.find(t => t.key === "十肖");
   const combo10Rows = t10ForCombo
     ? t10ForCombo.list.filter(g => symOf(g, _pmStore).mark === "ok") : [];
-  const combo10D = combo10Rows.length ? dedupeStat(combo10Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
-  const combo3List = combo10D.stat.concat(combo9D.stat);
-  if (combo3List.length) {
-    const combo3Head = "🔥 十肖＋连对三期九肖合计（十肖" + combo10D.stat.length + "组＋连对三期九肖" + combo9D.stat.length + "组＝" + combo3List.length + "组）";
-    const combo3Txt = combo3Head + "\n共" + combo3List.length + "组：" + concStr(stat(combo3List).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8c8a0;background:#fffaf3;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#a06112;margin-bottom:12px">' + combo3Head + '</div>' +
-      statCopyBox(combo3List, null, combo3Txt) + '</div>';
-    textOut += "\n\n\n" + combo3Txt;
-  }
-
-  // 🔥 已上线段：十肖＋连准2期或连错2期九肖合计，保持原样
-  const comboXList = combo10D.stat.concat(st2D.stat);
-  if (comboXList.length) {
-    const comboXHead = "🔥 十肖＋连准2期或连错2期九肖合计（十肖" + combo10D.stat.length + "组＋九肖" + st2D.stat.length + "组＝" + comboXList.length + "组）";
-    const comboXTxt = comboXHead + "\n共" + comboXList.length + "组：" + concStr(stat(comboXList).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8c8a0;background:#fffaf3;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#a06112;margin-bottom:12px">' + comboXHead + '</div>' +
-      statCopyBox(comboXList, null, comboXTxt) + '</div>';
-    textOut += "\n\n\n" + comboXTxt;
-  }
 
   // 🔥 新增独立段：十肖＋十一肖＋连准2期或连错2期九肖合计；十肖、十一肖沿用「上一期对」且不去重（生肖相同也分别计入），九肖取连准2期以上∪连错2期以上（含2期）。
   const combo11Rows = groups.filter(g => g.cat === 11 && symOf(g, _pmStore).mark === "ok");
