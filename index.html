@@ -2417,6 +2417,17 @@ function renderResult(groups) {
     textOut += "\n\n\n" + combo3Txt;
   }
 
+  // 🔥 十肖＋连准2期或连错2期九肖合并统计：十肖沿用「上一期对」，九肖取连准2期以上∪连错2期以上（含2期）；两组去重后合并，按生肖次数从多到少。
+  const comboXList = combo10D.stat.concat(st2D.stat);
+  if (comboXList.length) {
+    const comboXHead = "🔥 十肖＋连准2期或连错2期九肖合计（十肖" + combo10D.stat.length + "组＋九肖" + st2D.stat.length + "组＝" + comboXList.length + "组）";
+    const comboXTxt = comboXHead + "\n共" + comboXList.length + "组：" + concStr(stat(comboXList).cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8c8a0;background:#fffaf3;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#a06112;margin-bottom:12px">' + comboXHead + '</div>' +
+      statCopyBox(comboXList, null, comboXTxt) + '</div>';
+    textOut += "\n\n\n" + comboXTxt;
+  }
+
   // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
   // 独立资料库，不混入九肖；开的特肖在杀肖里=错，不在=对。
   const killAll = loadKills();
