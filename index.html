@@ -2112,6 +2112,33 @@ function findStreak2Both(store, targetFull) {
   return { win, lose };
 }
 
+// 🔥 连对三期九肖判定：以资料归属日期为固定基准，只查该日期「之前」最近3个开奖日。
+// 3期每期都必须实际录入该名九肖，且当期特肖在该名9肖里＝中；缺任何一期不算。连对4期以上也满足最近3期全中。
+// 返回连对三期的名字数组；展示/统计时只取「这批资料」里名字在集合中的九肖行。
+function findStreak3Win(store, targetFull) {
+  const draws = loadDraws();
+  const targetTs = fullDateTs(targetFull);
+  const drawDays = Object.keys(draws)
+    .filter(d => draws[d] && fullDateTs(d) && (!targetTs || fullDateTs(d) < targetTs))
+    .sort((a, b) => fullDateTs(a) - fullDateTs(b));
+  const win = [];
+  if (drawDays.length < 3) return win;
+  const jx = store.filter(g => g.cat === 9);
+  const byName = {};
+  jx.forEach(g => {
+    const d = g.dateFull || g.date || "";
+    const m = byName[g.name] = byName[g.name] || {};
+    (m[d] = m[d] || []).push(g);
+  });
+  const w = drawDays.slice(-3);
+  Object.keys(byName).forEach(name => {
+    const dayMap = byName[name];
+    if (!w.every(d => (dayMap[d] || []).length)) return;
+    if (w.every(d => (dayMap[d] || []).some(g => g.zs.indexOf(draws[d]) >= 0))) win.push(name);
+  });
+  return win;
+}
+
 // 某名字上三期的实际对错符号：以资料日期为基准往前3个开奖日，从近到远＝昨天/前天/大前天。
 // 判定口径与九肖统计一致：当天开奖特肖在该名9肖里＝✅，不在＝❌；那天该名没资料或没开奖＝·。
 function last3Marks(name, targetFull, store) {
@@ -2369,6 +2396,25 @@ function renderResult(groups) {
       '<div style="font-size:13px;line-height:2.2;color:#333">' + qRowsHtml + '</div>' +
       statCopyBox(st2D.stat, null, qHead + "\n" + qStatTxt) + '</div>';
     textOut += "\n\n\n" + qRowsTxt + "\n\n\n" + qHead + "\n" + qStatTxt;
+  }
+
+  // 🔥 十肖＋连对三期九肖合并统计：十肖沿用「只算上一期对」，九肖只取连对三期；两组去重后合并，按生肖次数从多到少。
+  const combo3Names = findStreak3Win(_pmStore, scopeTargetFull());
+  const combo9Rows = combo3Names.length
+    ? groups.filter(g => g.cat === 9 && combo3Names.indexOf(g.name) >= 0) : [];
+  const combo9D = combo9Rows.length ? dedupeStat(combo9Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const t10ForCombo = tiers.find(t => t.key === "十肖");
+  const combo10Rows = t10ForCombo
+    ? t10ForCombo.list.filter(g => symOf(g, _pmStore).mark === "ok") : [];
+  const combo10D = combo10Rows.length ? dedupeStat(combo10Rows, _pmStore) : { stat: [], removed: [], clusters: [], display: [] };
+  const combo3List = combo10D.stat.concat(combo9D.stat);
+  if (combo3List.length) {
+    const combo3Head = "🔥 十肖＋连对三期九肖合计（十肖" + combo10D.stat.length + "组＋连对三期九肖" + combo9D.stat.length + "组＝" + combo3List.length + "组）";
+    const combo3Txt = combo3Head + "\n共" + combo3List.length + "组：" + concStr(stat(combo3List).cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8c8a0;background:#fffaf3;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#a06112;margin-bottom:12px">' + combo3Head + '</div>' +
+      statCopyBox(combo3List, null, combo3Txt) + '</div>';
+    textOut += "\n\n\n" + combo3Txt;
   }
 
   // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
