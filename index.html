@@ -120,6 +120,9 @@
   .draw-card.folded .draw-card-head { margin-bottom:0; }
   .draw-del { margin-left:auto; font-size:11px; color:#c0392b; cursor:pointer; white-space:nowrap; border:1px solid #f0c2c2; border-radius:5px; padding:2px 6px; user-select:none; }
   .draw-del:hover { background:#fff0f0; }
+  .draw-backup { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
+  .draw-backup:hover { border-color:#e07a3f; color:#e07a3f; }
+  .draw-backup.on { background:#e07a3f; border-color:#e07a3f; color:#fff; font-weight:700; }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -1253,6 +1256,22 @@ function saveData(d) { localStorage.setItem("sx_data", JSON.stringify(d)); }
 // 杀肖独立存档，绝不混进九肖/八肖统计
 function loadKills() { try { return JSON.parse(localStorage.getItem("sx_kills") || "[]"); } catch(e) { return []; } }
 function saveKills(d) { localStorage.setItem("sx_kills", JSON.stringify(d)); }
+// ===== 九肖追踪「备用键」：点亮的名字不进入任何统计，但开奖判定/追踪/颜色块全部照常 =====
+function loadBackup9() { try { return JSON.parse(localStorage.getItem("sx_backup9") || "[]"); } catch(e) { return []; } }
+function isBackup9(name) { return loadBackup9().indexOf(name) >= 0; }
+function toggleBackup9(name) {
+  const b = loadBackup9(), i = b.indexOf(name);
+  if (i >= 0) b.splice(i, 1); else b.push(name);
+  localStorage.setItem("sx_backup9", JSON.stringify(b));
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { runStats(); } catch(e) {}
+}
+// 统计取数专用：剔除被点亮备用的名字（九肖/十肖/十一肖/杀肖全部排除）；不影响判定与追踪
+function excludeBackup9(list) {
+  const b = loadBackup9();
+  if (!b.length) return list;
+  return list.filter(g => b.indexOf(g.name) < 0);
+}
 
 function tierName(cat) {
   if (cat === 9) return "九肖";
@@ -1869,7 +1888,7 @@ function runStats() {
   document.getElementById("moreBox").style.display = "";
   // 主统计按「统计范围」过滤：全部日期=原行为；今天/昨天/指定日期只算那一天的资料。
   // 趋势图、开奖判定不受影响，仍用全量数据。
-  renderResult(filterStoreByScope(store));
+  renderResult(excludeBackup9(filterStoreByScope(store)));
   renderKillArchive();
   updateSavedInfo(store);
   renderMiss(store);
@@ -1934,7 +1953,7 @@ function runVerify() {
   if (storeAll.some(g => g.mismatch)) { toast("有档次不符的资料，请先改对再核对"); return; }
   // 核对按「统计范围」过滤；注意 storeAll 与过滤数组共享同一批对象引用，
   // 修正属性会同步，最后保存必须用 storeAll 全量，防止把其他天的资料覆盖掉
-  const store = filterStoreByScope(storeAll);
+  const store = excludeBackup9(filterStoreByScope(storeAll));
   if (!store.length) { toast("所选统计范围内没有资料"); return; }
   const n2z = buildNum2Z(loadMap());
   // 核对口径：完全不看保存的 g.zs，直接从每组原始文字逐字重新数生肖
@@ -2423,7 +2442,7 @@ function renderResult(groups) {
   // 独立资料库，不混入九肖；开的特肖在杀肖里=错，不在=对。
   const killAll = loadKills();
   const killTarget = scopeTargetFull();
-  const killList = killAll.filter(g => sameDayKey(dayKey(g), killTarget));
+  const killList = excludeBackup9(killAll).filter(g => sameDayKey(dayKey(g), killTarget));
   if (killList.length) {
     const killDraws = loadDraws();
     const killRowsHtml = killList.map(g => {
@@ -3634,7 +3653,8 @@ function renderDrawTrend(store, draws) {
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml +
-      "<span class='draw-del' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
+      "<span class='draw-backup" + (isBackup9(name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "')\">" + (isBackup9(name) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
     const detail = rows.map(d => {
