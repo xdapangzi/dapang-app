@@ -2375,17 +2375,6 @@ function renderResult(groups) {
     merged: t9.displayList.length - t9.statList.length
   });
 
-  // ===== 段落 4-1：九肖不去重统计：发多少组算多少组（生肖相同也分别计入），按生肖次数从多到少 =====
-  if (t9 && t9.list.length) {
-    const raw9 = t9.list;
-    const raw9Head = "④-1 九肖不去重（共" + raw9.length + "组）";
-    const raw9Txt = raw9Head + "\n共" + raw9.length + "组：" + concStr(stat(raw9).cnt) + "。";
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + raw9Head + '</div>' +
-      statCopyBox(raw9, null, raw9Txt) + '</div>';
-    textOut += "\n\n\n" + raw9Txt;
-  }
-
   // ===== 段落 4-2：十肖（独立段）=====
   // 口径同杀肖：资料行全部展示（带✅/❌），但生肖统计、缺两肖分组只算「上一期对」的十肖，上一期错的不计入。
   // 判定用 symOf（上一期同名同档的实际判定，行尾符号同源）；上一期对=ok。
@@ -2500,14 +2489,20 @@ function renderResult(groups) {
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
       return base + " " + (sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "");
     }).join("\n");
-    // 单独统计：今天这批里「上一期杀准（✅）」的那几条，每个生肖出现多少次
+    // 只取「上一期杀对（✅）」的杀肖，反向换算成剩余十肖/十一肖，再统计每个生肖出现次数
     const prevOkList = killList.filter(g => killDisplaySym(g, killAll, killDraws).mark === "ok");
-    // 以后只统计「上一期对」的杀肖：错过的直接不纳入统计，不再给全部组的统计框
-    const killHead = "🔥 杀肖统计（共" + killList.length + "组）";
-    const prevOkTxt = killHead + "\n共" + killList.length + "组：上一期对的有" + prevOkList.length + "组：" + concStr(stat(prevOkList).cnt) + "。";
+    const revRows = [];
+    prevOkList.forEach(g => {
+      const src = g.cat === 1 ? elevenFromKill(g) : g.cat === 2 ? tenFromKill(g) : null;
+      if (src) revRows.push(src);
+    });
+    const revN10 = revRows.filter(g => g.cat === 10).length;
+    const revN11 = revRows.filter(g => g.cat === 11).length;
+    const killHead = "🔥 十肖＋十一肖统计（十肖" + revN10 + "组＋十一肖" + revN11 + "组＝" + revRows.length + "组）";
+    const prevOkTxt = killHead + "\n共" + revRows.length + "组：" + concStr(stat(revRows).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 22px;border:2px solid #c94b4b;background:#fff8f8;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px rgba(180,40,40,.10)">' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + killRowsHtml + '</div>' +
-      statCopyBox(prevOkList, null, prevOkTxt) + '</div>';
+      statCopyBox(revRows, null, prevOkTxt) + '</div>';
     textOut += "\n\n\n" + killRowsTxt + "\n\n\n" + prevOkTxt;
   }
 
