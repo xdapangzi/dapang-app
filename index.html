@@ -2233,7 +2233,10 @@ function renderResult(groups) {
           const seq = last3Marks(g.name, scopeTargetFull(), _pmStore);
           return nm + (seq ? " " + seq : "");
         }).join("、") + "）");
-      const mHead = "缺的三肖相同的：";
+      // 缺的肖数 = 12 - 本档肖数：九肖缺三肖、十肖缺两肖、八肖缺四肖
+      const missN = 12 - (list[0] && list[0].cat);
+      const missCn = missN === 2 ? "两" : (CN_NUM[missN] || missN);
+      const mHead = "缺的" + missCn + "肖相同的：";
       answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:2;color:#44546a">' +
         '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
       textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
@@ -2316,13 +2319,39 @@ function renderResult(groups) {
     merged: t9.displayList.length - t9.statList.length
   });
 
-  // ===== 段落 4-2：十肖（独立段，判定口径同九肖：特肖在10肖里=对）=====
+  // ===== 段落 4-2：十肖（独立段）=====
+  // 口径同杀肖：资料行全部展示（带✅/❌），但生肖统计、缺两肖分组只算「上一期对」的十肖，上一期错的不计入。
+  // 判定用 symOf（上一期同名同档的实际判定，行尾符号同源）；上一期对=ok。
   const t10 = tiers.find(t => t.key === "十肖");
-  if (t10) seg("④-2 十肖", t10.statList, t10.clusters, t10.displayList, true, false, false, {
-    original: t10.list.length,
-    exact: t10.list.length - t10.displayList.length,
-    merged: t10.displayList.length - t10.statList.length
-  });
+  if (t10) {
+    // 资料行：全部展示（生肖相同也不删行，带上一期符号）
+    const rowsHtml = t10.displayList.map(g => '<div>' + rowLine(g) + '</div>').join('');
+    const rowsTxt = t10.displayList.map(g => rowLine(g)).join("\n");
+    // 统计：只取「上一期对」的十肖，去重后按生肖计数
+    const okRows = t10.list.filter(g => symOf(g, _pmStore).mark === "ok");
+    const okD = dedupeStat(okRows, _pmStore);
+    const okS = stat(okD.stat);
+    const okHead = "④-2 十肖（共" + t10.list.length + "条，上一期对" + okRows.length + "条）";
+    const okTxt = okHead + "\n共" + t10.list.length + "条 → 上一期对的有" + okRows.length + "条（去重后" + okD.stat.length + "组）：" + concStr(okS.cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + okHead + '</div>' +
+      '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
+      statCopyBox(okD.stat, null, okTxt) + '</div>';
+    textOut += "\n\n\n" + rowsTxt + "\n\n\n" + okTxt;
+    // 缺两肖相同的分组：同样只算上一期对的
+    if (okD.clusters && okD.clusters.length) {
+      const mLines = okD.clusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
+        c.arr.map(g => {
+          const nm = /肖/.test(g.name) ? g.name : g.name + (CN_NUM[g.cat] || g.cat) + "肖";
+          const seq = last3Marks(g.name, scopeTargetFull(), _pmStore);
+          return nm + (seq ? " " + seq : "");
+        }).join("、") + "）");
+      const mHead = "缺的两肖相同的：";
+      answerHtml += '<div style="background:#f7f9fc;border:1px solid #d7e0ec;border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:2;color:#44546a">' +
+        '<b>' + mHead + '</b><br>' + mLines.map(x => '<div>' + esc(x) + '</div>').join('') + '</div>';
+      textOut += "\n\n" + mHead + "\n" + mLines.join("\n");
+    }
+  }
 
   // 🔥 连准2期以上 ∪ 连错2期以上九肖：两类取并集统一统计，只取今天这批资料里符合名字的行。
   const st2 = findStreak2Both(_pmStore, scopeTargetFull());
