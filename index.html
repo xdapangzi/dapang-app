@@ -2217,8 +2217,12 @@ function last3Marks(name, targetFull, store) {
   const list = store || loadData();
   return days.map(d => {
     const g = list.find(x => x.name === name && x.cat === 9 && sameDayKey(x.dateFull || x.date, d));
-    if (!g || !draws[d]) return "·";
-    return g.zs.indexOf(draws[d]) >= 0 ? "✅" : "❌";
+    if (!g) return "·";
+    // 与九肖趋势卡片保持完全同一口径：只认确认开奖判定 mark。
+    // mark=ok→✅，mark=no→❌，没有 mark（未开奖）→·。不读手写 hintMark，也不用开奖特肖重判。
+    if (g.mark === "ok") return "✅";
+    if (g.mark === "no") return "❌";
+    return "·";
   }).join("");
 }
 
