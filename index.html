@@ -247,6 +247,8 @@
   .dc-mpv b { color: var(--red); }
 
   .dc-body { flex: 1; overflow: auto; padding: 12px 13px 22px; -webkit-overflow-scrolling: touch; }
+  .fav-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; align-items: stretch; }
+  .fav-grid .fav-row { min-width: 0; }
   .dc-sec { margin-bottom: 12px; }
   .dc-sec-t { font-size: 13px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; margin-bottom: 7px; }
   .dc-sec-t span { font-size: 11px; font-weight: 400; color: var(--sub); }
@@ -854,43 +856,69 @@ function renderFavList() {
   const box = document.getElementById("favList");
   if (!box) return;
   const favs = loadFavs();
+  box.classList.add("fav-grid");
   if (!favs.length) {
-    box.innerHTML = "<div style='text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有收藏，点下面的「＋ 添加网站」加一个</div>";
+    box.innerHTML = "<div style='grid-column:1/-1;text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有收藏，点下面的「＋ 添加网站」加一个</div>";
     return;
   }
   box.innerHTML = favs.map((s, i) =>
-    "<div class='fav-row' data-idx='" + i + "' style='display:flex;align-items:center;gap:9px;padding:12px 12px;margin-bottom:10px;border:1.5px solid #d4a017;border-radius:12px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
-      "<span class='fav-handle' title='按住拖动排序' style='flex:0 0 auto;font-size:20px;color:#a67c00;cursor:grab;touch-action:none;padding:2px 4px;user-select:none'>☰</span>" +
-      "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:15.5px;font-weight:800;line-height:1.35;overflow-wrap:anywhere'>" + (i + 1) + ". " + esc(s.name) + " <span style='font-size:12px;color:#a67c00;font-weight:600'>打开›</span></a>" +
-      "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='flex:0 0 auto;border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer'>✎</button>" +
-      "<button class='fav-del' data-idx='" + i + "' title='删除' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer'>✕</button>" +
+    "<div class='fav-row' data-idx='" + i + "' style='position:relative;display:flex;flex-direction:column;justify-content:center;min-height:78px;padding:10px 10px 8px;border:1.5px solid #d4a017;border-radius:12px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
+      "<div style='display:flex;align-items:center;gap:4px'>" +
+        "<span class='fav-handle' title='按住拖动排序' style='flex:0 0 auto;font-size:17px;color:#c79a1f;cursor:grab;touch-action:none;padding:1px 3px;user-select:none'>☰</span>" +
+        "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere'>" + esc(s.name) + "</a>" +
+      "</div>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-left:2px'>" +
+        "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' style='font-size:11.5px;color:#a67c00;text-decoration:none;font-weight:600'>打开›</a>" +
+        "<span style='display:flex;gap:5px'>" +
+          "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:7px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer'>✎</button>" +
+          "<button class='fav-del' data-idx='" + i + "' title='删除' style='border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:7px;padding:3px 7px;font-size:12px;font-weight:700;cursor:pointer'>✕</button>" +
+        "</span>" +
+      "</div>" +
     "</div>"
   ).join("");
-  // 拖动排序（手指按住 ☰ 上下移动；鼠标也可拖，方便测试）
+  // 拖动排序：按住☰时卡片浮起跟着手指走，虚线占位符实时标出落点，松手就精确放在那里
   box.querySelectorAll(".fav-handle").forEach(h => {
     h.addEventListener("pointerdown", e => {
       e.preventDefault();
       const row = h.closest(".fav-row");
       if (!row) return;
-      row.style.opacity = "0.5";
-      row.dataset.dragging = "1";
+      const rect = row.getBoundingClientRect();
+      const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
+      const origStyle = row.getAttribute("style") || "";
+      // 1) 在原位置放一个占位符（跟着移动表示"会被放到这里"）
+      const ph = document.createElement("div");
+      ph.className = "fav-ph";
+      ph.style.cssText = "min-height:" + rect.height + "px;border:1.5px dashed #d4a017;border-radius:12px;background:rgba(212,160,23,.10)";
+      box.insertBefore(ph, row);
+      // 2) 卡片提到最上层，固定定位跟着手指
+      document.body.appendChild(row);
+      row.style.cssText = "position:fixed;z-index:10030;width:" + rect.width + "px;height:" + rect.height + "px;margin:0;opacity:.94;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.28);left:" + (e.clientX - offX) + "px;top:" + (e.clientY - offY) + "px";
       const move = ev => {
-        const y = ev.clientY;
-        const others = Array.from(box.querySelectorAll(".fav-row:not([data-dragging='1'])"));
-        let before = null;
-        for (const o of others) {
+        row.style.left = (ev.clientX - offX) + "px";
+        row.style.top = (ev.clientY - offY) + "px";
+        const x = ev.clientX, y = ev.clientY;
+        const cells = Array.from(box.querySelectorAll(".fav-row"));
+        let target = null, after = false, best = Infinity;
+        for (const o of cells) {
           const r = o.getBoundingClientRect();
-          if (y < r.top + r.height / 2) { before = o; break; }
+          const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+          if (d < best) {
+            best = d; target = o;
+            const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
+            after = (y > cy) || (Math.abs(y - cy) <= r.height / 2 && x > cx);
+          }
         }
-        if (before) box.insertBefore(row, before);
-        else box.appendChild(row);
+        if (target) box.insertBefore(ph, after ? target.nextSibling : target);
+        else box.appendChild(ph);
       };
       const up = () => {
-        row.style.opacity = "";
-        delete row.dataset.dragging;
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", up);
         document.removeEventListener("pointercancel", up);
+        // 把卡片放到占位符位置，恢复原样式
+        if (ph.parentNode) ph.parentNode.insertBefore(row, ph);
+        ph.remove();
+        row.setAttribute("style", origStyle);
         const order = Array.from(box.querySelectorAll(".fav-row")).map(r => +r.getAttribute("data-idx"));
         const list = loadFavs();
         saveFavs(order.map(i => list[i]));
