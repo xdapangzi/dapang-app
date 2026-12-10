@@ -249,6 +249,7 @@
   .dc-body { flex: 1; overflow: auto; padding: 12px 13px 22px; -webkit-overflow-scrolling: touch; }
   .fav-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; align-items: stretch; }
   .fav-grid .fav-row { min-width: 0; }
+  .fav-grid .fav-row.fav-swap-target { border-color:#c0392b;background:#ffe9e6;box-shadow:0 0 0 2px rgba(192,57,43,.35); }
   .dc-sec { margin-bottom: 12px; }
   .dc-sec-t { font-size: 13px; font-weight: 800; display: flex; align-items: baseline; gap: 6px; margin-bottom: 7px; }
   .dc-sec-t span { font-size: 11px; font-weight: 400; color: var(--sub); }
@@ -561,7 +562,7 @@ textarea{min-height:0;}
   <div class="hd-acts">
     <button id="btnDrawTop" class="hd-btn hd-primary">开奖</button>
     <button id="btnRuleTop" class="hd-btn">查规律</button>
-    <button id="btnFavTop" class="hd-btn">🌐 收藏</button>
+    <button id="btnFavTop" class="hd-btn">🌐 秘籍</button>
     <button id="btnRefresh" class="hd-btn">刷新</button>
   </div>
 </header>
@@ -836,7 +837,7 @@ function previewNum() {
 }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
-// ===== 网页收藏：独立面板 + 自己管理（拖动排序 / 改名 / 改网址 / 增删），存本地 =====
+// ===== 网页秘籍：独立面板 + 自己管理（移动互换 / 改名 / 改网址 / 增删），存本地 =====
 const FAV_DEFAULT = [
   { name: "红孩儿八肖", url: "https://154.31.206.131:1040/#dh1" },
   { name: "2308", url: "https://a5stf.2308ad1.app:1589/_2308_.app#2308" },
@@ -858,13 +859,13 @@ function renderFavList() {
   const favs = loadFavs();
   box.classList.add("fav-grid");
   if (!favs.length) {
-    box.innerHTML = "<div style='grid-column:1/-1;text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有收藏，点下面的「＋ 添加网站」加一个</div>";
+    box.innerHTML = "<div style='grid-column:1/-1;text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有秘籍，点下面的「＋ 添加网站」加一个</div>";
     return;
   }
   box.innerHTML = favs.map((s, i) =>
     "<div class='fav-row' data-idx='" + i + "' style='position:relative;display:flex;align-items:center;gap:3px;min-height:30px;padding:3px 6px;border:1.5px solid #d4a017;border-radius:7px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
-      "<span class='fav-handle' title='按住拖动排序' style='flex:0 0 auto;font-size:14px;color:#c79a1f;cursor:grab;touch-action:none;padding:1px 2px;user-select:none'>☰</span>" +
       "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:12.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere'>" + esc(s.name) + "</a>" +
+      "<span class='fav-handle' title='按住移动，松开即与目标互换位置' style='flex:0 0 auto;font-size:14px;color:#c79a1f;cursor:grab;touch-action:none;padding:1px 2px;user-select:none'>☰</span>" +
       "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='flex:0 0 auto;border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✎</button>" +
       "<button class='fav-del' data-idx='" + i + "' title='删除' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✕</button>" +
     "</div>"
@@ -875,46 +876,57 @@ function renderFavList() {
       e.preventDefault();
       const row = h.closest(".fav-row");
       if (!row) return;
+      const srcIdx = +row.getAttribute("data-idx");
+      const list0 = loadFavs();
+      const srcName = list0[srcIdx] ? list0[srcIdx].name : "";
       const rect = row.getBoundingClientRect();
       const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-      const origStyle = row.getAttribute("style") || "";
-      // 1) 在原位置放一个占位符（跟着移动表示"会被放到这里"）
+      // 1) 原位留一个占位，保持其它卡片位置不变
       const ph = document.createElement("div");
       ph.className = "fav-ph";
-      ph.style.cssText = "min-height:" + rect.height + "px;border:1.5px dashed #d4a017;border-radius:12px;background:rgba(212,160,23,.10)";
+      ph.style.cssText = "min-height:" + rect.height + "px;border:1.5px dashed #d4a017;border-radius:7px;background:rgba(212,160,23,.10)";
       box.insertBefore(ph, row);
       // 2) 卡片提到最上层，固定定位跟着手指
       document.body.appendChild(row);
       row.style.cssText = "position:fixed;z-index:10030;width:" + rect.width + "px;height:" + rect.height + "px;margin:0;opacity:.94;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.28);left:" + (e.clientX - offX) + "px;top:" + (e.clientY - offY) + "px";
+      let targetIdx = -1;
+      const clearHi = () => box.querySelectorAll(".fav-row.fav-swap-target").forEach(o => o.classList.remove("fav-swap-target"));
       const move = ev => {
         row.style.left = (ev.clientX - offX) + "px";
         row.style.top = (ev.clientY - offY) + "px";
         const x = ev.clientX, y = ev.clientY;
+        // 手指还在原位（占位符范围内）时不选目标，松手保持原样
+        const pr = ph.getBoundingClientRect();
+        if (x >= pr.left && x <= pr.right && y >= pr.top && y <= pr.bottom) {
+          clearHi(); targetIdx = -1; return;
+        }
         const cells = Array.from(box.querySelectorAll(".fav-row"));
-        let target = null, after = false, best = Infinity;
+        let best = Infinity, tgt = null;
         for (const o of cells) {
           const r = o.getBoundingClientRect();
           const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
-          if (d < best) {
-            best = d; target = o;
-            const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
-            after = (y > cy) || (Math.abs(y - cy) <= r.height / 2 && x > cx);
-          }
+          if (d < best) { best = d; tgt = o; }
         }
-        if (target) box.insertBefore(ph, after ? target.nextSibling : target);
-        else box.appendChild(ph);
+        clearHi();
+        targetIdx = -1;
+        if (tgt) {
+          tgt.classList.add("fav-swap-target");
+          targetIdx = +tgt.getAttribute("data-idx");
+        }
       };
       const up = () => {
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", up);
         document.removeEventListener("pointercancel", up);
-        // 把卡片放到占位符位置，恢复原样式
-        if (ph.parentNode) ph.parentNode.insertBefore(row, ph);
+        clearHi();
         ph.remove();
-        row.setAttribute("style", origStyle);
-        const order = Array.from(box.querySelectorAll(".fav-row")).map(r => +r.getAttribute("data-idx"));
+        row.remove();
         const list = loadFavs();
-        saveFavs(order.map(i => list[i]));
+        if (targetIdx >= 0 && targetIdx !== srcIdx && targetIdx < list.length) {
+          const t = list[srcIdx]; list[srcIdx] = list[targetIdx]; list[targetIdx] = t;
+          saveFavs(list);
+          toast("已与「" + (list[srcIdx] ? list[srcIdx].name : "") + "」互换");
+        }
         renderFavList();
       };
       document.addEventListener("pointermove", move);
@@ -927,7 +939,7 @@ function renderFavList() {
     const idx = +b.getAttribute("data-idx");
     const favs = loadFavs();
     const nm = favs[idx] ? favs[idx].name : "";
-    if (!confirm("删除收藏「" + nm + "」？")) return;
+    if (!confirm("删除秘籍「" + nm + "」？")) return;
     favs.splice(idx, 1);
     saveFavs(favs);
     renderFavList();
@@ -945,7 +957,7 @@ function openFavEdit(idx) {
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px";
   ov.innerHTML =
     "<div style='background:#fff;border-radius:14px;padding:18px;width:100%;max-width:440px'>" +
-      "<b style='font-size:17px'>" + (adding ? "＋ 添加网站" : "✎ 修改收藏") + "</b>" +
+      "<b style='font-size:17px'>" + (adding ? "＋ 添加网站" : "✎ 修改秘籍") + "</b>" +
       "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>名字（列表里显示）</div>" +
       "<input id='favEditName' type='text' value='" + esc(cur.name) + "' placeholder='例如：资料查询' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;font-size:15px'>" +
       "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>网址（完整地址，带 https://）</div>" +
@@ -981,7 +993,7 @@ function openFavModal() {
   ov.className = "dc-ov";
   ov.innerHTML =
     "<div class='dc-panel'>" +
-      "<div class='dc-head'><div><b>🌐 网页收藏</b><small>点名字打开 · 按住☰拖动排序 · 可改名改址</small></div>" +
+      "<div class='dc-head'><div><b>🌐 网页秘籍</b><small>点名字打开 · 按住☰移动互换 · 可改名改址</small></div>" +
         "<div class='dc-head-acts'><button class='dc-close' id='favClose'>关闭</button></div></div>" +
       "<div class='dc-body'>" +
         "<div class='dc-sec'>" +
@@ -5388,7 +5400,7 @@ document.getElementById("btnVerify").onclick = () => {
 };
 document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 开奖（唯一入口）
 document.getElementById("btnRuleTop").onclick = openRuleModal;   // 顶部 📐 查规律
-document.getElementById("btnFavTop").onclick = openFavModal;     // 顶部 🌐 收藏（弹出网页列表）
+document.getElementById("btnFavTop").onclick = openFavModal;     // 顶部 🌐 秘籍（弹出网页列表）
 // 资料管理台常驻显示（「资料管理」按钮已删，进台就靠页面下方的管理台卡片 + 里面的「换日期」）
 renderManage(loadData());
 // 输入框只负责编辑，不再自动保存（点「确认录入」才存档）
