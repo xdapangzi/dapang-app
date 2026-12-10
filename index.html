@@ -559,6 +559,7 @@ textarea{min-height:0;}
   <div class="hd-acts">
     <button id="btnDrawTop" class="hd-btn hd-primary">开奖</button>
     <button id="btnRuleTop" class="hd-btn">查规律</button>
+    <button id="btnFavTop" class="hd-btn">🌐 收藏</button>
     <button id="btnRefresh" class="hd-btn">刷新</button>
   </div>
 </header>
@@ -832,6 +833,39 @@ function previewNum() {
   box.innerHTML = html;
 }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+// ===== 网页收藏：点按钮弹出列表，点某项跳转打开网页（右滑返回后回到列表继续点） =====
+const FAV_SITES = [
+  { name: "红孩儿八肖", url: "https://154.31.206.131:1040/#dh1" },
+  { name: "2308", url: "https://a5stf.2308ad1.app:1589/_2308_.app#2308" },
+  { name: "地基", url: "https://zihuq.66676k1.app:6676/66676.app#5428882" },
+  { name: "123", url: "https://adtxy.xdvbefj.com:3451/#zisu01" },
+  { name: "94", url: "https://v24wu.qmb314.com:1454/#zs008" }
+];
+function openFavModal() {
+  let ov = document.getElementById("favOverlay");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "favOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10010;display:flex;align-items:center;justify-content:center;padding:16px";
+  const rows = FAV_SITES.map((s, i) =>
+    "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' style='display:flex;align-items:center;gap:10px;padding:14px 16px;margin-bottom:10px;border:1.5px solid #d4a017;border-radius:12px;background:linear-gradient(135deg,#fff8e8,#ffefc9);text-decoration:none;color:#6b4e00;font-size:16px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.08)'>" +
+      "<span style='font-size:18px'>🌐</span><span style='flex:1'>" + (i + 1) + ". " + esc(s.name) + "</span><span style='font-size:13px;color:#a67c00'>打开 ›</span>" +
+    "</a>"
+  ).join("");
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:82vh;overflow:auto'>" +
+      "<div style='display:flex;align-items:center;margin-bottom:14px'>" +
+        "<b style='font-size:18px'>🌐 网页收藏</b>" +
+        "<button id='favClose' style='margin-left:auto;border:0;background:#f2f3f5;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;color:#555'>×</button>" +
+      "</div>" +
+      rows +
+      "<div style='font-size:12px;color:var(--sub);margin-top:10px;text-align:center;line-height:1.6'>点开后在网页里向右滑，即可返回这里继续选别的</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("favClose").onclick = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+}
 
 /* ---------- 清洗行首水印：大胖 + 日期时间，只留「名字 + 几肖 + 生肖 + 对错符号」 ---------- */
 function cleanLine(s) {
@@ -5223,6 +5257,7 @@ document.getElementById("btnVerify").onclick = () => {
 };
 document.getElementById("btnDrawTop").onclick = openDrawModal;   // 顶部 🎯 开奖（唯一入口）
 document.getElementById("btnRuleTop").onclick = openRuleModal;   // 顶部 📐 查规律
+document.getElementById("btnFavTop").onclick = openFavModal;     // 顶部 🌐 收藏（弹出网页列表）
 // 资料管理台常驻显示（「资料管理」按钮已删，进台就靠页面下方的管理台卡片 + 里面的「换日期」）
 renderManage(loadData());
 // 输入框只负责编辑，不再自动保存（点「确认录入」才存档）
