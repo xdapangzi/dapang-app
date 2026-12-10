@@ -834,37 +834,147 @@ function previewNum() {
 }
 function esc(s) { return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
 
-// ===== 网页收藏：点按钮弹出列表，点某项跳转打开网页（右滑返回后回到列表继续点） =====
-const FAV_SITES = [
+// ===== 网页收藏：独立面板 + 自己管理（拖动排序 / 改名 / 改网址 / 增删），存本地 =====
+const FAV_DEFAULT = [
   { name: "红孩儿八肖", url: "https://154.31.206.131:1040/#dh1" },
   { name: "2308", url: "https://a5stf.2308ad1.app:1589/_2308_.app#2308" },
   { name: "地基", url: "https://zihuq.66676k1.app:6676/66676.app#5428882" },
   { name: "123", url: "https://adtxy.xdvbefj.com:3451/#zisu01" },
   { name: "94", url: "https://v24wu.qmb314.com:1454/#zs008" }
 ];
+function loadFavs() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sx_favs"));
+    if (Array.isArray(v)) return v;
+  } catch (e) {}
+  return FAV_DEFAULT.map(x => ({ name: x.name, url: x.url }));
+}
+function saveFavs(list) { localStorage.setItem("sx_favs", JSON.stringify(list)); }
+function renderFavList() {
+  const box = document.getElementById("favList");
+  if (!box) return;
+  const favs = loadFavs();
+  if (!favs.length) {
+    box.innerHTML = "<div style='text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有收藏，点下面的「＋ 添加网站」加一个</div>";
+    return;
+  }
+  box.innerHTML = favs.map((s, i) =>
+    "<div class='fav-row' data-idx='" + i + "' style='display:flex;align-items:center;gap:9px;padding:12px 12px;margin-bottom:10px;border:1.5px solid #d4a017;border-radius:12px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
+      "<span class='fav-handle' title='按住拖动排序' style='flex:0 0 auto;font-size:20px;color:#a67c00;cursor:grab;touch-action:none;padding:2px 4px;user-select:none'>☰</span>" +
+      "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:15.5px;font-weight:800;line-height:1.35;overflow-wrap:anywhere'>" + (i + 1) + ". " + esc(s.name) + " <span style='font-size:12px;color:#a67c00;font-weight:600'>打开›</span></a>" +
+      "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='flex:0 0 auto;border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer'>✎</button>" +
+      "<button class='fav-del' data-idx='" + i + "' title='删除' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer'>✕</button>" +
+    "</div>"
+  ).join("");
+  // 拖动排序（手指按住 ☰ 上下移动；鼠标也可拖，方便测试）
+  box.querySelectorAll(".fav-handle").forEach(h => {
+    h.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      const row = h.closest(".fav-row");
+      if (!row) return;
+      row.style.opacity = "0.5";
+      row.dataset.dragging = "1";
+      const move = ev => {
+        const y = ev.clientY;
+        const others = Array.from(box.querySelectorAll(".fav-row:not([data-dragging='1'])"));
+        let before = null;
+        for (const o of others) {
+          const r = o.getBoundingClientRect();
+          if (y < r.top + r.height / 2) { before = o; break; }
+        }
+        if (before) box.insertBefore(row, before);
+        else box.appendChild(row);
+      };
+      const up = () => {
+        row.style.opacity = "";
+        delete row.dataset.dragging;
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+        const order = Array.from(box.querySelectorAll(".fav-row")).map(r => +r.getAttribute("data-idx"));
+        const list = loadFavs();
+        saveFavs(order.map(i => list[i]));
+        renderFavList();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
+    });
+  });
+  box.querySelectorAll(".fav-edit").forEach(b => b.onclick = () => openFavEdit(+b.getAttribute("data-idx")));
+  box.querySelectorAll(".fav-del").forEach(b => b.onclick = () => {
+    const idx = +b.getAttribute("data-idx");
+    const favs = loadFavs();
+    const nm = favs[idx] ? favs[idx].name : "";
+    if (!confirm("删除收藏「" + nm + "」？")) return;
+    favs.splice(idx, 1);
+    saveFavs(favs);
+    renderFavList();
+    toast("已删除 " + nm);
+  });
+}
+function openFavEdit(idx) {
+  const favs = loadFavs();
+  const adding = idx < 0;
+  const cur = adding ? { name: "", url: "" } : favs[idx];
+  let ov = document.getElementById("favEditOverlay");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "favEditOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:14px;padding:18px;width:100%;max-width:440px'>" +
+      "<b style='font-size:17px'>" + (adding ? "＋ 添加网站" : "✎ 修改收藏") + "</b>" +
+      "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>名字（列表里显示）</div>" +
+      "<input id='favEditName' type='text' value='" + esc(cur.name) + "' placeholder='例如：资料查询' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;font-size:15px'>" +
+      "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>网址（完整地址，带 https://）</div>" +
+      "<input id='favEditUrl' type='text' value='" + esc(cur.url) + "' placeholder='https://...' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;font-size:13px;overflow-wrap:anywhere'>" +
+      "<div style='display:flex;gap:8px;margin-top:16px'>" +
+        "<button class='ghost' id='favEditCancel' style='flex:1'>取消</button>" +
+        "<button id='favEditOk' style='flex:1'>保存</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("favEditCancel").onclick = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("favEditOk").onclick = () => {
+    const name = document.getElementById("favEditName").value.trim();
+    let url = document.getElementById("favEditUrl").value.trim();
+    if (!name) { toast("请填名字"); return; }
+    if (!url) { toast("请填网址"); return; }
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    const favs = loadFavs();
+    if (adding) favs.push({ name, url });
+    else favs[idx] = { name, url };
+    saveFavs(favs);
+    ov.remove();
+    renderFavList();
+    toast(adding ? "已添加 " + name : "已保存");
+  };
+}
 function openFavModal() {
   let ov = document.getElementById("favOverlay");
   if (ov) ov.remove();
   ov = document.createElement("div");
   ov.id = "favOverlay";
-  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10010;display:flex;align-items:center;justify-content:center;padding:16px";
-  const rows = FAV_SITES.map((s, i) =>
-    "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' style='display:flex;align-items:center;gap:10px;padding:14px 16px;margin-bottom:10px;border:1.5px solid #d4a017;border-radius:12px;background:linear-gradient(135deg,#fff8e8,#ffefc9);text-decoration:none;color:#6b4e00;font-size:16px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.08)'>" +
-      "<span style='font-size:18px'>🌐</span><span style='flex:1'>" + (i + 1) + ". " + esc(s.name) + "</span><span style='font-size:13px;color:#a67c00'>打开 ›</span>" +
-    "</a>"
-  ).join("");
+  ov.className = "dc-ov";
   ov.innerHTML =
-    "<div style='background:#fff;border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:82vh;overflow:auto'>" +
-      "<div style='display:flex;align-items:center;margin-bottom:14px'>" +
-        "<b style='font-size:18px'>🌐 网页收藏</b>" +
-        "<button id='favClose' style='margin-left:auto;border:0;background:#f2f3f5;border-radius:50%;width:32px;height:32px;font-size:18px;cursor:pointer;color:#555'>×</button>" +
+    "<div class='dc-panel'>" +
+      "<div class='dc-head'><div><b>🌐 网页收藏</b><small>点名字打开 · 按住☰拖动排序 · 可改名改址</small></div>" +
+        "<div class='dc-head-acts'><button class='dc-close' id='favClose'>关闭</button></div></div>" +
+      "<div class='dc-body'>" +
+        "<div class='dc-sec'>" +
+          "<div id='favList'></div>" +
+          "<button id='favAdd' style='width:100%;margin-top:4px;padding:13px;border:1.5px dashed #d4a017;border-radius:12px;background:#fffdf5;color:#8a6500;font-size:15px;font-weight:800;cursor:pointer'>＋ 添加网站</button>" +
+          "<div style='font-size:12px;color:var(--sub);margin-top:12px;text-align:center;line-height:1.6'>点名字打开网页，在网页里向右滑即可返回这里继续选别的</div>" +
+        "</div>" +
       "</div>" +
-      rows +
-      "<div style='font-size:12px;color:var(--sub);margin-top:10px;text-align:center;line-height:1.6'>点开后在网页里向右滑，即可返回这里继续选别的</div>" +
     "</div>";
   document.body.appendChild(ov);
   document.getElementById("favClose").onclick = () => ov.remove();
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("favAdd").onclick = () => openFavEdit(-1);
+  renderFavList();
 }
 
 /* ---------- 清洗行首水印：大胖 + 日期时间，只留「名字 + 几肖 + 生肖 + 对错符号」 ---------- */
