@@ -123,6 +123,9 @@
   .draw-backup { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
   .draw-backup:hover { border-color:#e07a3f; color:#e07a3f; }
   .draw-backup.on { background:#e07a3f; border-color:#e07a3f; color:#fff; font-weight:700; }
+  .draw-star { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
+  .draw-star:hover { border-color:#7d3c98; color:#7d3c98; }
+  .draw-star.on { background:#7d3c98; border-color:#7d3c98; color:#fff; font-weight:700; }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -1449,6 +1452,17 @@ function excludeBackup9(list) {
   if (!b.length) return list;
   return list.filter(g => b.indexOf(g.name) < 0);
 }
+// ===== 九肖「精选键」：与备用/杀肖完全独立，单独存档 sx_featured9 =====
+// 点亮的名字打包成一组，在趋势顶部单独合并统计；不影响九肖/十肖/十一肖各自统计。
+function loadFeatured9() { try { return JSON.parse(localStorage.getItem("sx_featured9") || "[]"); } catch(e) { return []; } }
+function isFeatured9(name) { return loadFeatured9().indexOf(name) >= 0; }
+function toggleFeatured9(name) {
+  const b = loadFeatured9(), i = b.indexOf(name);
+  if (i >= 0) b.splice(i, 1); else b.push(name);
+  localStorage.setItem("sx_featured9", JSON.stringify(b));
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { runStats(); } catch(e) {}
+}
 // ===== 杀肖追踪「备用键」：与九肖备用完全独立、互不影响（单独存档 sx_backup_kill）=====
 // 点亮的名字只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
 function loadBackupKill() { try { return JSON.parse(localStorage.getItem("sx_backup_kill") || "[]"); } catch(e) { return []; } }
@@ -2603,6 +2617,25 @@ function renderResult(groups) {
     exact: t9.list.length - t9.displayList.length,
     merged: t9.displayList.length - t9.statList.length
   }, 12);
+
+  // ⭐ 精选九肖：与「④ 九肖」用同一个 seg——统计方式/格式完全一致（原始→完全重复→生肖重合合并→去重后N组的黄框 + 缺三肖相同的蓝框），
+  // 唯一区别：资料来源是你手动点「精选」键挑出来的那几组；紧跟「④ 九肖」下方，与其他九肖/十肖统计互不冲突。
+  const _featNames = loadFeatured9();
+  const _featRows = _featNames.length ? groups.filter(g => g.cat === 9 && _featNames.indexOf(g.name) >= 0) : [];
+  if (_featRows.length) {
+    // 防御：旧资料/补档若缺 key，按生肖组合补算——九肖「生肖组合相同」⇔「缺的三肖相同」，确保正确合并
+    _featRows.forEach(g => {
+      if (!g.key && g.zs && g.zs.length) {
+        g.key = g.zs.slice().sort((a, b) => ZODIACS.indexOf(a) - ZODIACS.indexOf(b)).join("");
+      }
+    });
+    const _featD = dedupeStat(_featRows, _pmStore);
+    seg("⭐ 精选九肖", _featD.stat, _featD.clusters, _featD.display, true, false, false, {
+      original: _featRows.length,
+      exact: _featRows.length - _featD.display.length,
+      merged: _featD.display.length - _featD.stat.length
+    }, 12);
+  }
 
   // 🔥 紧接「缺的三肖相同的」下方：连准2期以上 ∪ 连错2期以上九肖，两类取并集统一统计，只取今天这批资料里符合名字的行。
   const st2 = findStreak2Both(_pmStore, scopeTargetFull());
@@ -3842,6 +3875,7 @@ function renderDrawTrend(store, draws) {
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "')\">" + (isBackup9(name) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-star" + (isFeatured9(name) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "')\">" + (isFeatured9(name) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
