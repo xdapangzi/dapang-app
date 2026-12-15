@@ -2715,14 +2715,7 @@ function renderResult(groups) {
     textOut += "\n\n\n" + killRowsTxt + "\n\n\n" + prevOkTxt;
   }
 
-  // ===== 段落 5：八肖＋九肖重合去重合计 =====
-  const mainD = [t8,t9].filter(Boolean).flatMap(t=>t.statList);
-  if (mainD.length) {
-    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #c9d8ec;background:#fafcff;border-radius:10px;padding:14px 16px">' +
-      '<div style="font-weight:700;font-size:15px;color:#44546a;margin-bottom:12px">⑤ 八肖＋九肖去重合计（共' + mainD.length + '组）</div>' +
-      statCopyBox(mainD) + '</div>';
-    textOut += "\n\n\n⑤ 八肖＋九肖去重合计（共" + mainD.length + "组）\n共" + mainD.length + "组：" + concStr(stat(mainD).cnt) + "。";
-  }
+  // ===== 段落 5：八肖＋九肖重合去重合计（已按用户要求取消，不再统计此段）=====
 
   // ===== 段落 6：六肖＋七肖（仅供参考）=====
   if (t67) seg("⑥ 六肖＋七肖", t67.statList, null, t67.displayList, false, true, true);
