@@ -2615,10 +2615,14 @@ function renderResult(groups) {
     };
     t9.displayList = t9.displayList.slice().sort((a, b) => _ord9(a) - _ord9(b));
   }
-  if (t9) seg("④ 九肖", t9.statList, t9.clusters, t9.displayList, true, false, false, {
-    original: t9.list.length,
-    exact: t9.list.length - t9.displayList.length,
-    merged: t9.displayList.length - t9.statList.length
+  // 统计口径改为「只统计上一期对了的九肖」：错的（含未判定）不进统计。
+  // 资料行展示仍用全部（t9.displayList 保持不变），只把参与统计的清单换成上一期 ok 的那部分。
+  const _ok9Rows = t9 ? t9.list.filter(g => PM(g) === "ok") : [];
+  const _ok9D = _ok9Rows.length ? dedupeStat(_ok9Rows, _pmStore) : { stat: [], clusters: [], display: [] };
+  if (t9) seg("④ 九肖", _ok9D.stat, _ok9D.clusters, t9.displayList, true, false, false, {
+    original: _ok9Rows.length,
+    exact: _ok9Rows.length - _ok9D.display.length,
+    merged: _ok9D.display.length - _ok9D.stat.length
   }, 12);
 
   // ⭐ 精选九肖：与「④ 九肖」用同一个 seg——统计方式/格式完全一致（原始→完全重复→生肖重合合并→去重后N组的黄框 + 缺三肖相同的蓝框），
