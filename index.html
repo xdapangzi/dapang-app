@@ -1480,6 +1480,17 @@ function excludeBackupKill(list) {
   if (!b.length) return list;
   return list.filter(g => b.indexOf(g.name) < 0);
 }
+// ===== 杀肖「精选键」：与九肖精选/备用完全独立，单独存档 sx_featured_kill =====
+// 点亮的名字加入「精选合计」：连同精选九肖一起，按杀X肖换算成剩余九/十/十一肖合并统计。
+function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem("sx_featured_kill") || "[]"); } catch(e) { return []; } }
+function isFeaturedKill(name) { return loadFeaturedKill().indexOf(name) >= 0; }
+function toggleFeaturedKill(name) {
+  const b = loadFeaturedKill(), i = b.indexOf(name);
+  if (i >= 0) b.splice(i, 1); else b.push(name);
+  localStorage.setItem("sx_featured_kill", JSON.stringify(b));
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { runStats(); } catch(e) {}
+}
 
 function tierName(cat) {
   if (cat === 9) return "九肖";
@@ -1749,8 +1760,9 @@ function renderKillArchive() {
     const key = g.name + "|" + g.cat;
     if (!identities.some(x => x.key === key)) identities.push({ key, name: g.name, cat: g.cat });
   });
-  const multiCat = new Set(kills.map(g => g.name)).size !== identities.length;
-  const labelOf = id => id.name + (multiCat ? "（" + id.cat + "肖）" : "");
+  // 名字后始终标出杀几肖（杀一肖/杀两肖/杀三肖），不再只在同名多档次时才显示
+  const killCatCn = c => c === 2 ? "两" : (CN_NUM[c] || c);
+  const labelOf = id => id.name + "（杀" + killCatCn(id.cat) + "肖）";
   // 全部日期轴（按每组最早时间戳排序），跨全年不截断；口径与九肖趋势一致
   const dateTs = {};
   kills.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
@@ -1859,6 +1871,7 @@ function renderKillArchive() {
     html += "<div class='draw-card'>" +
       "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isBackupKill(id.name) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-star" + (isFeaturedKill(id.name) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name) ? "点此取消精选" : "点亮后此杀肖加入精选合计，与精选九肖一起统计，与其他统计互不冲突") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isFeaturedKill(id.name) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
     const detail = rows.map(d => {
@@ -2643,6 +2656,29 @@ function renderResult(groups) {
       exact: _featRows.length - _featD.display.length,
       merged: _featD.display.length - _featD.stat.length
     }, 12, true);
+  }
+
+  // ⭐ 精选合计：精选九肖 + 点亮的杀肖（杀X肖换算成剩余九/十/十一肖），合在一个框里按生肖次数统计。
+  // 杀肖取全量档案按精选名字筛（不受每日统计范围限制，与精选九肖以名字为准一致）；九肖用上面已算好的精选行。
+  const _fKillNames = loadFeaturedKill();
+  const _fKillRows = [];
+  if (_fKillNames.length) {
+    loadKills().forEach(g => {
+      if (_fKillNames.indexOf(g.name) < 0) return;
+      const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
+      if (src) _fKillRows.push(src);
+    });
+  }
+  const _featAll = _featRows.concat(_fKillRows);
+  if (_featAll.length) {
+    const _n9 = _featRows.length, _nk = _fKillRows.length;
+    const _faD = dedupeStat(_featAll, _pmStore);
+    const _faHead = "⭐ 精选合计（九肖" + _n9 + "组＋十/十一肖" + _nk + "组，去重后" + _faD.stat.length + "组）";
+    const _faTxt = _faHead + "\n共" + _faD.stat.length + "组：" + concStr(stat(_faD.stat).cnt) + "。";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
+      '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
+      statCopyBox(_faD.stat, null, _faTxt) + '</div>';
+    textOut += "\n\n\n" + _faTxt;
   }
 
   // 🔥 紧接「缺的三肖相同的」下方：连准2期以上 ∪ 连错2期以上九肖，两类取并集统一统计，只取今天这批资料里符合名字的行。
