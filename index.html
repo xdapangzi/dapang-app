@@ -2501,6 +2501,9 @@ function renderResult(groups) {
   let answerHtml = "";
   let textOut = "【分类统计结果】";
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
+  // 八肖段醒目提示：显示用红底白字标签，复制/纯文本用方括号标记
+  const EIGHT_NOTE_HTML = '<span style="display:inline-block;background:#c0392b;color:#fff;font-weight:800;padding:3px 10px;border-radius:6px;margin-left:8px;font-size:13px">仅供参考。不可杀肖。</span>';
+  const EIGHT_NOTE_TXT = '【仅供参考。不可杀肖。】';
   // 视频同款分段：一档一段 = 该档资料逐行（带连错符号）+ 紧跟一句结论（12生肖全列，从多到少）
   // 结论后再按连错期数分组（非九肖档）：连错1期 / 连错2期 / …(各自单独统计) + 所有❌合计
   const seg = (title, list, missClusters, displayList, simpleCross, noMarkStat, refOnly, dedupeInfo, bottomMargin, feat) => {
@@ -2518,9 +2521,10 @@ function renderResult(groups) {
     // 精选段：在「原始」前着重加「精选」——显示用红色加粗 HTML，复制/纯文本用「精选原始…」
     const dedupeHtml = (feat && dedupeRaw) ? '<span style="color:#c0392b;font-weight:800">精选</span>' + dedupeRaw : dedupeRaw;
     const dedupeTxt = (feat && dedupeRaw) ? "精选" + dedupeRaw : dedupeRaw;
-    // 仅八肖段：统计结果文字后追加「仅供参考。不可杀肖。」；其他段沿用原逻辑
-    const cLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。" +
-      (title === "③ 所有八肖" ? "仅供参考。不可杀肖。" : (refOnly ? "（仅供参考）" : ""));
+    // 仅八肖段：统计结果文字后追加醒目「仅供参考。不可杀肖。」；其他段沿用原逻辑
+    const _baseLine = "共" + list.length + "组：" + concStr(s2.cnt) + "。";
+    const cLineTxt = _baseLine + (title === "③ 所有八肖" ? EIGHT_NOTE_TXT : (refOnly ? "（仅供参考）" : ""));
+    const cLineHtml = _baseLine + (title === "③ 所有八肖" ? EIGHT_NOTE_HTML : (refOnly ? "（仅供参考）" : ""));
     const rowsHtml = disp.map(g => '<div>' + rowLine(g) + '</div>').join('');
     const rowsTxt = disp.map(g => rowLine(g)).join("\n");
     // 版式间距：首档前空3行；资料行紧邻；资料→结论空2行；结论→缺三肖空1行；缺三肖→✅空2行
@@ -2531,9 +2535,9 @@ function renderResult(groups) {
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
       statCopyBox(list, null,
-        dedupeHtml ? dedupeHtml + "\n" + cLine : (title === "③ 所有八肖" ? cLine : undefined),
-        dedupeTxt ? dedupeTxt + "\n" + cLine : (title === "③ 所有八肖" ? cLine : undefined));
-    textOut += lead + hLine + "\n" + rowsTxt + (dedupeTxt ? "\n\n" + dedupeTxt : "") + "\n\n\n" + cLine;
+        dedupeHtml ? dedupeHtml + "\n" + cLineHtml : (title === "③ 所有八肖" ? cLineHtml : undefined),
+        dedupeTxt ? dedupeTxt + "\n" + cLineTxt : (title === "③ 所有八肖" ? cLineTxt : undefined));
+    textOut += lead + hLine + "\n" + rowsTxt + (dedupeTxt ? "\n\n" + dedupeTxt : "") + "\n\n\n" + cLineTxt;
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
@@ -2609,8 +2613,10 @@ function renderResult(groups) {
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8d5a8;background:#fffdf8;border-radius:10px;padding:14px 16px">' +
       '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + title + '（共' + d.stat.length + '组）</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
-      statCopyBox(d.stat) + '</div>';
-    textOut += "\n\n\n" + title + "（共" + d.stat.length + "组）\n" + rowsTxt + "\n\n" + "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。";
+      statCopyBox(d.stat, null,
+        "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_HTML,
+        "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_TXT) + '</div>';
+    textOut += "\n\n\n" + title + "（共" + d.stat.length + "组）\n" + rowsTxt + "\n\n" + "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_TXT;
   };
 
   // ===== 段落 1：第一批 6 个八肖 =====
