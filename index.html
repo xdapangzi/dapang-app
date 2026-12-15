@@ -2659,12 +2659,14 @@ function renderResult(groups) {
   }
 
   // ⭐ 精选合计：精选九肖 + 点亮的杀肖（杀X肖换算成剩余九/十/十一肖），合在一个框里按生肖次数统计。
-  // 杀肖取全量档案按精选名字筛（不受每日统计范围限制，与精选九肖以名字为准一致）；九肖用上面已算好的精选行。
+  // 杀肖与精选九肖口径一致：同样只取当前统计范围当天的资料（否则一个名字会把全年记录都算进来）。
   const _fKillNames = loadFeaturedKill();
   const _fKillRows = [];
   if (_fKillNames.length) {
+    const _fKillTarget = scopeTargetFull();
     loadKills().forEach(g => {
       if (_fKillNames.indexOf(g.name) < 0) return;
+      if (_fKillTarget && !sameDayKey(dayKey(g), _fKillTarget)) return; // 只取统计范围当天，与九肖对齐
       const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
       if (src) _fKillRows.push(src);
     });
