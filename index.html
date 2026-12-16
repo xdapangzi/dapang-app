@@ -2685,10 +2685,22 @@ function renderResult(groups) {
   if (_featAll.length) {
     const _n9 = _featRows.length, _nk = _fKillRows.length;
     const _faD = dedupeStat(_featAll, _pmStore);
-    const _faHead = "⭐ 精选合计（九肖" + _n9 + "组＋十/十一肖" + _nk + "组，去重后" + _faD.stat.length + "组）";
-    const _faTxt = _faHead + "\n共" + _faD.stat.length + "组：" + concStr(stat(_faD.stat).cnt) + "。";
+    const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条，去重后" + _faD.stat.length + "组）";
+    // 去重明细：列出被合并掉的具体名字（区分完全重复 / 生肖组合相同），让「22条→20组」少的那几条一目了然
+    const _faExact = _featAll.length - _faD.display.length;      // 完全重复被删的条数
+    const _faMerged = _faD.display.length - _faD.stat.length;     // 生肖组合相同被合并的条数
+    const _exactNames = _faD.removed.filter(x => !_faD.clusters.some(c => c.arr.indexOf(x) >= 0)).map(x => x.name);
+    const _mergeDesc = _faD.clusters.map(c => c.removed.map(x => x.name).join("、") + "并入" + c.kept.name).join("；");
+    let _faDetail = "精选原始" + _featAll.length + "条 → 完全重复" + _faExact + "条";
+    if (_faExact && _exactNames.length) _faDetail += "（" + _exactNames.join("、") + "）";
+    _faDetail += " → 生肖组合相同合并" + _faMerged + "条";
+    if (_faMerged && _mergeDesc) _faDetail += "（" + _mergeDesc + "）";
+    _faDetail += " → 去重后" + _faD.stat.length + "组";
+    const _faDetailHtml = '<div style="font-size:12px;line-height:1.8;color:#7d3c98;margin:-4px 0 12px">' + esc(_faDetail) + '</div>';
+    const _faTxt = _faHead + "\n" + _faDetail + "\n共" + _faD.stat.length + "组：" + concStr(stat(_faD.stat).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
       '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
+      _faDetailHtml +
       statCopyBox(_faD.stat, null, _faTxt) + '</div>';
     textOut += "\n\n\n" + _faTxt;
   }
