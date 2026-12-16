@@ -2681,27 +2681,34 @@ function renderResult(groups) {
       if (src) _fKillRows.push(src);
     });
   }
+  // 去重口径（2026-12-16 明确）：九肖档（精选九肖 + 杀三肖换算的九肖）按生肖组合去重；
+  // 十肖（杀二肖换算）、十一肖（杀一肖换算）不去重、全部计入。两类原本 key 长度就不同，不会互相合并。
+  const _kill9 = _fKillRows.filter(g => g.cat === 9);        // 杀三肖→九肖：参与去重
+  const _killNoDedup = _fKillRows.filter(g => g.cat !== 9);     // 十肖/十一肖：不去重
+  const _dedupRows = _featRows.concat(_kill9);                  // 只把九肖档拿去去重
+  const _faD = dedupeStat(_dedupRows, _pmStore);
+  const _faStat = _faD.stat.concat(_killNoDedup);                // 最终统计 = 九肖去重结果 + 十/十一肖全量
   const _featAll = _featRows.concat(_fKillRows);
   if (_featAll.length) {
     const _n9 = _featRows.length, _nk = _fKillRows.length;
-    const _faD = dedupeStat(_featAll, _pmStore);
-    const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条，去重后" + _faD.stat.length + "组）";
-    // 去重明细：列出被合并掉的具体名字（区分完全重复 / 生肖组合相同），让「22条→20组」少的那几条一目了然
-    const _faExact = _featAll.length - _faD.display.length;      // 完全重复被删的条数
-    const _faMerged = _faD.display.length - _faD.stat.length;     // 生肖组合相同被合并的条数
+    const _nk9 = _kill9.length, _nkNo = _killNoDedup.length;
+    const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条，共" + _faStat.length + "组）";
+    // 明细：九肖档仍按生肖组合去重并列出名字；十/十一肖不去重、全部计入
+    const _faExact = _dedupRows.length - _faD.display.length;    // 九肖档完全重复被删条数
+    const _faMerged = _faD.display.length - _faD.stat.length;    // 九肖档生肖组合相同被合并条数
     const _exactNames = _faD.removed.filter(x => !_faD.clusters.some(c => c.arr.indexOf(x) >= 0)).map(x => x.name);
     const _mergeDesc = _faD.clusters.map(c => c.removed.map(x => x.name).join("、") + "并入" + c.kept.name).join("；");
-    let _faDetail = "精选原始" + _featAll.length + "条 → 完全重复" + _faExact + "条";
+    let _faDetail = "九肖档：精选" + _n9 + "条＋杀三肖" + _nk9 + "条 → 完全重复" + _faExact + "条";
     if (_faExact && _exactNames.length) _faDetail += "（" + _exactNames.join("、") + "）";
     _faDetail += " → 生肖组合相同合并" + _faMerged + "条";
     if (_faMerged && _mergeDesc) _faDetail += "（" + _mergeDesc + "）";
-    _faDetail += " → 去重后" + _faD.stat.length + "组";
+    _faDetail += " → " + _faD.stat.length + "组；十/十一肖" + _nkNo + "条不去重全计入 → 共" + _faStat.length + "组";
     const _faDetailHtml = '<div style="font-size:12px;line-height:1.8;color:#7d3c98;margin:-4px 0 12px">' + esc(_faDetail) + '</div>';
-    const _faTxt = _faHead + "\n" + _faDetail + "\n共" + _faD.stat.length + "组：" + concStr(stat(_faD.stat).cnt) + "。";
+    const _faTxt = _faHead + "\n" + _faDetail + "\n共" + _faStat.length + "组：" + concStr(stat(_faStat).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
       '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
       _faDetailHtml +
-      statCopyBox(_faD.stat, null, _faTxt) + '</div>';
+      statCopyBox(_faStat, null, _faTxt) + '</div>';
     textOut += "\n\n\n" + _faTxt;
   }
 
