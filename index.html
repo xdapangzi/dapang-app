@@ -1482,23 +1482,16 @@ function excludeBackupKill(list) {
 }
 // ===== 杀肖「精选键」：与九肖精选/备用完全独立，单独存档 sx_featured_kill =====
 // 点亮的名字加入「精选合计」：连同精选九肖一起，按杀X肖换算成剩余九/十/十一肖合并统计。
-// 精选键精确到「名字|档次」：同一个名字的杀一/杀二/杀三肖各自独立，点亮哪个档次就只统计哪个档次。
-// 存档项形如 "风云|2"；兼容旧版纯名字项（无 |），旧项按该名字所有档次都算精选。
+// 杀肖完整名字 = 前缀 + 档次（如「风云杀三肖」是一个完整名字，不是「风云」这个前缀）。
+// 精选严格按完整名字（名字|档次）精确匹配：点亮哪个完整名字就只统计哪个，没点亮绝不纳入。
+// 存档项形如 "风云|3"，不再兼容旧纯名字项。
 const featKillKey = (name, cat) => String(name) + "|" + cat;
 function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem("sx_featured_kill") || "[]"); } catch(e) { return []; } }
 function isFeaturedKill(name, cat) {
-  const b = loadFeaturedKill();
-  if (b.indexOf(featKillKey(name, cat)) >= 0) return true;   // 精确档次
-  return b.indexOf(String(name)) >= 0;                        // 兼容旧纯名字
+  return loadFeaturedKill().indexOf(featKillKey(name, cat)) >= 0;   // 只认完整名字（名字|档次）
 }
 function toggleFeaturedKill(name, cat) {
   const b = loadFeaturedKill(), exact = featKillKey(name, cat);
-  // 若旧纯名字项存在，先剔除它（拆分成逐档次），避免同名的别的档次被连带
-  const legacy = b.indexOf(String(name));
-  if (legacy >= 0) {
-    b.splice(legacy, 1);
-    [1, 2, 3].forEach(c => { const k = featKillKey(name, c); if (k !== exact && b.indexOf(k) < 0) b.push(k); });
-  }
   const i = b.indexOf(exact);
   if (i >= 0) b.splice(i, 1); else b.push(exact);
   localStorage.setItem("sx_featured_kill", JSON.stringify(b));
@@ -2689,8 +2682,8 @@ function renderResult(groups) {
   if (_fKillNames.length) {
     const _fKillTarget = scopeTargetFull();
     loadKills().forEach(g => {
-      // 精选精确到「名字|档次」；兼容旧版纯名字存档（该名字所有档次都算精选）
-      const feat = _fKillNames.indexOf(featKillKey(g.name, g.cat)) >= 0 || _fKillNames.indexOf(g.name) >= 0;
+      // 严格按完整名字（名字|档次）匹配：没点亮这条杀三肖，哪怕同名杀一/杀二点亮了也不纳入
+      const feat = _fKillNames.indexOf(featKillKey(g.name, g.cat)) >= 0;
       if (!feat) return;
       if (_fKillTarget && !sameDayKey(dayKey(g), _fKillTarget)) return; // 只取统计范围当天，与九肖对齐
       const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
