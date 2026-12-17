@@ -1482,11 +1482,25 @@ function excludeBackupKill(list) {
 }
 // ===== 杀肖「精选键」：与九肖精选/备用完全独立，单独存档 sx_featured_kill =====
 // 点亮的名字加入「精选合计」：连同精选九肖一起，按杀X肖换算成剩余九/十/十一肖合并统计。
+// 精选键精确到「名字|档次」：同一个名字的杀一/杀二/杀三肖各自独立，点亮哪个档次就只统计哪个档次。
+// 存档项形如 "风云|2"；兼容旧版纯名字项（无 |），旧项按该名字所有档次都算精选。
+const featKillKey = (name, cat) => String(name) + "|" + cat;
 function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem("sx_featured_kill") || "[]"); } catch(e) { return []; } }
-function isFeaturedKill(name) { return loadFeaturedKill().indexOf(name) >= 0; }
-function toggleFeaturedKill(name) {
-  const b = loadFeaturedKill(), i = b.indexOf(name);
-  if (i >= 0) b.splice(i, 1); else b.push(name);
+function isFeaturedKill(name, cat) {
+  const b = loadFeaturedKill();
+  if (b.indexOf(featKillKey(name, cat)) >= 0) return true;   // 精确档次
+  return b.indexOf(String(name)) >= 0;                        // 兼容旧纯名字
+}
+function toggleFeaturedKill(name, cat) {
+  const b = loadFeaturedKill(), exact = featKillKey(name, cat);
+  // 若旧纯名字项存在，先剔除它（拆分成逐档次），避免同名的别的档次被连带
+  const legacy = b.indexOf(String(name));
+  if (legacy >= 0) {
+    b.splice(legacy, 1);
+    [1, 2, 3].forEach(c => { const k = featKillKey(name, c); if (k !== exact && b.indexOf(k) < 0) b.push(k); });
+  }
+  const i = b.indexOf(exact);
+  if (i >= 0) b.splice(i, 1); else b.push(exact);
   localStorage.setItem("sx_featured_kill", JSON.stringify(b));
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
@@ -1871,7 +1885,7 @@ function renderKillArchive() {
     html += "<div class='draw-card'>" +
       "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isBackupKill(id.name) ? "★备用中" : "☆备用") + "</span>" +
-      "<span class='draw-star" + (isFeaturedKill(id.name) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name) ? "点此取消精选" : "点亮后此杀肖加入精选合计，与精选九肖一起统计，与其他统计互不冲突") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isFeaturedKill(id.name) ? "★精选中" : "☆精选") + "</span>" +
+      "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
     const detail = rows.map(d => {
@@ -2675,7 +2689,9 @@ function renderResult(groups) {
   if (_fKillNames.length) {
     const _fKillTarget = scopeTargetFull();
     loadKills().forEach(g => {
-      if (_fKillNames.indexOf(g.name) < 0) return;
+      // 精选精确到「名字|档次」；兼容旧版纯名字存档（该名字所有档次都算精选）
+      const feat = _fKillNames.indexOf(featKillKey(g.name, g.cat)) >= 0 || _fKillNames.indexOf(g.name) >= 0;
+      if (!feat) return;
       if (_fKillTarget && !sameDayKey(dayKey(g), _fKillTarget)) return; // 只取统计范围当天，与九肖对齐
       const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
       if (src) _fKillRows.push(src);
