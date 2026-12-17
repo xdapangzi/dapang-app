@@ -107,6 +107,8 @@
   .draw-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   .draw-name { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
   .draw-name:hover { color: var(--blue); }
+  .kill-tier-num { display:inline-block; padding:0 4px; margin:0 1px; border-radius:4px; font-weight:800; font-size:14px; color:#fff; background:linear-gradient(135deg,#ff6a00,#ff1744); text-shadow:0 0 6px rgba(255,60,0,.9),0 0 12px rgba(255,23,68,.6); box-shadow:0 0 6px rgba(255,60,0,.45); animation:killNumGlow 1.4s ease-in-out infinite alternate; }
+  @keyframes killNumGlow { from { text-shadow:0 0 4px rgba(255,60,0,.7); box-shadow:0 0 4px rgba(255,60,0,.35); } to { text-shadow:0 0 10px rgba(255,60,0,1),0 0 16px rgba(255,23,68,.8); box-shadow:0 0 10px rgba(255,60,0,.7); } }
   .draw-rate { font-size: 14px; font-weight: 700; white-space: nowrap; }
   .draw-rate small { font-size: 10px; font-weight: 400; color: var(--sub); margin-left: 5px; }
   .draw-blks { display: flex; flex-wrap: wrap; gap: 6px 8px; }
@@ -1772,7 +1774,8 @@ function renderKillArchive() {
   });
   // 名字后始终标出杀几肖（杀一肖/杀两肖/杀三肖），不再只在同名多档次时才显示
   const killCatCn = c => c === 2 ? "两" : (CN_NUM[c] || c);
-  const labelOf = id => id.name + "（杀" + killCatCn(id.cat) + "肖）";
+  // 名字仍转义；数字字（一/两/三）单独用发光样式突出
+  const labelOf = id => esc(id.name) + "（杀<span class='kill-tier-num'>" + esc(killCatCn(id.cat)) + "</span>肖）";
   // 全部日期轴（按每组最早时间戳排序），跨全年不截断；口径与九肖趋势一致
   const dateTs = {};
   kills.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
@@ -1879,7 +1882,7 @@ function renderKillArchive() {
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card'>" +
-      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
+      "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + labelOf(id) + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
