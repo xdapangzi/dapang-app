@@ -1436,49 +1436,52 @@ function saveData(d) { localStorage.setItem("sx_data", JSON.stringify(d)); }
 // 杀肖独立存档，绝不混进九肖/八肖统计
 function loadKills() { try { return JSON.parse(localStorage.getItem("sx_kills") || "[]"); } catch(e) { return []; } }
 function saveKills(d) { localStorage.setItem("sx_kills", JSON.stringify(d)); }
-// ===== 九肖追踪「备用键」：点亮的名字不进入任何统计，但开奖判定/追踪/颜色块全部照常 =====
+// 点亮类开关统一身份键 = 前缀 + 档次（完整独立资料）。
+// 前缀相同但档次不同（六/七/八/九肖、杀一/二/三肖）视为不同资料，绝不互相连带。
+const pickKey = (name, cat) => String(name) + "|" + cat;
+// ===== 九肖追踪「备用键」：点亮的完整资料不进入任何统计，但开奖判定/追踪/颜色块全部照常 =====
 function loadBackup9() { try { return JSON.parse(localStorage.getItem("sx_backup9") || "[]"); } catch(e) { return []; } }
-function isBackup9(name) { return loadBackup9().indexOf(name) >= 0; }
-function toggleBackup9(name) {
-  const b = loadBackup9(), i = b.indexOf(name);
-  if (i >= 0) b.splice(i, 1); else b.push(name);
+function isBackup9(name, cat) { return loadBackup9().indexOf(pickKey(name, cat)) >= 0; }
+function toggleBackup9(name, cat) {
+  const b = loadBackup9(), k = pickKey(name, cat), i = b.indexOf(k);
+  if (i >= 0) b.splice(i, 1); else b.push(k);
   localStorage.setItem("sx_backup9", JSON.stringify(b));
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
-// 统计取数专用：九肖侧剔除被点亮备用的名字（九肖/十肖/十一肖）；不影响判定与追踪
+// 统计取数专用：九肖侧只剔除「被点亮的那个档次」；不影响判定与追踪
 function excludeBackup9(list) {
   const b = loadBackup9();
   if (!b.length) return list;
-  return list.filter(g => b.indexOf(g.name) < 0);
+  return list.filter(g => b.indexOf(pickKey(g.name, g.cat)) < 0);
 }
 // ===== 九肖「精选键」：与备用/杀肖完全独立，单独存档 sx_featured9 =====
-// 点亮的名字打包成一组，在趋势顶部单独合并统计；不影响九肖/十肖/十一肖各自统计。
+// 点亮的完整资料打包成一组，在趋势顶部单独合并统计；不影响其它档次各自统计。
 function loadFeatured9() { try { return JSON.parse(localStorage.getItem("sx_featured9") || "[]"); } catch(e) { return []; } }
-function isFeatured9(name) { return loadFeatured9().indexOf(name) >= 0; }
-function toggleFeatured9(name) {
-  const b = loadFeatured9(), i = b.indexOf(name);
-  if (i >= 0) b.splice(i, 1); else b.push(name);
+function isFeatured9(name, cat) { return loadFeatured9().indexOf(pickKey(name, cat)) >= 0; }
+function toggleFeatured9(name, cat) {
+  const b = loadFeatured9(), k = pickKey(name, cat), i = b.indexOf(k);
+  if (i >= 0) b.splice(i, 1); else b.push(k);
   localStorage.setItem("sx_featured9", JSON.stringify(b));
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
 // ===== 杀肖追踪「备用键」：与九肖备用完全独立、互不影响（单独存档 sx_backup_kill）=====
-// 点亮的名字只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
+// 点亮的完整资料只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
 function loadBackupKill() { try { return JSON.parse(localStorage.getItem("sx_backup_kill") || "[]"); } catch(e) { return []; } }
-function isBackupKill(name) { return loadBackupKill().indexOf(name) >= 0; }
-function toggleBackupKill(name) {
-  const b = loadBackupKill(), i = b.indexOf(name);
-  if (i >= 0) b.splice(i, 1); else b.push(name);
+function isBackupKill(name, cat) { return loadBackupKill().indexOf(pickKey(name, cat)) >= 0; }
+function toggleBackupKill(name, cat) {
+  const b = loadBackupKill(), k = pickKey(name, cat), i = b.indexOf(k);
+  if (i >= 0) b.splice(i, 1); else b.push(k);
   localStorage.setItem("sx_backup_kill", JSON.stringify(b));
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
-// 杀肖统计取数专用：只剔除杀肖备用名单里的名字
+// 杀肖统计取数专用：只剔除「被点亮的那个档次」的杀肖资料
 function excludeBackupKill(list) {
   const b = loadBackupKill();
   if (!b.length) return list;
-  return list.filter(g => b.indexOf(g.name) < 0);
+  return list.filter(g => b.indexOf(pickKey(g.name, g.cat)) < 0);
 }
 // ===== 杀肖「精选键」：与九肖精选/备用完全独立，单独存档 sx_featured_kill =====
 // 点亮的名字加入「精选合计」：连同精选九肖一起，按杀X肖换算成剩余九/十/十一肖合并统计。
@@ -1877,7 +1880,7 @@ function renderKillArchive() {
     }
     html += "<div class='draw-card'>" +
       "<div class='draw-card-head'><span class='draw-name' onclick='toggleDrawDetail(this)'>" + esc(labelOf(id)) + "</span>" + rateHtml +
-      "<span class='draw-backup" + (isBackupKill(id.name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "')\">" + (isBackupKill(id.name) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
@@ -2658,7 +2661,7 @@ function renderResult(groups) {
   // ⭐ 精选九肖：与「④ 九肖」用同一个 seg——统计方式/格式完全一致（原始→完全重复→生肖重合合并→去重后N组的黄框 + 缺三肖相同的蓝框），
   // 唯一区别：资料来源是你手动点「精选」键挑出来的那几组；紧跟「④ 九肖」下方，与其他九肖/十肖统计互不冲突。
   const _featNames = loadFeatured9();
-  const _featRows = _featNames.length ? groups.filter(g => g.cat === 9 && _featNames.indexOf(g.name) >= 0) : [];
+  const _featRows = _featNames.length ? groups.filter(g => g.cat === 9 && _featNames.indexOf(pickKey(g.name, g.cat)) >= 0) : [];
   if (_featRows.length) {
     // 防御：旧资料/补档若缺 key，按生肖组合补算——九肖「生肖组合相同」⇔「缺的三肖相同」，确保正确合并
     _featRows.forEach(g => {
@@ -3951,8 +3954,8 @@ function renderDrawTrend(store, draws) {
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' onclick='toggleDrawDetail(this)'>" + name + "</span>" + rateHtml +
-      "<span class='draw-backup" + (isBackup9(name) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name) ? "点此取消备用，恢复计入统计" : "点亮后此名字不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "')\">" + (isBackup9(name) ? "★备用中" : "☆备用") + "</span>" +
-      "<span class='draw-star" + (isFeatured9(name) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "')\">" + (isFeatured9(name) ? "★精选中" : "☆精选") + "</span>" +
+      "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
+      "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
