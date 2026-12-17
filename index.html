@@ -1172,15 +1172,15 @@ function prevResultOf(store, name, dayFull, cat) {
   const mark = best.mark || best.prevMark || "";
   return { mark: mark, cross: mark === "no" ? Math.max(1, best.crosses || 1) : 0 };
 }
-// 计算某条资料应显示的符号（上一期连错期数）：
-// 第一优先：上一期同名同档资料的实际判定结果（记录优先，可纠正手写笔误）
-// 第二优先：手写符号（没有上一期记录时才用）
+// 计算某条资料应显示的符号：手打几个叉就是几个叉，不被上一期连错期数放大。
+// 第一优先：手写符号（用户打几个✅/❌就显示几个，叉数=g.hintCross）
+// 第二优先：没手打符号时，才用上一期同名同档资料的实际判定结果
 function symOf(g, store) {
+  if (g.hintMark === "ok") return { mark: "ok", cross: 0 };
+  if (g.hintMark === "no") return { mark: "no", cross: Math.max(1, g.hintCross || 1) };
   const p = prevResultOf(store, g.name, g.dateFull || g.date, g.cat);
   if (p.mark === "ok") return { mark: "ok", cross: 0 };
   if (p.mark === "no") return { mark: "no", cross: Math.max(1, p.cross) };
-  if (g.hintMark === "ok") return { mark: "ok", cross: 0 };
-  if (g.hintMark === "no") return { mark: "no", cross: Math.max(1, g.hintCross || 1) };
   return { mark: "", cross: 0 };
 }
 // 符号文本：对了 1 个✅；错了 N 期 N 个❌
