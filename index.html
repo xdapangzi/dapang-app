@@ -2182,8 +2182,8 @@ function saveInput(silent) {
   return added + addedKills;
 }
 
-// ===== 昨天有、今天没给的资料提醒（仅九肖 / 杀一肖 / 杀二肖）=====
-const MISSING_TYPES = { 9: "九肖", 1: "杀一肖", 2: "杀二肖" };
+// ===== 昨天有、今天没给的资料提醒（九肖 / 杀一肖 / 杀二肖 / 杀三肖）=====
+const MISSING_TYPES = { 9: "九肖", 1: "杀一肖", 2: "杀二肖", 3: "杀三肖" };
 function missingMaterialId(g) { return g.name + "|" + g.cat; }
 function missingMaterialLabel(g) { return g.name + MISSING_TYPES[g.cat]; }
 function missingMaterialCandidates(store, kills, day) {
