@@ -863,74 +863,209 @@ function loadFavs() {
   return FAV_DEFAULT.map(x => ({ name: x.name, url: x.url }));
 }
 function saveFavs(list) { localStorage.setItem("sx_favs", JSON.stringify(list)); }
+// 文件档：一层归类，存在 sx_fav_folders；网站条目的 folder 字段＝文件档 id，空＝未归类（顶层）
+function loadFavFolders() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sx_fav_folders"));
+    if (Array.isArray(v)) return v;
+  } catch (e) {}
+  return [];
+}
+function saveFavFolders(list) { localStorage.setItem("sx_fav_folders", JSON.stringify(list)); }
+function folderOf(s) { return s && s.folder ? String(s.folder) : ""; }
+let favCurFolder = null; // 当前打开的文件档 id；null＝顶层
+function openFolderEdit(id) {
+  const folders = loadFavFolders();
+  const adding = !id;
+  const cur = adding ? { name: "" } : folders.find(f => f.id === id);
+  if (!adding && !cur) return;
+  let ov = document.getElementById("favFolderEditOverlay");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "favFolderEditOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10022;display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:14px;padding:18px;width:100%;max-width:440px'>" +
+      "<b style='font-size:17px'>" + (adding ? "＋ 新建文件档" : "✎ 改文件档名") + "</b>" +
+      "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>文件档名字</div>" +
+      "<input id='favFolderName' type='text' value='" + esc(cur.name) + "' placeholder='例如：常用资料站' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #1a56db;border-radius:10px;font-size:15px'>" +
+      "<div style='display:flex;gap:8px;margin-top:16px'>" +
+        "<button class='ghost' id='favFolderCancel' style='flex:1'>取消</button>" +
+        "<button id='favFolderOk' style='flex:1'>保存</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("favFolderCancel").onclick = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  document.getElementById("favFolderOk").onclick = () => {
+    const name = document.getElementById("favFolderName").value.trim();
+    if (!name) { toast("请填文件档名字"); return; }
+    if (adding) folders.push({ id: "f" + Date.now(), name: name });
+    else cur.name = name;
+    saveFavFolders(folders);
+    ov.remove();
+    renderFavList();
+    toast(adding ? "已新建文件档 " + name : "已改名");
+  };
+}
+function openMoveDialog(gi) {
+  const favs = loadFavs();
+  const s = favs[gi];
+  if (!s) return;
+  const folders = loadFavFolders();
+  let ov = document.getElementById("favMoveOverlay");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "favMoveOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10023;display:flex;align-items:center;justify-content:center;padding:16px";
+  const mk = (dest, label, icon) =>
+    "<button data-dest='" + esc(dest) + "' style='width:100%;margin-top:8px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;background:" + (folderOf(s) === dest ? "#fff3d0" : "#fff") + ";color:#8a6500;font-size:14px;font-weight:700;cursor:pointer;text-align:left'>" + icon + " " + esc(label) + (folderOf(s) === dest ? " ✓" : "") + "</button>";
+  ov.innerHTML =
+    "<div style='background:#fff;border-radius:14px;padding:18px;width:100%;max-width:440px'>" +
+      "<b style='font-size:16px'>把「" + esc(s.name) + "」移到</b>" +
+      mk("", "未归类（顶层）", "📄") +
+      folders.map(f => mk(f.id, f.name, "📁")).join("") +
+      "<button id='favMoveCancel' class='ghost' style='width:100%;margin-top:14px;padding:12px'>取消</button>" +
+    "</div>";
+  document.body.appendChild(ov);
+  document.getElementById("favMoveCancel").onclick = () => ov.remove();
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  ov.querySelectorAll("[data-dest]").forEach(b => b.onclick = () => {
+    const dest = b.getAttribute("data-dest");
+    const list = loadFavs();
+    if (list[gi]) { list[gi].folder = dest; saveFavs(list); }
+    ov.remove();
+    renderFavList();
+    toast("已移到" + (dest ? "文件档" : "未归类"));
+  });
+}
 function renderFavList() {
   const box = document.getElementById("favList");
   if (!box) return;
+  const folders = loadFavFolders();
   const favs = loadFavs();
-  box.classList.add("fav-grid");
-  if (!favs.length) {
-    box.innerHTML = "<div style='grid-column:1/-1;text-align:center;color:var(--sub);padding:30px 8px;font-size:14px'>还没有秘籍，点下面的「＋ 添加网站」加一个</div>";
-    return;
+  const inFolder = !!favCurFolder && folders.some(f => f.id === favCurFolder);
+  if (!inFolder) favCurFolder = null;
+  const curFolder = inFolder ? favCurFolder : "";
+  // 当前层可见的网站（顶层＝未归类，档内＝该档）
+  const visible = favs.map((s, i) => ({ s, i })).filter(o => folderOf(o.s) === curFolder);
+
+  let html = "";
+  // —— 档内：顶部返回栏 ——
+  if (inFolder) {
+    const f = folders.find(x => x.id === favCurFolder);
+    html += "<div style='display:flex;align-items:center;gap:8px;margin-bottom:10px'>" +
+      "<button class='ghost small' id='favBack' style='flex:0 0 auto'>← 返回</button>" +
+      "<b style='font-size:14px;color:#1a56db;flex:1;overflow-wrap:anywhere'>📁 " + esc(f ? f.name : "") + "</b>" +
+      "<button class='ghost small' id='favFolderRename' style='flex:0 0 auto'>改名</button>" +
+      "</div>";
   }
-  box.innerHTML = favs.map((s, i) =>
-    "<div class='fav-row' data-idx='" + i + "' style='position:relative;display:flex;align-items:center;gap:3px;min-height:30px;padding:3px 6px;border:1.5px solid #d4a017;border-radius:7px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
-      "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:12.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere'>" + esc(s.name) + "</a>" +
-      "<span class='fav-handle' title='按住移动，松开即与目标互换位置' style='flex:0 0 auto;font-size:14px;color:#c79a1f;cursor:grab;touch-action:none;padding:1px 2px;user-select:none'>☰</span>" +
-      "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='flex:0 0 auto;border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✎</button>" +
-      "<button class='fav-del' data-idx='" + i + "' title='删除' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✕</button>" +
-    "</div>"
-  ).join("");
-  // 拖动排序：按住☰时卡片浮起跟着手指走，虚线占位符实时标出落点，松手就精确放在那里
-  box.querySelectorAll(".fav-handle").forEach(h => {
+
+  // —— 顶层：文件档区块 ——
+  if (!inFolder) {
+    html += "<div style='font-size:12px;color:var(--sub);margin:2px 0 6px;font-weight:700'>📁 文件档（点名字打开）</div>";
+    html += "<div class='fav-grid'>";
+    if (!folders.length) {
+      html += "<div style='grid-column:1/-1;font-size:12px;color:#aaa;padding:6px 2px'>还没有文件档，点下面「＋ 新建文件档」建一个</div>";
+    } else {
+      folders.forEach(f => {
+        const cnt = favs.filter(s => folderOf(s) === f.id).length;
+        html += "<div class='fav-row' style='display:flex;align-items:center;gap:3px;min-height:30px;padding:3px 6px;border:1.5px solid #1a56db;border-radius:7px;background:linear-gradient(135deg,#eef3ff,#dfe9ff);box-shadow:0 2px 8px rgba(26,86,219,.10)'>" +
+          "<a href='javascript:void(0)' class='fav-folder-open' data-fid='" + esc(f.id) + "' title='打开' style='flex:1;min-width:0;text-decoration:none;color:#1a3f9e;font-size:12.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere'>📁 " + esc(f.name) + " <span style='color:#7a8bb5;font-weight:600'>(" + cnt + ")</span></a>" +
+          "<button class='fav-folder-edit' data-fid='" + esc(f.id) + "' title='改名' style='flex:0 0 auto;border:1px solid #1a56db;background:#fff;color:#1a56db;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✎</button>" +
+          "<button class='fav-folder-del' data-fid='" + esc(f.id) + "' title='删除文件档' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✕</button>" +
+          "</div>";
+      });
+    }
+    html += "</div>";
+    html += "<button id='favFolderAdd' style='width:100%;margin:6px 0 12px;padding:10px;border:1.5px dashed #1a56db;border-radius:10px;background:#f5f8ff;color:#1a56db;font-size:13px;font-weight:800;cursor:pointer'>＋ 新建文件档</button>";
+    html += "<div style='font-size:12px;color:var(--sub);margin:0 0 6px;font-weight:700'>🌐 " + (folders.length ? "未归类的网站" : "全部网站") + "</div>";
+  }
+
+  // —— 网站卡片 ——
+  html += "<div class='fav-grid' id='favSiteGrid'>";
+  if (!visible.length) {
+    html += "<div style='grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 8px;font-size:13px'>" + (inFolder ? "这个档还是空的，点下面「＋ 添加网站」放进来" : "还没有网站，点下面「＋ 添加网站」加一个") + "</div>";
+  } else {
+    visible.forEach(o => {
+      const i = o.i, s = o.s;
+      html += "<div class='fav-row' data-idx='" + i + "' style='display:flex;align-items:center;gap:3px;min-height:30px;padding:3px 6px;border:1.5px solid #d4a017;border-radius:7px;background:linear-gradient(135deg,#fff8e8,#ffefc9);box-shadow:0 2px 8px rgba(0,0,0,.06)'>" +
+        "<a href='" + esc(s.url) + "' target='_blank' rel='noopener' title='" + esc(s.url) + "' style='flex:1;min-width:0;text-decoration:none;color:#6b4e00;font-size:12.5px;font-weight:800;line-height:1.2;overflow-wrap:anywhere'>" + esc(s.name) + "</a>" +
+        "<span class='fav-handle' title='按住移动，松开即与目标互换位置' style='flex:0 0 auto;font-size:14px;color:#c79a1f;cursor:grab;touch-action:none;padding:1px 2px;user-select:none'>☰</span>" +
+        "<button class='fav-move' data-idx='" + i + "' title='移到文件档 / 移回顶层' style='flex:0 0 auto;border:1px solid #1a56db;background:#fff;color:#1a56db;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>↪</button>" +
+        "<button class='fav-edit' data-idx='" + i + "' title='改名字/网址' style='flex:0 0 auto;border:1px solid #d4a017;background:#fff;color:#8a6500;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✎</button>" +
+        "<button class='fav-del' data-idx='" + i + "' title='删除' style='flex:0 0 auto;border:1px solid #e3b6b6;background:#fff;color:#c0392b;border-radius:5px;padding:1px 5px;font-size:11px;font-weight:700;cursor:pointer'>✕</button>" +
+        "</div>";
+    });
+  }
+  html += "</div>";
+  html += "<button id='favAdd' style='width:100%;margin-top:6px;padding:12px;border:1.5px dashed #d4a017;border-radius:10px;background:#fffdf5;color:#8a6500;font-size:14px;font-weight:800;cursor:pointer'>＋ 添加网站" + (inFolder ? "到本档" : "") + "</button>";
+  if (inFolder) html += "<div style='font-size:11.5px;color:var(--sub);margin-top:10px;text-align:center;line-height:1.6'>这个档里的网站在「未归类」里不再显示；用网站上的 ↪ 可移到别的档或移回顶层</div>";
+  else html += "<div style='font-size:12px;color:var(--sub);margin-top:10px;text-align:center;line-height:1.6'>点名字打开网页，在网页里向右滑即可返回这里继续选别的</div>";
+  box.innerHTML = html;
+
+  // —— 文件档事件 ——
+  const addBtn = document.getElementById("favAdd");
+  if (addBtn) addBtn.onclick = () => openFavEdit(-1);
+  const back = document.getElementById("favBack");
+  if (back) back.onclick = () => { favCurFolder = null; renderFavList(); };
+  const fr = document.getElementById("favFolderRename");
+  if (fr) fr.onclick = () => openFolderEdit(favCurFolder);
+  const fa = document.getElementById("favFolderAdd");
+  if (fa) fa.onclick = () => openFolderEdit(null);
+  box.querySelectorAll(".fav-folder-open").forEach(a => a.onclick = () => { favCurFolder = a.getAttribute("data-fid"); renderFavList(); });
+  box.querySelectorAll(".fav-folder-edit").forEach(b => b.onclick = () => openFolderEdit(b.getAttribute("data-fid")));
+  box.querySelectorAll(".fav-folder-del").forEach(b => b.onclick = () => {
+    const fid = b.getAttribute("data-fid");
+    const f = folders.find(x => x.id === fid);
+    if (!confirm("删除文件档「" + (f ? f.name : "") + "」？里面的网站会移回「未归类」，不会删除网站。")) return;
+    saveFavFolders(folders.filter(x => x.id !== fid));
+    const list = loadFavs().map(s => folderOf(s) === fid ? { name: s.name, url: s.url, folder: "" } : s);
+    saveFavs(list);
+    if (favCurFolder === fid) favCurFolder = null;
+    renderFavList();
+    toast("已删除文件档，里面的网站已移回未归类");
+  });
+
+  // —— 网站拖动排序（只在当前层内互换）——
+  const siteGrid = document.getElementById("favSiteGrid");
+  siteGrid.querySelectorAll(".fav-row").forEach(row => {
+    const h = row.querySelector(".fav-handle");
+    if (!h) return;
     h.addEventListener("pointerdown", e => {
       e.preventDefault();
-      const row = h.closest(".fav-row");
-      if (!row) return;
       const srcIdx = +row.getAttribute("data-idx");
-      const list0 = loadFavs();
-      const srcName = list0[srcIdx] ? list0[srcIdx].name : "";
       const rect = row.getBoundingClientRect();
       const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-      // 1) 原位留一个占位，保持其它卡片位置不变
       const ph = document.createElement("div");
       ph.className = "fav-ph";
       ph.style.cssText = "min-height:" + rect.height + "px;border:1.5px dashed #d4a017;border-radius:7px;background:rgba(212,160,23,.10)";
-      box.insertBefore(ph, row);
-      // 2) 卡片提到最上层，固定定位跟着手指
+      siteGrid.insertBefore(ph, row);
       document.body.appendChild(row);
       row.style.cssText = "position:fixed;z-index:10030;width:" + rect.width + "px;height:" + rect.height + "px;margin:0;opacity:.94;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.28);left:" + (e.clientX - offX) + "px;top:" + (e.clientY - offY) + "px";
       let targetIdx = -1;
-      const clearHi = () => box.querySelectorAll(".fav-row.fav-swap-target").forEach(o => o.classList.remove("fav-swap-target"));
+      const clearHi = () => siteGrid.querySelectorAll(".fav-row.fav-swap-target").forEach(o => o.classList.remove("fav-swap-target"));
       const move = ev => {
         row.style.left = (ev.clientX - offX) + "px";
         row.style.top = (ev.clientY - offY) + "px";
         const x = ev.clientX, y = ev.clientY;
-        // 手指还在原位（占位符范围内）时不选目标，松手保持原样
         const pr = ph.getBoundingClientRect();
-        if (x >= pr.left && x <= pr.right && y >= pr.top && y <= pr.bottom) {
-          clearHi(); targetIdx = -1; return;
-        }
-        const cells = Array.from(box.querySelectorAll(".fav-row"));
+        if (x >= pr.left && x <= pr.right && y >= pr.top && y <= pr.bottom) { clearHi(); targetIdx = -1; return; }
+        const cells = Array.from(siteGrid.querySelectorAll(".fav-row"));
         let best = Infinity, tgt = null;
         for (const o of cells) {
           const r = o.getBoundingClientRect();
           const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
           if (d < best) { best = d; tgt = o; }
         }
-        clearHi();
-        targetIdx = -1;
-        if (tgt) {
-          tgt.classList.add("fav-swap-target");
-          targetIdx = +tgt.getAttribute("data-idx");
-        }
+        clearHi(); targetIdx = -1;
+        if (tgt) { tgt.classList.add("fav-swap-target"); targetIdx = +tgt.getAttribute("data-idx"); }
       };
       const up = () => {
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", up);
         document.removeEventListener("pointercancel", up);
-        clearHi();
-        ph.remove();
-        row.remove();
+        clearHi(); ph.remove(); row.remove();
         const list = loadFavs();
         if (targetIdx >= 0 && targetIdx !== srcIdx && targetIdx < list.length) {
           const t = list[srcIdx]; list[srcIdx] = list[targetIdx]; list[targetIdx] = t;
@@ -944,22 +1079,24 @@ function renderFavList() {
       document.addEventListener("pointercancel", up);
     });
   });
+  box.querySelectorAll(".fav-move").forEach(b => b.onclick = () => openMoveDialog(+b.getAttribute("data-idx")));
   box.querySelectorAll(".fav-edit").forEach(b => b.onclick = () => openFavEdit(+b.getAttribute("data-idx")));
   box.querySelectorAll(".fav-del").forEach(b => b.onclick = () => {
     const idx = +b.getAttribute("data-idx");
-    const favs = loadFavs();
-    const nm = favs[idx] ? favs[idx].name : "";
+    const list = loadFavs();
+    const nm = list[idx] ? list[idx].name : "";
     if (!confirm("删除秘籍「" + nm + "」？")) return;
-    favs.splice(idx, 1);
-    saveFavs(favs);
+    list.splice(idx, 1);
+    saveFavs(list);
     renderFavList();
     toast("已删除 " + nm);
   });
 }
 function openFavEdit(idx) {
   const favs = loadFavs();
+  const folders = loadFavFolders();
   const adding = idx < 0;
-  const cur = adding ? { name: "", url: "" } : favs[idx];
+  const cur = adding ? { name: "", url: "", folder: (favCurFolder || "") } : favs[idx];
   let ov = document.getElementById("favEditOverlay");
   if (ov) ov.remove();
   ov = document.createElement("div");
@@ -972,6 +1109,12 @@ function openFavEdit(idx) {
       "<input id='favEditName' type='text' value='" + esc(cur.name) + "' placeholder='例如：资料查询' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;font-size:15px'>" +
       "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>网址（完整地址，带 https://）</div>" +
       "<input id='favEditUrl' type='text' value='" + esc(cur.url) + "' placeholder='https://...' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #d4a017;border-radius:10px;font-size:13px;overflow-wrap:anywhere'>" +
+      "<div style='font-size:12.5px;color:var(--sub);margin-top:12px'>放到哪个文件档</div>" +
+      "<select id='favEditFolder' style='width:100%;box-sizing:border-box;margin-top:5px;padding:12px;border:1.5px solid #1a56db;border-radius:10px;font-size:14px;background:#fff'>" +
+        "<option value=''" + (!cur.folder ? " selected" : "") + ">未归类（顶层）</option>" +
+        folders.map(f => "<option value='" + esc(f.id) + "'" + (cur.folder === f.id ? " selected" : "") + ">" + esc(f.name) + "</option>").join("") +
+      "</select>" +
+      (adding && folders.length ? "<div style='font-size:11.5px;color:var(--sub);margin-top:6px'>也可以先建文件档，再点开档用「＋ 添加网站」放进去</div>" : "") +
       "<div style='display:flex;gap:8px;margin-top:16px'>" +
         "<button class='ghost' id='favEditCancel' style='flex:1'>取消</button>" +
         "<button id='favEditOk' style='flex:1'>保存</button>" +
@@ -983,12 +1126,14 @@ function openFavEdit(idx) {
   document.getElementById("favEditOk").onclick = () => {
     const name = document.getElementById("favEditName").value.trim();
     let url = document.getElementById("favEditUrl").value.trim();
+    const folderSel = document.getElementById("favEditFolder");
+    const folder = folderSel ? folderSel.value : "";
     if (!name) { toast("请填名字"); return; }
     if (!url) { toast("请填网址"); return; }
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
     const favs = loadFavs();
-    if (adding) favs.push({ name, url });
-    else favs[idx] = { name, url };
+    if (adding) favs.push({ name, url, folder });
+    else favs[idx] = { name, url, folder };
     saveFavs(favs);
     ov.remove();
     renderFavList();
@@ -996,6 +1141,7 @@ function openFavEdit(idx) {
   };
 }
 function openFavModal() {
+  favCurFolder = null; // 每次打开始终回顶层
   let ov = document.getElementById("favOverlay");
   if (ov) ov.remove();
   ov = document.createElement("div");
@@ -1003,20 +1149,17 @@ function openFavModal() {
   ov.className = "dc-ov";
   ov.innerHTML =
     "<div class='dc-panel'>" +
-      "<div class='dc-head'><div><b>🌐 网页秘籍</b><small>点名字打开 · 按住☰移动互换 · 可改名改址</small></div>" +
+      "<div class='dc-head'><div><b>🌐 网页秘籍</b><small>点名字打开 · 文件档归类 · 可改名改址移动</small></div>" +
         "<div class='dc-head-acts'><button class='dc-close' id='favClose'>关闭</button></div></div>" +
       "<div class='dc-body'>" +
         "<div class='dc-sec'>" +
           "<div id='favList'></div>" +
-          "<button id='favAdd' style='width:100%;margin-top:4px;padding:13px;border:1.5px dashed #d4a017;border-radius:12px;background:#fffdf5;color:#8a6500;font-size:15px;font-weight:800;cursor:pointer'>＋ 添加网站</button>" +
-          "<div style='font-size:12px;color:var(--sub);margin-top:12px;text-align:center;line-height:1.6'>点名字打开网页，在网页里向右滑即可返回这里继续选别的</div>" +
         "</div>" +
       "</div>" +
     "</div>";
   document.body.appendChild(ov);
   document.getElementById("favClose").onclick = () => ov.remove();
   ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
-  document.getElementById("favAdd").onclick = () => openFavEdit(-1);
   renderFavList();
 }
 
