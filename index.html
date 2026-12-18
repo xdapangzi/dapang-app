@@ -16,6 +16,8 @@
     --blue: #1a56db;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* 主界面锁定横向：始终居中，上下滑动时不会被带偏、无法左右晃动 */
+  html, body { width: 100%; max-width: 100vw; overflow-x: hidden; overscroll-behavior-x: none; }
   body {
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     background: var(--bg); color: var(--text); min-height: 100vh;
