@@ -107,10 +107,9 @@
   .draw-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   .draw-name { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
   .draw-name:hover { color: var(--blue); }
-  /* 连准5期：名字自动发光闪耀（金色呼吸发光），不足5期不亮 */
-  .draw-name.hot5 { font-weight:800; color:#ffcf33; text-shadow:0 0 5px rgba(255,180,40,.9),0 0 11px rgba(255,120,0,.7),0 0 20px rgba(255,90,0,.5); animation:hot5Pulse 1.6s ease-in-out infinite alternate; }
-  @keyframes hot5Pulse { 0%{text-shadow:0 0 3px rgba(255,190,50,.75),0 0 8px rgba(255,130,0,.5); filter:brightness(1)} 100%{text-shadow:0 0 9px rgba(255,215,80,1),0 0 18px rgba(255,150,20,.95),0 0 30px rgba(255,90,0,.7); filter:brightness(1.18)} }
-  .hot5-badge { display:inline-block; margin-right:5px; font-size:11px; color:#ff8f00; vertical-align:middle; animation:hot5Pulse 1.6s ease-in-out infinite alternate; }
+  /* 连准5期：🔥5连准标记闪闪发亮；名字本身保持普通文字，不发光 */
+  @keyframes hot5Pulse { 0%{text-shadow:0 0 3px rgba(255,190,50,.7),0 0 7px rgba(255,130,0,.45); filter:brightness(1)} 100%{text-shadow:0 0 9px rgba(255,215,80,1),0 0 16px rgba(255,150,20,.9); filter:brightness(1.22)} }
+  .hot5-badge { display:inline-block; margin-right:5px; font-size:12px; font-weight:800; color:#ff8f00; vertical-align:middle; animation:hot5Pulse 1.4s ease-in-out infinite alternate; }
   .kill-tier-num { display:inline-block; padding:0 4px; margin:0 1px; border-radius:4px; font-weight:800; font-size:14px; color:#fff; background:linear-gradient(135deg,#ff6a00,#ff1744); text-shadow:0 0 6px rgba(255,60,0,.9),0 0 12px rgba(255,23,68,.6); box-shadow:0 0 6px rgba(255,60,0,.45); animation:killNumGlow 1.4s ease-in-out infinite alternate; }
   @keyframes killNumGlow { from { text-shadow:0 0 4px rgba(255,60,0,.7); box-shadow:0 0 4px rgba(255,60,0,.35); } to { text-shadow:0 0 10px rgba(255,60,0,1),0 0 16px rgba(255,23,68,.8); box-shadow:0 0 10px rgba(255,60,0,.7); } }
   .draw-rate { font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -1895,7 +1894,7 @@ function renderKillArchive() {
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card'>" +
-      "<div class='draw-card-head'><span class='draw-name" + (_hot5 ? " hot5" : "") + "' title='" + (_hot5 ? "🔥 最近连续5期全杀准，名字自动发光" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "</span>" + rateHtml +
+      "<div class='draw-card-head'><span class='draw-name' title='" + (_hot5 ? "🔥 最近连续5期全杀准" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
@@ -3971,7 +3970,7 @@ function renderDrawTrend(store, draws) {
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
-      "<div class='draw-card-head'>" + arrow + "<span class='draw-name" + (_hot5 ? " hot5" : "") + "' title='" + (_hot5 ? "🔥 最近连续5期全对，名字自动发光" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "</span>" + rateHtml +
+      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='" + (_hot5 ? "🔥 最近连续5期全对" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "</span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
