@@ -1653,11 +1653,30 @@ function toggleFeaturedKill(name, cat) {
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
-// 两个趋势标题后的精选计数徽标：分别显示九肖、杀肖已点精选的条数
+// 两个趋势标题后的精选计数徽标：只数「真实存在资料里被点亮精选」的完整身份。
+// 不能直接数数组长度——删除资料时精选键可能残留（失效键），那样会虚高。
+// 九肖只看九肖资料（cat=9），杀肖只看杀肖资料，两者独立；同名不同档各算一条。
+function countFeatured9() {
+  const feat = loadFeatured9(), seen = {};
+  loadData().forEach(g => {
+    if (Number(g.cat) !== 9) return;
+    const k = pickKey(g.name, 9);
+    if (feat.indexOf(k) >= 0) seen[k] = 1;
+  });
+  return Object.keys(seen).length;
+}
+function countFeaturedKill() {
+  const feat = loadFeaturedKill(), seen = {};
+  loadKills().forEach(g => {
+    const k = featKillKey(g.name, g.cat);
+    if (feat.indexOf(k) >= 0) seen[k] = 1;
+  });
+  return Object.keys(seen).length;
+}
 function updateFeaturedCounts() {
   const a = document.getElementById("favCount9"), b = document.getElementById("favCountKill");
-  if (a) a.textContent = "精选 " + loadFeatured9().length;
-  if (b) b.textContent = "精选 " + loadFeaturedKill().length;
+  if (a) a.textContent = "精选 " + countFeatured9();
+  if (b) b.textContent = "精选 " + countFeaturedKill();
 }
 
 function tierName(cat) {
