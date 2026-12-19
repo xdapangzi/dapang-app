@@ -664,7 +664,7 @@ textarea{min-height:0;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2>📈 九肖对错趋势（全年色块图）<span id="favCount9" title="九肖已点精选的资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">精选 0</span></h2>
+    <h2>📈 九肖对错趋势（全年色块图）<span id="favCount9" title="当前归属日期的九肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <details class="trend-fold" id="drawTrendCard">
       <summary>点开看全年对错色块图</summary>
@@ -675,7 +675,7 @@ textarea{min-height:0;}
 
   <!-- 杀肖对错趋势（全年色块图）：模板与九肖对错趋势完全一致 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2>🔪 杀肖对错趋势（全年色块图）<span id="favCountKill" title="杀肖已点精选的资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">精选 0</span></h2>
+    <h2>🔪 杀肖对错趋势（全年色块图）<span id="favCountKill" title="当前归属日期的杀肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
     <details class="trend-fold" id="killTrendFold">
       <summary>点开看全年对错色块图</summary>
       <div class="hint" style="margin-top:8px">点某个杀肖名字可展开它这一年每一天的杀准/杀错明细。</div>
@@ -1653,30 +1653,37 @@ function toggleFeaturedKill(name, cat) {
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
-// 两个趋势标题后的精选计数徽标：只数「真实存在资料里被点亮精选」的完整身份。
-// 不能直接数数组长度——删除资料时精选键可能残留（失效键），那样会虚高。
-// 九肖只看九肖资料（cat=9），杀肖只看杀肖资料，两者独立；同名不同档各算一条。
-function countFeatured9() {
-  const feat = loadFeatured9(), seen = {};
+// 两个趋势标题后的计数徽标：按「当前归属日期」显示 当日资料条数 + 其中点精选条数。
+// 九肖只看九肖资料（cat=9），杀肖只看杀肖资料（sx_kills），两者独立；按完整身份去重，同名不同档各算一条。
+// 精选数只数真实存在资料里被点亮的键——资料删除后失效键不残留虚高；切日期/录入/删除后都会刷新。
+function dayCount9() {
+  const feat = loadFeatured9(), totalSeen = {}, featSeen = {};
   loadData().forEach(g => {
     if (Number(g.cat) !== 9) return;
+    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return;
     const k = pickKey(g.name, 9);
-    if (feat.indexOf(k) >= 0) seen[k] = 1;
+    totalSeen[k] = 1;
+    if (feat.indexOf(k) >= 0) featSeen[k] = 1;
   });
-  return Object.keys(seen).length;
+  return { total: Object.keys(totalSeen).length, featured: Object.keys(featSeen).length };
 }
-function countFeaturedKill() {
-  const feat = loadFeaturedKill(), seen = {};
+function dayCountKill() {
+  const feat = loadFeaturedKill(), totalSeen = {}, featSeen = {};
   loadKills().forEach(g => {
+    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return;
     const k = featKillKey(g.name, g.cat);
-    if (feat.indexOf(k) >= 0) seen[k] = 1;
+    totalSeen[k] = 1;
+    if (feat.indexOf(k) >= 0) featSeen[k] = 1;
   });
-  return Object.keys(seen).length;
+  return { total: Object.keys(totalSeen).length, featured: Object.keys(featSeen).length };
 }
 function updateFeaturedCounts() {
   const a = document.getElementById("favCount9"), b = document.getElementById("favCountKill");
-  if (a) a.textContent = "精选 " + countFeatured9();
-  if (b) b.textContent = "精选 " + countFeaturedKill();
+  const t = fullDate(new Date()), y = fullDate(new Date(Date.now() - 864e5));
+  const tag = activeFull === t ? "今日" : activeFull === y ? "昨日" : "当日";
+  const d9 = dayCount9(), dk = dayCountKill();
+  if (a) a.textContent = tag + " " + d9.total + " 条 · 精选 " + d9.featured;
+  if (b) b.textContent = tag + " " + dk.total + " 条 · 精选 " + dk.featured;
 }
 
 function tierName(cat) {
