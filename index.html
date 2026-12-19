@@ -626,7 +626,6 @@ textarea{min-height:0;}
         <button id="btnBackup" class="op-sub">💾 备份资料</button>
         <button id="btnRestore" class="op-sub">📥 恢复资料</button>
       </div>
-      <button id="btnRename" class="op-sub" style="width:100%;margin-top:8px;border-color:#7d3c98;color:#7d3c98">✏️ 批量改名（历史资料名字写错了）</button>
       <div class="op-grid g2">
         <button id="btnVerify" class="op-sub">🧐 仔细核对</button>
         <button id="btnQuestion" class="op-sub">💬 有疑问</button>
@@ -2040,7 +2039,7 @@ function renderKillArchive() {
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card'>" +
-      "<div class='draw-card-head'><span class='draw-name' title='" + (_hot5 ? "🔥 最近连续5期全杀准" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "</span>" + rateHtml +
+      "<div class='draw-card-head'><span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
@@ -4116,7 +4115,7 @@ function renderDrawTrend(store, draws) {
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
     html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
-      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='" + (_hot5 ? "🔥 最近连续5期全对" : "点开看每天明细") + "' onclick='toggleDrawDetail(this)'>" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "</span>" + rateHtml +
+      "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
@@ -4903,8 +4902,12 @@ function renameApply(oldName, newName, catMode, cat) {
   const hit = renameScan(newName, catMode, cat);
   return { rows: hit.rows };
 }
-function openRenameModal() {
+// 从追踪列表点名字进来：preName=旧名、preCat=档次。预填并锁定，只让填新名，避免误改到别的档次。
+function quickRename(name, cat) { openRenameModal(name, cat); }
+function openRenameModal(preName, preCat) {
   clearTimeout(autoSaveTimer);
+  const pinned = preName !== undefined && preName !== null && String(preName) !== "";
+  const pinCat = Number(preCat);
   let ov = document.getElementById("renameOverlay");
   if (ov) ov.remove();
   ov = document.createElement("div");
@@ -4912,26 +4915,31 @@ function openRenameModal() {
   ov.className = "dc-ov";
   ov.innerHTML =
     "<div class='dc-panel' style='max-width:520px'>" +
-      "<div class='dc-head'><div><b>✏️ 批量改名</b><small>把写错的名字在所有历史期里一次改对</small></div>" +
+      "<div class='dc-head'><div><b>✏️ 改名字</b><small>" + (pinned ? "只改点中的这一档，同名其它档次不动" : "把写错的名字在所有历史期里一次改对") + "</small></div>" +
         "<div class='dc-head-acts'><button class='dc-close' id='rnClose'>关闭</button></div></div>" +
       "<div class='dc-body'><div class='dc-sec'>" +
         "<div style='font-size:12.5px;color:#c0392b;background:#fff6f5;border:1px solid #f0c4bf;border-radius:8px;padding:9px 10px;line-height:1.7;margin-bottom:12px'>" +
           "名字是资料的身份，改名会把<b>所有历史期</b>的它一起改：对错、连准、精选/备用全部保留并跟着改名，不会断链。改名后<b>每次统计</b>会用新名刷新当天的存档报告。</div>" +
         "<div style='font-size:12.5px;color:var(--sub);margin-top:4px'>旧名字（写错的，例如 373）</div>" +
-        "<input id='rnOld' type='text' placeholder='373' style='width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:1.5px solid #c0392b;border-radius:9px;font-size:15px'>" +
+        "<input id='rnOld' type='text' placeholder='373' " + (pinned ? "value='" + esc(String(preName)) + "' readonly style='width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:1.5px solid #c0392b;border-radius:9px;font-size:15px;background:#f5f5f5;color:#888'" : "style='width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:1.5px solid #c0392b;border-radius:9px;font-size:15px'") + ">" +
         "<div style='font-size:12.5px;color:var(--sub);margin-top:11px'>新名字（改对的，例如 374）</div>" +
         "<input id='rnNew' type='text' placeholder='374' style='width:100%;box-sizing:border-box;margin-top:5px;padding:11px;border:1.5px solid #1a56db;border-radius:9px;font-size:15px'>" +
-        "<div style='font-size:12.5px;color:var(--sub);margin-top:11px'>改哪些档次</div>" +
-        "<div style='display:flex;gap:14px;margin-top:6px;font-size:13.5px;flex-wrap:wrap'>" +
-          "<label><input type='radio' name='rnScope' value='all' checked> 这个名字的所有档次</label>" +
-          "<label><input type='radio' name='rnScope' value='cat'> 只改某个档次</label>" +
-        "</div>" +
-        "<div id='rnCatWrap' style='display:none;margin-top:8px'>" +
-          "<select id='rnCat' style='width:100%;padding:11px;border:1.5px solid #1a56db;border-radius:9px;font-size:14px;background:#fff'>" +
-            "<option value='9'>九肖</option><option value='1'>杀一肖</option><option value='2'>杀两肖</option><option value='3'>杀三肖</option>" +
-            "<option value='8'>八肖</option><option value='7'>七肖</option><option value='6'>六肖</option><option value='10'>十肖</option><option value='11'>十一肖</option>" +
-          "</select>" +
-        "</div>" +
+        (pinned
+          ? "<div style='font-size:12.5px;color:#7d3c98;background:#fdfaff;border:1px solid #e8d5f5;border-radius:8px;padding:9px 10px;margin-top:11px'>只改这一个档次：<b>" + esc(String(preName)) + " " + (pinCat === 9 ? "九肖" : (pinCat === 1 ? "杀一肖" : pinCat === 2 ? "杀两肖" : pinCat === 3 ? "杀三肖" : pinCat + "肖")) + "</b> 的全部历史期；同名的其它档次完全不动。</div>" +
+            "<input type='hidden' name='rnScope' value='cat'><input type='hidden' id='rnCat' value='" + pinCat + "'>"
+          :
+          "<div style='font-size:12.5px;color:var(--sub);margin-top:11px'>改哪些档次</div>" +
+          "<div style='display:flex;gap:14px;margin-top:6px;font-size:13.5px;flex-wrap:wrap'>" +
+            "<label><input type='radio' name='rnScope' value='all' checked> 这个名字的所有档次</label>" +
+            "<label><input type='radio' name='rnScope' value='cat'> 只改某个档次</label>" +
+          "</div>" +
+          "<div id='rnCatWrap' style='display:none;margin-top:8px'>" +
+            "<select id='rnCat' style='width:100%;padding:11px;border:1.5px solid #1a56db;border-radius:9px;font-size:14px;background:#fff'>" +
+              "<option value='9'>九肖</option><option value='1'>杀一肖</option><option value='2'>杀两肖</option><option value='3'>杀三肖</option>" +
+              "<option value='8'>八肖</option><option value='7'>七肖</option><option value='6'>六肖</option><option value='10'>十肖</option><option value='11'>十一肖</option>" +
+            "</select>" +
+          "</div>"
+        ) +
         "<div id='rnPreview' style='font-size:12.5px;line-height:1.8;color:#7d3c98;background:#fdfaff;border:1px solid #e8d5f5;border-radius:9px;padding:10px 11px;margin-top:12px;min-height:44px'>" +
           "填好旧名和新名后，这里会显示将要改动的资料条数。先核对再执行。</div>" +
         "<div style='display:flex;gap:8px;margin-top:14px'>" +
@@ -4948,13 +4956,14 @@ function openRenameModal() {
   const scopeRadios = ov.querySelectorAll("input[name=rnScope]");
   const catWrap = document.getElementById("rnCatWrap");
   const refreshScope = () => {
+    if (!catWrap) return;
     const v = ov.querySelector("input[name=rnScope]:checked").value;
     catWrap.style.display = v === "cat" ? "block" : "none";
     preview();
   };
   scopeRadios.forEach(r => r.onchange = refreshScope);
-  const curCat = () => document.getElementById("rnCat").value;
-  const curMode = () => ov.querySelector("input[name=rnScope]:checked").value;
+  const curCat = () => pinned ? String(pinCat) : document.getElementById("rnCat").value;
+  const curMode = () => pinned ? "cat" : ov.querySelector("input[name=rnScope]:checked").value;
   function preview() {
     const oldN = document.getElementById("rnOld").value.trim();
     const newN = document.getElementById("rnNew").value.trim();
@@ -5018,6 +5027,7 @@ function openRenameModal() {
     ov.remove();
   };
   preview();
+  if (pinned) { try { document.getElementById("rnNew").focus(); } catch (e) {} }
 }
 
 /* ---------- 备份 / 恢复（跨设备、换地址搬运资料） ---------- */
@@ -5893,7 +5903,6 @@ document.getElementById("btnFavTop").onclick = openFavModal;     // 顶部 🌐 
 renderManage(loadData());
 // 输入框只负责编辑，不再自动保存（点「确认录入」才存档）
 document.getElementById("btnResetDay").onclick = resetCurrentDay;
-document.getElementById("btnRename").onclick = openRenameModal;
 document.getElementById("btnBackup").onclick = openBackupModal;
 document.getElementById("btnSearch").onclick = openSearchModal;
 document.getElementById("btnDayQuery").onclick = openDayQueryModal;
