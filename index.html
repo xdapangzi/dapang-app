@@ -664,7 +664,7 @@ textarea{min-height:0;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2>📈 九肖对错趋势（全年色块图）</h2>
+    <h2>📈 九肖对错趋势（全年色块图）<span id="favCount9" title="九肖已点精选的资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">精选 0</span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <details class="trend-fold" id="drawTrendCard">
       <summary>点开看全年对错色块图</summary>
@@ -675,7 +675,7 @@ textarea{min-height:0;}
 
   <!-- 杀肖对错趋势（全年色块图）：模板与九肖对错趋势完全一致 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2>🔪 杀肖对错趋势（全年色块图）</h2>
+    <h2>🔪 杀肖对错趋势（全年色块图）<span id="favCountKill" title="杀肖已点精选的资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">精选 0</span></h2>
     <details class="trend-fold" id="killTrendFold">
       <summary>点开看全年对错色块图</summary>
       <div class="hint" style="margin-top:8px">点某个杀肖名字可展开它这一年每一天的杀准/杀错明细。</div>
@@ -1613,6 +1613,7 @@ function toggleFeatured9(name, cat) {
   const b = loadFeatured9(), k = pickKey(name, cat), i = b.indexOf(k);
   if (i >= 0) b.splice(i, 1); else b.push(k);
   localStorage.setItem("sx_featured9", JSON.stringify(b));
+  try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
@@ -1648,8 +1649,15 @@ function toggleFeaturedKill(name, cat) {
   const i = b.indexOf(exact);
   if (i >= 0) b.splice(i, 1); else b.push(exact);
   localStorage.setItem("sx_featured_kill", JSON.stringify(b));
+  try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
+}
+// 两个趋势标题后的精选计数徽标：分别显示九肖、杀肖已点精选的条数
+function updateFeaturedCounts() {
+  const a = document.getElementById("favCount9"), b = document.getElementById("favCountKill");
+  if (a) a.textContent = "精选 " + loadFeatured9().length;
+  if (b) b.textContent = "精选 " + loadFeaturedKill().length;
 }
 
 function tierName(cat) {
@@ -2035,7 +2043,8 @@ function renderKillArchive() {
       });
       bodyHtml = "<div class='mgrid'>" + cells + "</div>";
     } else {
-      const blks = dates.map(d => killBlkOf(d, dayMap, draws)).join("");
+      // 只显示这个资料真正给过的日期；没资料的空白格不再占位，补录后自动出现
+      const blks = rows.map(d => killBlkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card'>" +
@@ -3982,6 +3991,7 @@ function confirmDraw() {
   renderDrawAll(loadData());
 }
 function renderDrawAll(store) {
+  try { updateFeaturedCounts(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
   const _dc = document.getElementById("drawCard");
   if (_dc) _dc.style.display = store.some(g => g.cat === 9) ? "" : "none";
@@ -4106,7 +4116,8 @@ function renderDrawTrend(store, draws) {
       bodyHtml = "<div class='mgrid'>" + cells + "</div>";
     } else {
       // ===== 折行网格：每天一格，自动换行 =====
-      const blks = dates.map(d => blkOf(d, dayMap, draws)).join("");
+      // 只显示这个资料真正给过的日期；没资料的空白格不再占位，补录后自动出现
+      const blks = rows.map(d => blkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
 
