@@ -2873,6 +2873,37 @@ function renderResult(groups) {
     }, 12, true);
   }
 
+  // ⭐ 精选杀肖：和「⭐ 精选九肖」同一套 seg 模板（精选原始→完全重复→生肖组合合并→去重后N组黄框 + 缺三肖蓝框）。
+  // 数据来源：手动点「☆精选」的杀肖（严格按完整身份 名字|档次 匹配，同名其它档次不受影响），只取当前统计范围当天。
+  // 口径与「⭐ 精选合计」一致：杀三肖→剩余九肖参与去重；杀二肖→剩余十肖、杀一肖→剩余十一肖不去重、全部计入。
+  const _skNames = loadFeaturedKill();
+  const _skRows = [];
+  if (_skNames.length) {
+    const _skTarget = scopeTargetFull();
+    loadKills().forEach(g => {
+      if (_skNames.indexOf(featKillKey(g.name, g.cat)) < 0) return; // 严格完整身份匹配
+      if (_skTarget && !sameDayKey(dayKey(g), _skTarget)) return;     // 只取当前统计当天
+      const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
+      if (src) {
+        // 换算行补 missing：seg 的「缺N肖相同」蓝框按 c.arr[0].missing 展示，换算函数默认不带该字段
+        src.missing = ALL12.filter(z => (src.zs || []).indexOf(z) < 0);
+        _skRows.push(src);
+      }
+    });
+  }
+  if (_skRows.length) {
+    const _sk9 = _skRows.filter(g => g.cat === 9);
+    const _skNo = _skRows.filter(g => g.cat !== 9);
+    const _skD = dedupeStat(_sk9, _pmStore);
+    const _skStat = _skD.stat.concat(_skNo);
+    const _skDisplay = _skD.display.concat(_skNo);
+    seg("⭐ 精选杀肖", _skStat, _skD.clusters, _skDisplay, true, false, false, {
+      original: _skRows.length,
+      exact: _sk9.length - _skD.display.length,
+      merged: _skD.display.length - _skD.stat.length
+    }, 12, true);
+  }
+
   // ⭐ 精选合计：精选九肖 + 点亮的杀肖（杀X肖换算成剩余九/十/十一肖），合在一个框里按生肖次数统计。
   // 杀肖与精选九肖口径一致：同样只取当前统计范围当天的资料（否则一个名字会把全年记录都算进来）。
   const _fKillNames = loadFeaturedKill();
