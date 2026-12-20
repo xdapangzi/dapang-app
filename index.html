@@ -106,6 +106,8 @@
   #drawZbtns button.sel, #modalZbtns button.sel { background: var(--red); color: #fff; border-color: var(--red); }
   /* 全年色块趋势图 */
   .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
+  /* 杀肖趋势里打了精选的资料卡：淡紫背景，与精选徽标同色系；不用红色，避免与「杀错」红块混淆 */
+  .draw-card.feat { border-color: #d9b8f0; background: #f6ecfb; }
   .draw-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   .draw-name { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
   .draw-name:hover { color: var(--blue); }
@@ -2092,7 +2094,7 @@ function renderKillArchive(catFilter) {
       const blks = rows.map(d => killBlkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
-    html += "<div class='draw-card'>" +
+    html += "<div class='draw-card" + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + "'>" +
       "<div class='draw-card-head'><span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
