@@ -547,6 +547,8 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .trend-fold summary::-webkit-details-marker{display:none;}
 .trend-fold summary::after{content:" ▾";font-size:11px;color:#9aa0ab;}
 .trend-fold[open] summary::after{content:" ▴";}
+.fold-h2{cursor:pointer;user-select:none;}
+.fold-h2:hover{opacity:.82;}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
 .datebar input[type=date]{width:132px;flex:0 0 132px;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
@@ -666,33 +668,30 @@ textarea{min-height:0;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2>📈 九肖对错趋势（全年色块图）<span id="favCount9" title="当前归属日期的九肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCount9" title="当前归属日期的九肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
     <div id="drawZbtns" style="display:none;"></div>
-    <details class="trend-fold" id="drawTrendCard">
-      <summary>点开看全年对错色块图</summary>
+    <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
-    </details>
+    </div>
   </div>
 
   <!-- 杀肖对错趋势（全年色块图）：模板与九肖对错趋势完全一致；只含杀一肖/杀二肖，杀三肖已独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2>🔪 杀肖对错趋势（全年色块图）<span id="favCountKill" title="当前归属日期的杀肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
-    <details class="trend-fold" id="killTrendFold">
-      <summary>点开看全年对错色块图</summary>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图">🔪 杀肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCountKill" title="当前归属日期的杀肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
+    <div class="trend-fold" id="killTrendFold">
       <div class="hint" style="margin-top:8px">点某个杀肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
-    </details>
+    </div>
   </div>
 
   <!-- 杀三肖对错趋势（独立，全年色块图）：模板与杀肖趋势完全一致，只统计杀三肖本身 -->
   <div class="card" id="kill3TrackCard" style="display:none;">
-    <h2>🔪 杀三肖对错趋势（全年色块图）<span id="favCountKill3" title="当前归属日期的杀三肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
-    <details class="trend-fold" id="kill3TrendFold">
-      <summary>点开看全年对错色块图</summary>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCountKill3" title="当前归属日期的杀三肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
+    <div class="trend-fold" id="kill3TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀三肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill3TrendBox" style="margin-top:8px;"></div>
-    </details>
+    </div>
   </div>
 
   <!-- 其他功能：默认折叠，需要时点开 -->
@@ -4237,6 +4236,15 @@ function toggleDrawFold(el) {
   body.style.display = nowHidden ? "" : "none";
   card.classList.toggle("folded", !nowHidden);
   el.textContent = nowHidden ? "▼" : "▶";
+}
+// 点趋势卡标题：收起/展开整张色块图（默认展开）
+function toggleTrendFold(id) {
+  const box = document.getElementById(id);
+  const arrow = document.getElementById(id + "Arrow");
+  if (!box) return;
+  const nowHidden = box.style.display === "none";
+  box.style.display = nowHidden ? "" : "none";
+  if (arrow) arrow.textContent = nowHidden ? "▴" : "▾";
 }
 // 趋势卡片删除键：删该名字全部历史资料（九肖按name，杀肖按name+cat），带确认/取消
 function confirmDelTrend(kind, name, cat) {
