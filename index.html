@@ -2873,7 +2873,7 @@ function renderResult(groups) {
     }, 12, true);
   }
 
-  // ⭐ 精选杀肖：和「⭐ 精选九肖」同一套 seg 模板（精选原始→完全重复→生肖组合合并→去重后N组黄框 + 缺三肖蓝框）。
+  // ⭐ 精选杀肖统计：只给统计结果，不列资料行；黄框去重话术与精选九肖一致，但明确标注「精选杀肖」，避免与精选九肖混淆。
   // 数据来源：手动点「☆精选」的杀肖（严格按完整身份 名字|档次 匹配，同名其它档次不受影响），只取当前统计范围当天。
   // 口径与「⭐ 精选合计」一致：杀三肖→剩余九肖参与去重；杀二肖→剩余十肖、杀一肖→剩余十一肖不去重、全部计入。
   const _skNames = loadFeaturedKill();
@@ -2884,11 +2884,7 @@ function renderResult(groups) {
       if (_skNames.indexOf(featKillKey(g.name, g.cat)) < 0) return; // 严格完整身份匹配
       if (_skTarget && !sameDayKey(dayKey(g), _skTarget)) return;     // 只取当前统计当天
       const src = g.cat === 3 ? nineFromKill(g) : g.cat === 2 ? tenFromKill(g) : g.cat === 1 ? elevenFromKill(g) : null;
-      if (src) {
-        // 换算行补 missing：seg 的「缺N肖相同」蓝框按 c.arr[0].missing 展示，换算函数默认不带该字段
-        src.missing = ALL12.filter(z => (src.zs || []).indexOf(z) < 0);
-        _skRows.push(src);
-      }
+      if (src) _skRows.push(src);
     });
   }
   if (_skRows.length) {
@@ -2896,12 +2892,18 @@ function renderResult(groups) {
     const _skNo = _skRows.filter(g => g.cat !== 9);
     const _skD = dedupeStat(_sk9, _pmStore);
     const _skStat = _skD.stat.concat(_skNo);
-    const _skDisplay = _skD.display.concat(_skNo);
-    seg("⭐ 精选杀肖", _skStat, _skD.clusters, _skDisplay, true, false, false, {
-      original: _skRows.length,
-      exact: _sk9.length - _skD.display.length,
-      merged: _skD.display.length - _skD.stat.length
-    }, 12, true);
+    const _skOrig = _skRows.length;
+    const _skExact = _sk9.length - _skD.display.length;
+    const _skMerged = _skD.display.length - _skD.stat.length;
+    const _skCnt = "共" + _skStat.length + "组：" + concStr(stat(_skStat).cnt) + "。";
+    // 黄框话术与精选九肖一致，仅把开头「精选」改成「精选杀肖」以明确标注
+    const _skDedupeHtml = '<span style="color:#c0392b;font-weight:800">精选杀肖</span>原始' + _skOrig + '条 → 完全重复' + _skExact + '条 → 生肖重合合并' + _skMerged + '条 → 去重后' + _skStat.length + '组';
+    const _skDedupeTxt = '精选杀肖原始' + _skOrig + '条 → 完全重复' + _skExact + '条 → 生肖重合合并' + _skMerged + '条 → 去重后' + _skStat.length + '组';
+    const _skHead = "⭐ 精选杀肖统计（原始" + _skOrig + "条，去重后" + _skStat.length + "组）";
+    answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px">' +
+      '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + _skHead + '</div>' +
+      statCopyBox(_skStat, null, _skDedupeHtml + "\n" + _skCnt, _skDedupeTxt + "\n" + _skCnt) + '</div>';
+    textOut += "\n\n\n" + _skHead + "\n" + _skDedupeTxt + "\n" + _skCnt;
   }
 
   // ⭐ 精选合计：精选九肖 + 点亮的杀肖（杀X肖换算成剩余九/十/十一肖），合在一个框里按生肖次数统计。
