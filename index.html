@@ -4206,7 +4206,7 @@ function renderDrawTrend(store, draws) {
     const last2 = dates.slice(-2);
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
-    html += "<div class='draw-card" + (folded ? " folded" : "") + "'>" +
+    html += "<div class='draw-card" + (folded ? " folded" : "") + (isFeatured9(name, 9) ? " feat" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
