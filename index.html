@@ -1248,8 +1248,13 @@ function parseLine(line, n2z, idx) {
 // 杀肖资料独立解析：支持「心水杀一肖狗」「403杀两肖马蛇」「0649一肖杀龙」「123杀龙虎兔」（不带"肖"字也认）
 // 返回 null 表示这行不是杀肖资料，交回普通九肖/八肖解析。
 function parseKillLine(line, idx) {
-  let s = String(line || "").trim();
+  const orig = String(line || "").trim(); // 原始输入保真，raw 用它
+  let s = orig;
   if (!s || /^大胖$/.test(s) || /^\d{4}年\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2}$/.test(s)) return null;
+  // 写法归一：把「492杀蛇一肖」这类"杀＋生肖＋档次肖"重排成标准「492杀一肖蛇」，
+  // 使「492杀一肖蛇 / 492杀蛇 / 492杀蛇一肖」三种写法解析出同一完整身份（名字＋档次＋生肖）。
+  // 只重排"杀…生肖…档次肖"且档次肖位于生肖串末尾（后面只剩判定符号）的情形，其它写法一律不动。
+  s = s.replace(/^(.*?杀\s*)([鼠牛虎兔龙蛇马羊猴鸡狗猪]+)\s*(一|二|两|三|四|五|六|七|八|九|十)\s*肖(?=\s*[✅✔❌×✗]*\s*$)/, "$1$3肖$2");
   const m = s.match(/^(.*?)(?:杀\s*(?:(一|二|两|三|四|五|六|七|八|九|十)?\s*肖)?|(一|二|两|三|四|五|六|七|八|九|十)?\s*肖\s*杀)\s*([鼠牛虎兔龙蛇马羊猴鸡狗猪]+)\s*([✅✔❌×✗]*)\s*$/);
   if (!m) return null;
   let name = (m[1] || "").replace(/^[\s·•\-—]+/, "").trim();
@@ -1263,7 +1268,7 @@ function parseKillLine(line, idx) {
   const cnMap = {"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
   const hintSeq = (suffix.match(/[✅✔❌×✗]/g) || []).map(x => /[✅✔]/.test(x) ? "ok" : "no").join("");
   return {
-    name, raw: s, zs, cat: zs.length, labelCat: cnMap[labelCn] || zs.length, labeled: true,
+    name, raw: orig, zs, cat: zs.length, labelCat: cnMap[labelCn] || zs.length, labeled: true,
     kind: "kill", mark: "", crosses: 0,
     hintMark: hintSeq.charAt(0) || "",
     hintCross: crossCount,
