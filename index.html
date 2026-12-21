@@ -676,12 +676,21 @@ textarea{min-height:0;}
     </div>
   </div>
 
-  <!-- 杀肖对错趋势（全年色块图）：模板与九肖对错趋势完全一致；只含杀一肖/杀二肖，杀三肖已独立到下方 -->
+  <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图">🔪 杀肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCountKill" title="当前归属日期的杀肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCountKill" title="当前归属日期的杀一肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
     <div class="trend-fold" id="killTrendFold">
-      <div class="hint" style="margin-top:8px">点某个杀肖名字可展开它这一年每一天的杀准/杀错明细。</div>
+      <div class="hint" style="margin-top:8px">点某个杀一肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 杀二肖对错趋势（全年色块图）：只统计杀二肖 -->
+  <div class="card" id="kill2TrackCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span><span id="favCountKill2" title="当前归属日期的杀二肖资料条数，以及其中点了精选的条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5">今日 0 条 · 精选 0</span></h2>
+    <div class="trend-fold" id="kill2TrendFold">
+      <div class="hint" style="margin-top:8px">点某个杀二肖名字可展开它这一年每一天的杀准/杀错明细。</div>
+      <div id="kill2TrendBox" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -1683,13 +1692,12 @@ function dayCount9() {
   });
   return { total: Object.keys(totalSeen).length, featured: Object.keys(featSeen).length };
 }
-// 杀肖徽标拆成两块：杀一/二肖（cat 1,2）留在原「杀肖趋势」，杀三肖（cat 3）独立到「杀三肖趋势」。
-// 两者都按完整身份 名字|档次 去重，互不连带。
+// 杀肖徽标拆成三块：杀一肖(cat1)、杀二肖(cat2)、杀三肖(cat3) 各自独立栏。
+// 三者都按完整身份 名字|档次 去重，互不连带。
 function dayCountKill(filterCat) {
   const feat = loadFeaturedKill(), totalSeen = {}, featSeen = {};
   loadKills().forEach(g => {
-    if (filterCat === 3 && Number(g.cat) !== 3) return;
-    if (filterCat === 12 && Number(g.cat) === 3) return; // 杀一/二肖：排除杀三肖
+    if (Number(g.cat) !== filterCat) return; // 严格按档次分栏：1/2/3 各自独立
     if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return;
     const k = featKillKey(g.name, g.cat);
     totalSeen[k] = 1;
@@ -1698,12 +1706,14 @@ function dayCountKill(filterCat) {
   return { total: Object.keys(totalSeen).length, featured: Object.keys(featSeen).length };
 }
 function updateFeaturedCounts() {
-  const a = document.getElementById("favCount9"), b = document.getElementById("favCountKill"), c3 = document.getElementById("favCountKill3");
+  const a = document.getElementById("favCount9");
+  const b = document.getElementById("favCountKill"), b2 = document.getElementById("favCountKill2"), c3 = document.getElementById("favCountKill3");
   const t = fullDate(new Date()), y = fullDate(new Date(Date.now() - 864e5));
   const tag = activeFull === t ? "今日" : activeFull === y ? "昨日" : "当日";
-  const d9 = dayCount9(), dk = dayCountKill(12), dk3 = dayCountKill(3);
+  const d9 = dayCount9(), dk1 = dayCountKill(1), dk2 = dayCountKill(2), dk3 = dayCountKill(3);
   if (a) a.textContent = tag + " " + d9.total + " 条 · 精选 " + d9.featured;
-  if (b) b.textContent = tag + " " + dk.total + " 条 · 精选 " + dk.featured;
+  if (b) b.textContent = tag + " " + dk1.total + " 条 · 精选 " + dk1.featured;
+  if (b2) b2.textContent = tag + " " + dk2.total + " 条 · 精选 " + dk2.featured;
   if (c3) c3.textContent = tag + " " + dk3.total + " 条 · 精选 " + dk3.featured;
 }
 
@@ -1963,20 +1973,30 @@ function dedupeStat(list, store) {
 }
 
 // ===== 独立杀肖对错趋势：模板/形式/百分比完全复用九肖对错趋势 =====
-let killView = "grid"; // "grid" 折行网格 | "month" 月度汇总（杀一/二肖与杀三肖共用视图状态）
+// 三栏彼此独立：杀一肖(cat1)、杀二肖(cat2)、杀三肖(cat3)，按完整身份精确分栏，互不连带。
+let killView = "grid"; // "grid" 折行网格 | "month" 月度汇总（三栏共用视图状态）
 function setKillView(v) {
   killView = v;
-  renderKillArchive();       // 杀一/二肖
-  renderKillArchive(3);      // 杀三肖独立图
+  renderKillAll();
 }
+// 一次性渲染三栏
+function renderKillAll() {
+  renderKillArchive(1);
+  renderKillArchive(2);
+  renderKillArchive(3);
+}
+function renderKill2Archive() { renderKillArchive(2); }
 function renderKill3Archive() { renderKillArchive(3); }
-// catFilter=3：只渲染杀三肖独立图；否则只渲染杀一肖/杀二肖（排除杀三肖）
+// 每张卡片的 DOM 前缀（cat -> 卡片/折叠盒/色块盒 id 前缀）
+const KILL_CARD_PREFIX = { 1: "kill", 2: "kill2", 3: "kill3" };
+// catFilter=1/2/3：只渲染对应档次的独立栏；严格按名字|档次精确匹配，同名不同档互不混栏。
 function renderKillArchive(catFilter) {
-  const isK3 = catFilter === 3;
-  const card = document.getElementById(isK3 ? "kill3TrackCard" : "killTrackCard");
-  const box = document.getElementById(isK3 ? "kill3TrendBox" : "killTrendBox");
+  const prefix = KILL_CARD_PREFIX[catFilter];
+  if (!prefix) return;
+  const card = document.getElementById(prefix + "TrackCard");
+  const box = document.getElementById(prefix + "TrendBox");
   if (!card || !box) return;
-  const kills = loadKills().filter(g => isK3 ? Number(g.cat) === 3 : Number(g.cat) !== 3);
+  const kills = loadKills().filter(g => Number(g.cat) === catFilter);
   if (!kills.length) { card.style.display = "none"; box.innerHTML = ""; return; }
   card.style.display = "";
   const draws = loadDraws();
@@ -2341,8 +2361,7 @@ function runStats() {
   // 主统计按「统计范围」过滤：全部日期=原行为；今天/昨天/指定日期只算那一天的资料。
   // 趋势图、开奖判定不受影响，仍用全量数据。
   renderResult(excludeBackup9(filterStoreByScope(store)));
-  renderKillArchive();
-  renderKill3Archive();
+  renderKillAll();
   updateSavedInfo(store);
   renderMiss(store);
   renderDrawAll(store);
@@ -4287,7 +4306,7 @@ function confirmDelTrend(kind, name, cat) {
       }
     } else saveData(rest);
     overlay.remove();
-    if (isKill) { renderKillArchive(); renderKill3Archive(); } else renderDrawAll(rest);
+    if (isKill) { renderKillAll(); } else renderDrawAll(rest);
     updateSavedInfo(loadData());
     try { renderSavedList(); } catch (e) {}
     try { runStats(); } catch (e) {}
@@ -6058,8 +6077,7 @@ setStatScope("today");   // 默认范围=今天，生成提示文字
 renderDrawAll(loadData());
 updateSavedInfo(loadData());
 renderSavedList();
-renderKillArchive();
-renderKill3Archive();
+renderKillAll();
 // 打开页面只恢复已保存资料的信息，不自动统计；需要结果时点「开始统计」
 if (loadData().length) {
   document.getElementById("result").innerHTML =
