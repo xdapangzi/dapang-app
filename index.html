@@ -1650,6 +1650,8 @@ function toggleBackupKill(name, cat) {
   const b = loadBackupKill(), k = pickKey(name, cat), i = b.indexOf(k);
   if (i >= 0) b.splice(i, 1); else b.push(k);
   localStorage.setItem("sx_backup_kill", JSON.stringify(b));
+  // 杀肖三栏立即重渲染，保证点亮/备用即时生效
+  try { renderKillAll(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
@@ -1674,6 +1676,8 @@ function toggleFeaturedKill(name, cat) {
   const i = b.indexOf(exact);
   if (i >= 0) b.splice(i, 1); else b.push(exact);
   localStorage.setItem("sx_featured_kill", JSON.stringify(b));
+  // 杀肖三栏立即重渲染，保证点亮/备用即时生效
+  try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
@@ -2259,7 +2263,64 @@ function saveInput(silent) {
   renderSavedList();
   autoJudgeAfterInput();
   updateMissingAlert();
+  // 录入当场：若有档次不符，立即弹窗列出并允许直接在弹窗里改，点确定即相符
+  try { openMismatchModal(); } catch (e) {}
   return added + addedKills;
+}
+
+// ===== 录入当场：档次不符弹窗，列出写错的资料，直接在弹窗里改，点确定即按改对的资料保存 =====
+function openMismatchModal() {
+  const n2z = buildNum2Z(loadMap());
+  const store = loadData();
+  const bad = [];
+  store.forEach((g, idx) => {
+    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return; // 只提醒今天录入的档次不符
+    const ng = g.raw ? parseLine(g.raw, n2z, 0) : null;
+    if (ng && ng.mismatch) bad.push({ idx, g: ng });
+  });
+  if (!bad.length) return;
+  const prev = document.getElementById("mismatchOverlay");
+  if (prev) prev.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "mismatchOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  let h = "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:460px;max-height:85vh;overflow:auto'>" +
+    "<div style='font-weight:800;color:#c0392b;margin-bottom:6px'>⚠️ 有 " + bad.length + " 组资料档次不符</div>" +
+    "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>写的「几肖」和这行实际生肖数对不上。请直接在下面改文字（改标签或增删生肖都行），点确定即按改对的资料保存。</div>";
+  bad.forEach(({ idx, g }) => {
+    const labelTxt = g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?";
+    h += "<div style='border:1px solid #f5c6c2;background:#fff6f4;border-radius:8px;padding:8px 10px;margin-bottom:8px'>" +
+      "<div style='font-size:13px;margin-bottom:6px'><b>" + esc(g.name) + "</b>　写" + labelTxt + "，实际 " + g.cat + " 个肖（缺" + esc(g.missing.join("")) + "）</div>" +
+      "<textarea class='mm-text' data-idx='" + idx + "' rows='2' style='width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px;line-height:1.5'>" + esc(g.raw || "") + "</textarea>" +
+      "</div>";
+  });
+  h += "<div style='text-align:right;margin-top:10px'>" +
+    "<button class='ghost' id='mmCancel'>稍后改</button> " +
+    "<button id='mmOk'>确定</button>" +
+    "</div></div>";
+  overlay.innerHTML = h;
+  document.body.appendChild(overlay);
+  document.getElementById("mmCancel").onclick = () => overlay.remove();
+  document.getElementById("mmOk").onclick = () => {
+    const st = loadData();
+    const n2z2 = buildNum2Z(loadMap());
+    overlay.querySelectorAll(".mm-text").forEach(ta => {
+      const idx = parseInt(ta.getAttribute("data-idx"), 10);
+      const txt = ta.value.trim();
+      if (!st[idx] || !txt) return;
+      const ng = parseLine(txt, n2z2, 0);
+      if (!ng) return;
+      st[idx] = Object.assign({}, st[idx], {
+        raw: txt, name: ng.name, zs: ng.zs, cat: ng.cat, labelCat: ng.labelCat,
+        mismatch: ng.mismatch, missing: ng.missing, key: ng.key
+      });
+    });
+    saveData(st);
+    overlay.remove();
+    runStats();
+    const still = st.filter(g => g.raw && (() => { const ng = parseLine(g.raw, n2z2, 0); return ng && ng.mismatch; })());
+    if (still.length) toast("还有 " + still.length + " 组档次不符，可在统计结果顶部点击修改");
+  };
 }
 
 // ===== 昨天有、今天没给的资料提醒（九肖 / 杀一肖 / 杀二肖 / 杀三肖）=====
@@ -2349,22 +2410,19 @@ function runStats() {
   });
   saveData(store);
 
-  // 档次不符：先提醒、暂停统计，等用户改对再算
+  // 档次不符：只把写错的组排除出统计，并在结果最前面醒目提醒（可点击修改）；
+  // 不再整体暂停统计/趋势刷新，保证点精选/备用时「点亮有反应、统计照常更新」。
   const bad = store.filter(g => g.mismatch);
-  if (bad.length) {
-    renderMismatch(store, bad);
-    ["verifyCard","dupCard","missCard"].forEach(id => document.getElementById(id).style.display = "none");
-    updateSavedInfo(store);
-    return;
-  }
+  const good = bad.length ? store.filter(g => !g.mismatch) : store;
   document.getElementById("moreBox").style.display = "";
   // 主统计按「统计范围」过滤：全部日期=原行为；今天/昨天/指定日期只算那一天的资料。
   // 趋势图、开奖判定不受影响，仍用全量数据。
-  renderResult(excludeBackup9(filterStoreByScope(store)));
+  renderResult(excludeBackup9(filterStoreByScope(good)));
   renderKillAll();
   updateSavedInfo(store);
-  renderMiss(store);
-  renderDrawAll(store);
+  renderMiss(good);
+  renderDrawAll(good);
+  if (bad.length) renderMismatch(store, bad);
   // 今日错肖清单：按统计范围的目标日期刷新（官方开奖判完后自动列出判错的九肖）
   // 错肖按钮只认今天（等当天开奖抓取判定），不跟随统计范围
   try { renderWrongList(fullDate(new Date())); } catch (e) {}
@@ -2495,10 +2553,12 @@ function runVerify() {
   // 不再自动滚动：点任何按钮后页面位置保持不变，避免跳动
 }
 
-// 档次不符提醒：结果最前面列出写错的组，点击弹窗改文字，确认后按改对的重新统计
+// 档次不符提醒：在统计结果最前面插入一条醒目提醒，列出写错的组（它们已排除出统计），点击弹窗改文字；
+// 不覆盖正常统计、不隐藏其它区块，避免「点精选没反应、也不统计」。
 function renderMismatch(store, bad) {
   const totalsEl = document.getElementById("totals");
-  let h = "<div style='font-weight:700;margin-bottom:8px'>⚠️ 档次不符提醒（写的肖数 ≠ 实际生肖数，请核对是否写错）</div>";
+  let h = "<div style='border:1px solid #f5c6c2;background:#fff6f4;border-radius:10px;padding:10px 12px;margin-bottom:12px'>" +
+    "<div style='font-weight:700;margin-bottom:8px;color:#c0392b'>⚠️ 档次不符提醒（写的肖数 ≠ 实际生肖数，这几组已排除出统计，点击可修改）</div>";
   bad.forEach(g => {
     const idx = store.indexOf(g);
     const labelTxt = g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?";
@@ -2506,10 +2566,8 @@ function renderMismatch(store, bad) {
       "<b>" + esc(g.name) + "</b>　写" + labelTxt + "，实际 " + g.cat + " 个肖（缺" + g.missing.join("") + "）" +
       " <span style='color:#b8860b'>→ 点击修改</span></div>";
   });
-  h += "<div style='font-size:12px;color:var(--sub);margin-top:8px'>存在档次不符，统计已暂停——改对上面资料后再统计</div>";
-  totalsEl.innerHTML = h;
-  document.getElementById("summaryCard").style.display = "block";
-  document.getElementById("moreBox").style.display = "none";
+  h += "</div>";
+  totalsEl.insertAdjacentHTML("afterbegin", h);
   totalsEl.querySelectorAll(".mismatch-item").forEach(el => {
     el.onclick = () => openEditModal(parseInt(el.getAttribute("data-idx"), 10));
   });
@@ -6095,6 +6153,8 @@ cleanShellReports();
 // 打开页面时若当天已判定过错肖，直接显示清单
 // 打开页面时若今天已判出错肖，直接显示（只认今天，不跟随统计范围）
 try { renderWrongList(fullDate(new Date())); } catch (e) {}
+// 一进 APP：若今天有档次不符的资料，立即弹出可编辑弹窗，随时可改
+try { openMismatchModal(); } catch (e) {}
 
 /* ==================== 弹出层：右滑关闭 ====================
    任何弹出的面板（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、改资料…）
