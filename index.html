@@ -2286,7 +2286,7 @@ function openMismatchModal() {
   overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   let h = "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:460px;max-height:85vh;overflow:auto'>" +
     "<div style='font-weight:800;color:#c0392b;margin-bottom:6px'>⚠️ 有 " + bad.length + " 组资料档次不符</div>" +
-    "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>写的「几肖」和这行实际生肖数对不上。请直接在下面改文字（改标签或增删生肖都行），点确定即按改对的资料保存。</div>";
+    "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>写的「几肖」和这行实际生肖数对不上。请直接在下面改文字（改标签或增删生肖都行），点确定即按改对的资料保存；<b>把某条清空＝删除该条资料</b>。</div>";
   bad.forEach(({ idx, g }) => {
     const labelTxt = g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?";
     h += "<div style='border:1px solid #f5c6c2;background:#fff6f4;border-radius:8px;padding:8px 10px;margin-bottom:8px'>" +
@@ -2304,21 +2304,31 @@ function openMismatchModal() {
   document.getElementById("mmOk").onclick = () => {
     const st = loadData();
     const n2z2 = buildNum2Z(loadMap());
+    const delIdx = [];
+    const updates = [];
     overlay.querySelectorAll(".mm-text").forEach(ta => {
       const idx = parseInt(ta.getAttribute("data-idx"), 10);
       const txt = ta.value.trim();
-      if (!st[idx] || !txt) return;
+      if (!st[idx]) return;
+      if (!txt) { delIdx.push(idx); return; }   // 清空＝删除这条资料
       const ng = parseLine(txt, n2z2, 0);
       if (!ng) return;
+      updates.push({ idx, ng, txt });
+    });
+    // 先写改对的，再按索引从大到小删除，避免索引错位
+    updates.forEach(({ idx, ng, txt }) => {
       st[idx] = Object.assign({}, st[idx], {
         raw: txt, name: ng.name, zs: ng.zs, cat: ng.cat, labelCat: ng.labelCat,
         mismatch: ng.mismatch, missing: ng.missing, key: ng.key
       });
     });
+    delIdx.sort((a, b) => b - a).forEach(i => st.splice(i, 1));
     saveData(st);
     overlay.remove();
     runStats();
-    const still = st.filter(g => g.raw && (() => { const ng = parseLine(g.raw, n2z2, 0); return ng && ng.mismatch; })());
+    renderSavedList();
+    updateMissingAlert();
+    const still = st.filter(g => sameDayKey(g.dateFull || g.date || "", activeFull) && g.raw && (() => { const ng = parseLine(g.raw, n2z2, 0); return ng && ng.mismatch; })());
     if (still.length) toast("还有 " + still.length + " 组档次不符，可在统计结果顶部点击修改");
   };
 }
@@ -2585,7 +2595,7 @@ function openEditModal(idx) {
     "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:420px'>" +
       "<div style='font-weight:700;margin-bottom:8px'>修改资料：" + esc(g.name) + "</div>" +
       "<textarea id='editText' rows='3' style='width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px'>" + esc(g.raw || "") + "</textarea>" +
-      "<div style='font-size:12px;color:var(--sub);margin:6px 0'>写的是" + (g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?") + "，实际 " + g.cat + " 个肖。直接改上面文字：改标签或增删生肖都行。</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin:6px 0'>写的是" + (g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?") + "，实际 " + g.cat + " 个肖。直接改上面文字：改标签或增删生肖都行；清空即删除这条资料。</div>" +
       "<div style='text-align:right;margin-top:10px'>" +
         "<button class='ghost' id='editCancel'>取消</button> " +
         "<button id='editOk'>确认</button>" +
@@ -2595,9 +2605,18 @@ function openEditModal(idx) {
   document.getElementById("editCancel").onclick = () => overlay.remove();
   document.getElementById("editOk").onclick = () => {
     const txt = document.getElementById("editText").value.trim();
-    if (!txt) { toast("资料不能为空"); return; }
     const st = loadData();
-    if (st[idx]) st[idx].raw = txt;
+    if (!st[idx]) { overlay.remove(); return; }
+    if (!txt) {                       // 清空＝删除这条资料
+      st.splice(idx, 1);
+      saveData(st);
+      overlay.remove();
+      runStats();
+      renderSavedList();
+      updateMissingAlert();
+      return;
+    }
+    st[idx].raw = txt;
     saveData(st);
     overlay.remove();
     runStats();
