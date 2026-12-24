@@ -3053,11 +3053,12 @@ function renderResult(groups) {
   const _featAll = _featRows.concat(_fKillRows);
   if (_featAll.length) {
     const _n9 = _featRows.length, _nk = _fKillRows.length;
-    const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条，共" + _faStat.length + "组）";
-    const _faTxt = _faHead + "\n共" + _faStat.length + "组：" + concStr(stat(_faStat).cnt) + "。";
+    const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条）";
+    const _faCnt = "去重后共" + _faStat.length + "组：" + concStr(stat(_faStat).cnt) + "。";
+    const _faTxt = _faHead + "\n" + _faCnt;
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
       '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
-      statCopyBox(_faStat, null, _faTxt) + '</div>';
+      statCopyBox(_faStat, null, _faCnt, _faTxt) + '</div>';
     textOut += "\n\n\n" + _faTxt;
   }
 
