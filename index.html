@@ -6194,16 +6194,42 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
 };
 // 汇总标题旁的「复制当天错的九肖」
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
-// 切换澳门 / 香港板块：资料完全独立，重载后按当前板块重新加载全部数据
+// 切换澳门 / 香港板块：资料完全独立，无刷新重绘当前板块界面（数据读写已走 AK 动态映射）
 function syncAreaBar() {
   document.querySelectorAll("#areaBar .area-btn").forEach(b => b.classList.toggle("on", b.dataset.area === curArea));
+}
+function renderAreaView() {
+  syncAreaBar();
+  initDateBar();
+  setStatScope("today");
+  renderDrawAll(loadData());
+  updateSavedInfo(loadData());
+  renderSavedList();
+  renderKillAll();
+  const d = loadData();
+  document.getElementById("result").innerHTML = d.length
+    ? '<div class="empty">已恢复 ' + d.length + ' 组已保存资料，点「开始统计」统一归类查看结果</div>'
+    : "";
+  document.getElementById("summaryCard").style.display = "none";
+  document.getElementById("verifyCard").style.display = "none";
+  document.getElementById("dupCard").style.display = "none";
+  document.getElementById("missCard").style.display = "none";
+  missSel = null;
+  drawSel = null;
+  try { renderWrongList(fullDate(new Date())); } catch (e) {}
+  try { openMismatchModal(); } catch (e) {}
+  try { dcAutoSync(); } catch (e) {}
 }
 function switchArea(area) {
   if (area !== "mo" && area !== "hk") return;
   if (area === curArea) return;
+  // 关闭可能残留的弹窗，避免切换后遮住新板块
+  document.querySelectorAll(".dc-ov, .dc-mov").forEach(el => el.remove());
   localStorage.setItem("sx_area", area);
   curArea = area;
-  location.reload();
+  renderAreaView();
+  autoJudgeAfterInput();
+  window.scrollTo(0, 0);
 }
 syncAreaBar();
 // 预置种子只属于澳门板块，香港板块保持空白独立
