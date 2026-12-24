@@ -505,7 +505,7 @@ details#moreBox > summary::after, details#numPadBox > summary::after { content: 
 details#moreBox[open] > summary::after, details#numPadBox[open] > summary::after { content: " ▴"; }
 details#moreBox > summary { margin-bottom: 0; }
 details#moreBox[open] > summary { margin-bottom: 2px; }
-:root{--bg:#f3f5f9;--card:#fff;--line:#e6e9f1;--text:#1f2329;--sub:#868c99;--red:#d93025;--brand:#d93025;--hdr1:#c62828;--hdr2:#e53935;--brand-shadow:rgba(198,40,40,.28);}
+:root{--bg:#f3f5f9;--card:rgba(255,255,255,.84);--line:#e6e9f1;--text:#1f2329;--sub:#868c99;--red:#d93025;--brand:#d93025;--hdr1:#c62828;--hdr2:#e53935;--brand-shadow:rgba(198,40,40,.28);}
 body{background:var(--bg);}
 .wrap{max-width:680px;padding:12px;}
 .card{border-radius:14px;border-color:#e9ecf3;box-shadow:0 1px 2px rgba(16,24,40,.04);padding:16px;margin-bottom:12px;}
@@ -524,7 +524,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .area-btn{flex:1;padding:12px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#666;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);}
 .area-btn.on{background:var(--brand-deep,var(--hdr1));border-color:var(--brand-deep,var(--hdr1));color:#fff;box-shadow:0 3px 10px var(--brand-shadow);}
 
-.op-panel{background:#fff;border:1px solid #e9ecf3;border-radius:14px;box-shadow:none;padding:14px;margin-top:12px;}
+.op-panel{background:rgba(255,255,255,.84);border:1px solid #e9ecf3;border-radius:14px;box-shadow:none;padding:14px;margin-top:12px;}
 .op-corner{display:none;}
 .op-title{display:block;margin:0 0 10px;}
 .op-title svg{display:none;}
@@ -576,6 +576,12 @@ textarea{min-height:0;}
 /* 香港板块：蓝色主色调（澳门保持红色）；仅改主色，语义红如 ❌/杀错/缺资料/危险提示不变 */
 body.area-hk{--brand:#1565c0;--hdr1:#0d47a1;--hdr2:#1976d2;--brand-shadow:rgba(21,101,192,.28);}
 body.area-hk .tag,body.area-hk .numrow .zlabel,body.area-hk .zmap .item .zz{background:#e8f0fe;}
+
+/* 板块水印：白色内容区淡淡平铺「澳门」/「香港」，不挡点击、不影响弹窗 */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-repeat:repeat;background-size:240px 170px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27170%27%3E%3Ctext%20x%3D%27120%27%20y%3D%27100%27%20font-size%3D%2746%27%20font-weight%3D%27800%27%20font-family%3D%27PingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif%27%20fill%3D%27%23c62828%27%20fill-opacity%3D%270.13%27%20text-anchor%3D%27middle%27%20transform%3D%27rotate%28-24%20120%2085%29%27%3E%E6%BE%B3%E9%97%A8%3C%2Ftext%3E%3C%2Fsvg%3E");}
+body.area-hk::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27240%27%20height%3D%27170%27%3E%3Ctext%20x%3D%27120%27%20y%3D%27100%27%20font-size%3D%2746%27%20font-weight%3D%27800%27%20font-family%3D%27PingFang%20SC%2CMicrosoft%20YaHei%2Csans-serif%27%20fill%3D%27%231565c0%27%20fill-opacity%3D%270.13%27%20text-anchor%3D%27middle%27%20transform%3D%27rotate%28-24%20120%2085%29%27%3E%E9%A6%99%E6%B8%AF%3C%2Ftext%3E%3C%2Fsvg%3E");}
+.wrap{position:relative;z-index:1;}
+header{position:relative;z-index:2;}
 </style>
 </head>
 <body>
