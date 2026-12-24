@@ -2166,43 +2166,25 @@ function renderKillArchive(catFilter) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>";
   });
-  // 本栏资料列表末尾的「全部收起／全部展开」切换按钮（与逐条点展开/收起一致）
-  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"toggleCollapseAllTrend('" + prefix + "TrendBox')\">全部收起</span></div>";
+  // 本栏资料列表末尾的「全部收起」按钮：点一下把该栏已展开的全部收起，与逐条点名字收起效果一致
+  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"collapseAllTrend('" + prefix + "TrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
-  refreshCollapseBtn(prefix + "TrendBox");
 }
-// 本栏是否还有展开的资料（色块体或明细任一处展开即算展开态）
-function cardsAnyOpen(box) {
-  if (!box) return false;
-  return [...box.querySelectorAll(".draw-card")].some(c => {
-    const body = c.querySelector(".draw-fold-body"), d = c.querySelector(".draw-detail");
-    return (d && d.style.display !== "none") || (body && body.style.display !== "none");
-  });
-}
-// 按本栏当前展开态刷新按钮文案
-function refreshCollapseBtn(boxId) {
+// 本栏全部收起：与逐条点名字/箭头收起效果完全一致（色块体折叠、明细隐藏、箭头▶）
+function collapseAllTrend(boxId) {
   const box = document.getElementById(boxId);
   if (!box) return;
-  const btn = box.querySelector(".trend-collapse-all");
-  if (btn) btn.textContent = cardsAnyOpen(box) ? "全部收起" : "全部展开";
-}
-// 点一下全部收起、再点一下全部展开（作用在指定趋势栏，与逐条点展开/收起效果一致）
-function toggleCollapseAllTrend(boxId) {
-  const box = document.getElementById(boxId);
-  if (!box) return;
-  const collapse = cardsAnyOpen(box);
   box.querySelectorAll(".draw-card").forEach(card => {
     const d = card.querySelector(".draw-detail");
-    if (d) d.style.display = collapse ? "none" : "block";
+    if (d) d.style.display = "none";
     const body = card.querySelector(".draw-fold-body");
     if (body) {
-      body.style.display = collapse ? "none" : "";
-      card.classList.toggle("folded", collapse);
+      body.style.display = "none";
+      card.classList.add("folded");
       const arrow = card.querySelector(".draw-fold-arrow");
-      if (arrow) arrow.textContent = collapse ? "▶" : "▼";
+      if (arrow) arrow.textContent = "▶";
     }
   });
-  refreshCollapseBtn(boxId);
 }
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
@@ -4376,10 +4358,9 @@ function renderDrawTrend(store, draws) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>"; // draw-card
   });
-  // 本栏资料列表末尾的「全部收起／全部展开」切换按钮（与逐条点展开/收起一致）
-  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"toggleCollapseAllTrend('drawTrendBox')\">全部收起</span></div>";
+  // 本栏资料列表末尾的「全部收起」按钮：点一下把该栏已展开的全部收起，与逐条点名字收起效果一致
+  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"collapseAllTrend('drawTrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
-  refreshCollapseBtn('drawTrendBox');
 }
 function toggleDrawDetail(el) {
   const card = el.closest(".draw-card");
