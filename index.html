@@ -519,6 +519,10 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .hd-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.42);color:#fff;padding:5px 8px;font-size:11.5px;border-radius:8px;font-weight:600;white-space:nowrap;}
 .hd-btn.hd-primary{background:rgba(255,255,255,.26);}
 
+.area-bar{display:flex;gap:8px;margin-bottom:12px;}
+.area-btn{flex:1;padding:12px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#666;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+.area-btn.on{background:#c62828;border-color:#c62828;color:#fff;box-shadow:0 3px 10px rgba(198,40,40,.25);}
+
 .op-panel{background:#fff;border:1px solid #e9ecf3;border-radius:14px;box-shadow:none;padding:14px;margin-top:12px;}
 .op-corner{display:none;}
 .op-title{display:block;margin:0 0 10px;}
@@ -584,6 +588,12 @@ textarea{min-height:0;}
 </header>
 
 <div class="wrap">
+
+  <!-- 澳门 / 香港 板块切换：资料完全独立，开奖记录弹窗三份共用 -->
+  <div class="area-bar" id="areaBar">
+    <button class="area-btn" data-area="mo" onclick="switchArea('mo')">澳门板块</button>
+    <button class="area-btn" data-area="hk" onclick="switchArea('hk')">香港板块</button>
+  </div>
 
   <!-- 输入区 -->
   <div class="card">
@@ -731,6 +741,23 @@ textarea{min-height:0;}
 <div class="toast" id="toast"></div>
 
 <script>
+/* ===== 板块：澳门 / 香港，两套资料完全独立；顶部「开奖」弹窗的澳门/香港/新广三份开奖记录照旧共用 ===== */
+let curArea = localStorage.getItem("sx_area") === "hk" ? "hk" : "mo";
+// 板块 key 映射：澳门沿用原有 key（老数据零迁移），香港统一加 hk_ 前缀
+function AK(base) { return curArea === "hk" ? "hk_" + base : base; }
+function areaDrawFile() { return curArea === "hk" ? "draws_hk.json" : "draws.json"; }
+function areaRuleSrc() { return curArea === "hk" ? "hk" : "mo"; }
+// 遍历当前板块的真实 localStorage key，避免串到另一板块
+function areaRealKeys() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    if (curArea === "hk") { if (k.indexOf("hk_") === 0) out.push(k); }
+    else { if (k.indexOf("hk_") !== 0) out.push(k); }
+  }
+  return out;
+}
 const ZODIACS = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
 // 固定代称名单：批次按名字认，不按发送/粘贴顺序
 const BATCH_FIRST  = ["492单","刘俊","李强","周超","杨浩","萧睿"];
@@ -879,21 +906,21 @@ const FAV_DEFAULT = [
 ];
 function loadFavs() {
   try {
-    const v = JSON.parse(localStorage.getItem("sx_favs"));
+    const v = JSON.parse(localStorage.getItem(AK("sx_favs")));
     if (Array.isArray(v)) return v;
   } catch (e) {}
   return FAV_DEFAULT.map(x => ({ name: x.name, url: x.url }));
 }
-function saveFavs(list) { localStorage.setItem("sx_favs", JSON.stringify(list)); }
+function saveFavs(list) { localStorage.setItem(AK("sx_favs"), JSON.stringify(list)); }
 // 文件档：一层归类，存在 sx_fav_folders；网站条目的 folder 字段＝文件档 id，空＝未归类（顶层）
 function loadFavFolders() {
   try {
-    const v = JSON.parse(localStorage.getItem("sx_fav_folders"));
+    const v = JSON.parse(localStorage.getItem(AK("sx_fav_folders")));
     if (Array.isArray(v)) return v;
   } catch (e) {}
   return [];
 }
-function saveFavFolders(list) { localStorage.setItem("sx_fav_folders", JSON.stringify(list)); }
+function saveFavFolders(list) { localStorage.setItem(AK("sx_fav_folders"), JSON.stringify(list)); }
 function folderOf(s) { return s && s.folder ? String(s.folder) : ""; }
 let favCurFolder = null; // 当前打开的文件档 id；null＝顶层
 function openFolderEdit(id) {
@@ -1605,19 +1632,19 @@ function seedJX() {
 }
 /* ---------- 统计 ---------- */
 function loadData() {
-  const saved = localStorage.getItem("sx_data");
+  const saved = localStorage.getItem(AK("sx_data"));
   if (saved) { try { return JSON.parse(saved); } catch(e){} }
   return [];
 }
-function saveData(d) { localStorage.setItem("sx_data", JSON.stringify(d)); }
+function saveData(d) { localStorage.setItem(AK("sx_data"), JSON.stringify(d)); }
 // 杀肖独立存档，绝不混进九肖/八肖统计
-function loadKills() { try { return JSON.parse(localStorage.getItem("sx_kills") || "[]"); } catch(e) { return []; } }
-function saveKills(d) { localStorage.setItem("sx_kills", JSON.stringify(d)); }
+function loadKills() { try { return JSON.parse(localStorage.getItem(AK("sx_kills")) || "[]"); } catch(e) { return []; } }
+function saveKills(d) { localStorage.setItem(AK("sx_kills"), JSON.stringify(d)); }
 // 点亮类开关统一身份键 = 前缀 + 档次（完整独立资料）。
 // 前缀相同但档次不同（六/七/八/九肖、杀一/二/三肖）视为不同资料，绝不互相连带。
 const pickKey = (name, cat) => String(name) + "|" + cat;
 // ===== 九肖追踪「备用键」：点亮的完整资料不进入任何统计，但开奖判定/追踪/颜色块全部照常 =====
-function loadBackup9() { try { return JSON.parse(localStorage.getItem("sx_backup9") || "[]"); } catch(e) { return []; } }
+function loadBackup9() { try { return JSON.parse(localStorage.getItem(AK("sx_backup9")) || "[]"); } catch(e) { return []; } }
 function isBackup9(name, cat) { return loadBackup9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackup9(name, cat) {
   const b = loadBackup9(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1626,9 +1653,9 @@ function toggleBackup9(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
     const f = loadFeatured9(), fi = f.indexOf(k);
-    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem("sx_featured9", JSON.stringify(f)); }
+    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem(AK("sx_featured9"), JSON.stringify(f)); }
   }
-  localStorage.setItem("sx_backup9", JSON.stringify(b));
+  localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
@@ -1641,7 +1668,7 @@ function excludeBackup9(list) {
 }
 // ===== 九肖「精选键」：与备用/杀肖完全独立，单独存档 sx_featured9 =====
 // 点亮的完整资料打包成一组，在趋势顶部单独合并统计；不影响其它档次各自统计。
-function loadFeatured9() { try { return JSON.parse(localStorage.getItem("sx_featured9") || "[]"); } catch(e) { return []; } }
+function loadFeatured9() { try { return JSON.parse(localStorage.getItem(AK("sx_featured9")) || "[]"); } catch(e) { return []; } }
 function isFeatured9(name, cat) { return loadFeatured9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleFeatured9(name, cat) {
   const b = loadFeatured9(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1650,16 +1677,16 @@ function toggleFeatured9(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
     const bk = loadBackup9(), bi = bk.indexOf(k);
-    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem("sx_backup9", JSON.stringify(bk)); }
+    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem(AK("sx_backup9"), JSON.stringify(bk)); }
   }
-  localStorage.setItem("sx_featured9", JSON.stringify(b));
+  localStorage.setItem(AK("sx_featured9"), JSON.stringify(b));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
 // ===== 杀肖追踪「备用键」：与九肖备用完全独立、互不影响（单独存档 sx_backup_kill）=====
 // 点亮的完整资料只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
-function loadBackupKill() { try { return JSON.parse(localStorage.getItem("sx_backup_kill") || "[]"); } catch(e) { return []; } }
+function loadBackupKill() { try { return JSON.parse(localStorage.getItem(AK("sx_backup_kill")) || "[]"); } catch(e) { return []; } }
 function isBackupKill(name, cat) { return loadBackupKill().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackupKill(name, cat) {
   const b = loadBackupKill(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1668,9 +1695,9 @@ function toggleBackupKill(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
     const f = loadFeaturedKill(), fi = f.indexOf(k);
-    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem("sx_featured_kill", JSON.stringify(f)); }
+    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(f)); }
   }
-  localStorage.setItem("sx_backup_kill", JSON.stringify(b));
+  localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
@@ -1689,7 +1716,7 @@ function excludeBackupKill(list) {
 // 精选严格按完整名字（名字|档次）精确匹配：点亮哪个完整名字就只统计哪个，没点亮绝不纳入。
 // 存档项形如 "风云|3"，不再兼容旧纯名字项。
 const featKillKey = (name, cat) => String(name) + "|" + cat;
-function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem("sx_featured_kill") || "[]"); } catch(e) { return []; } }
+function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem(AK("sx_featured_kill")) || "[]"); } catch(e) { return []; } }
 function isFeaturedKill(name, cat) {
   return loadFeaturedKill().indexOf(featKillKey(name, cat)) >= 0;   // 只认完整名字（名字|档次）
 }
@@ -1701,9 +1728,9 @@ function toggleFeaturedKill(name, cat) {
     b.push(exact);
     // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
     const bk = loadBackupKill(), bi = bk.indexOf(exact);
-    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem("sx_backup_kill", JSON.stringify(bk)); }
+    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(bk)); }
   }
-  localStorage.setItem("sx_featured_kill", JSON.stringify(b));
+  localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
@@ -1899,11 +1926,11 @@ function setStatScope(scope) {
   document.getElementById("scopeHint").textContent = hint;
 }
 // 今日开奖记录：{ "2026年12月1日": "羊" }，每天一条
-function loadDraws() { try { return JSON.parse(localStorage.getItem("sx_draws") || "{}"); } catch(e) { return {}; } }
+function loadDraws() { try { return JSON.parse(localStorage.getItem(AK("sx_draws")) || "{}"); } catch(e) { return {}; } }
 // 手动补录的完整 7 码记录：{ "2026年12月2日": {i:0,d:"2026-12-02",n:[...],z:[...],s:"鸡",sn:22,manual:true} }
-function loadManDraws() { try { return JSON.parse(localStorage.getItem("sx_manualDraws") || "{}"); } catch(e) { return {}; } }
-function saveManDraws(d) { localStorage.setItem("sx_manualDraws", JSON.stringify(d)); }
-function saveDraws(d) { localStorage.setItem("sx_draws", JSON.stringify(d)); }
+function loadManDraws() { try { return JSON.parse(localStorage.getItem(AK("sx_manualDraws")) || "{}"); } catch(e) { return {}; } }
+function saveManDraws(d) { localStorage.setItem(AK("sx_manualDraws"), JSON.stringify(d)); }
+function saveDraws(d) { localStorage.setItem(AK("sx_draws"), JSON.stringify(d)); }
 
 /* ---------- 录入即回填：从趋势图开奖记录补 ✅/❌ ----------
    口径：按名字各判各天。
@@ -2385,7 +2412,7 @@ function getMissingMaterials() {
   const prev = fullDate(new Date(dateFromFull(activeFull).getTime() - 864e5));
   const yesterday = missingMaterialCandidates(store, kills, prev);
   const today = new Set(missingMaterialCandidates(store, kills, activeFull).map(x => x.id));
-  const key = "sx_missing_ignored_" + activeFull;
+  const key = AK("sx_missing_ignored_" + activeFull);
   let ignored = [];
   try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
   return yesterday.filter(x => !today.has(x.id) && ignored.indexOf(x.id) < 0);
@@ -2416,7 +2443,7 @@ function goAddMissing() {
   toast(list.length ? "请补录：" + list.map(x => x.label).join("、") : "请补录资料");
 }
 function ignoreMissingToday() {
-  const key = "sx_missing_ignored_" + activeFull;
+  const key = AK("sx_missing_ignored_" + activeFull);
   let ignored = [];
   try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
   getMissingMaterials().forEach(x => { if (ignored.indexOf(x.id) < 0) ignored.push(x.id); });
@@ -3275,11 +3302,11 @@ function renderResult(groups) {
   // auto=夜间定时自动存档；手动点统计时为 false
   try {
     if (groups.length) {   // 没有资料的那天不存空壳档，避免弹窗里出现空日子
-      const reports = JSON.parse(localStorage.getItem("sx_reports") || "{}");
+      const reports = JSON.parse(localStorage.getItem(AK("sx_reports")) || "{}");
       const key = scopeTargetFull();
       const hhmm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0");
       reports[key] = { text: textOut, ts: Date.now(), auto: !!nightlyRunning, at: nightlyRunning ? hhmm : "" };
-      localStorage.setItem("sx_reports", JSON.stringify(reports));
+      localStorage.setItem(AK("sx_reports"), JSON.stringify(reports));
     }
   } catch (e) {}
 
@@ -3988,7 +4015,7 @@ async function showDayNotice() {
     if (!got) return;
     (got.w === 1 ? hits : softs).push(got);
   });
-  if (!hits.length && !softs.length) { localStorage.removeItem("sx_tip_today"); return; }
+  if (!hits.length && !softs.length) { localStorage.removeItem(AK("sx_tip_today")); return; }
 
   let h = "<div class='daytip' id='dayTip'><div class='dh'><span class='dot'></span>今日提醒" +
     (fs ? "<span class='fs'>" + fs + (FEST_LUNAR[fs] && FEST_LUNAR[fs] !== "节气" ? " · " + FEST_LUNAR[fs] : "") + "</span>" : "") +
@@ -4024,7 +4051,7 @@ async function showDayNotice() {
   const hd = document.querySelector("header");
   if (!hd) return;
   hd.insertAdjacentHTML("afterend", h);
-  localStorage.setItem("sx_tip_today", JSON.stringify({
+  localStorage.setItem(AK("sx_tip_today"), JSON.stringify({
     d: today, items: hits.concat(softs).map(x => ({ lb: x.lb, z: x.z, w: x.w }))
   }));
   document.getElementById("dtGo").onclick = () => openRuleModal();
@@ -4052,7 +4079,7 @@ async function showDayResult() {
   if (!draws.length) return;
 
   let tip = null;
-  try { tip = JSON.parse(localStorage.getItem("sx_tip_today") || "null"); } catch (e) { tip = null; }
+  try { tip = JSON.parse(localStorage.getItem(AK("sx_tip_today")) || "null"); } catch (e) { tip = null; }
   if (!tip || tip.d !== today) tip = null;
 
   let h = "<div class='daytip dres' id='dayRes'><div class='dh'><span class='dot g'></span>今天已开" +
@@ -4437,7 +4464,7 @@ function showMiss(store) {
   // 自动更新对错：没该肖且带✅ → 转❌；已带❌ → 再加一个❌（同一生肖每天只更新一次）
   const today = fmtDate(new Date());
   let upd = {};
-  try { upd = JSON.parse(localStorage.getItem("sx_missupd") || "{}"); } catch(e) {}
+  try { upd = JSON.parse(localStorage.getItem(AK("sx_missupd")) || "{}"); } catch(e) {}
   const changes = [];
   if (!(upd.date === today && upd.z === missSel)) {
     lacking.forEach(g => {
@@ -4451,7 +4478,7 @@ function showMiss(store) {
     });
     if (changes.length) {
       saveData(store);
-      localStorage.setItem("sx_missupd", JSON.stringify({ date: today, z: missSel }));
+      localStorage.setItem(AK("sx_missupd"), JSON.stringify({ date: today, z: missSel }));
       toast("已自动更新对错：" + changes.join("；"));
       runStats(); // 重新渲染全部统计与走势
       return;
@@ -4758,7 +4785,7 @@ function rows_count() {
 
 // ===== 按日期查任意一天：统计资料 + 错九肖，常驻显眼，一键复制 =====
 let dayQSel = null;
-function loadReports() { try { return JSON.parse(localStorage.getItem("sx_reports") || "{}"); } catch (e) { return {}; } }
+function loadReports() { try { return JSON.parse(localStorage.getItem(AK("sx_reports")) || "{}"); } catch (e) { return {}; } }
 function allDataDates() {
   const set = {};
   loadData().forEach(g => { const d = dayKey(g); if (d) set[d] = 1; });
@@ -4947,7 +4974,7 @@ function nightlyAutoArchive() {
     if (mins < 23 * 60 + 30) return;              // 未到 23:30，不触发
     const key = fullDate(d);
     let marks = {};
-    try { marks = JSON.parse(localStorage.getItem("sx_nightly") || "{}"); } catch (e) {}
+    try { marks = JSON.parse(localStorage.getItem(AK("sx_nightly")) || "{}"); } catch (e) {}
     if (marks[key]) return;                        // 当天已自动存过，避免重复
     const store = loadData();
     if (!store.length) return;                     // 没有任何资料，不存
@@ -4958,7 +4985,7 @@ function nightlyAutoArchive() {
     nightlyRunning = true;
     try { runStats(); } finally { nightlyRunning = false; statScope = prevScope; }
     marks[key] = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    localStorage.setItem("sx_nightly", JSON.stringify(marks));
+    localStorage.setItem(AK("sx_nightly"), JSON.stringify(marks));
   } catch (e) {}
 }
 function startNightlyWatcher() {
@@ -4976,7 +5003,7 @@ async function eveningAutoSync() {
   const todayFull = fullDate(now);
   if (loadDraws()[todayFull]) { eveningSyncDone = true; return; }   // 已有当天开奖 → 不重复拉
   try {
-    const r = await fetch("draws.json", { cache: "no-store" });
+    const r = await fetch(areaDrawFile(), { cache: "no-store" });
     const log = await r.json();
     const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
     const rec = (log || []).find(x => x.d === iso);
@@ -5004,7 +5031,7 @@ async function backfillYesterdaySync() {
   if (!jx.length && !kk.length) { backfillSyncDone = true; return; }
   if (loadDraws()[yestFull]) { backfillSyncDone = true; return; }   // 昨天已有开奖（昨晚判过）→ 不重复
   try {
-    const r = await fetch("draws.json", { cache: "no-store" });
+    const r = await fetch(areaDrawFile(), { cache: "no-store" });
     const log = await r.json();
     const iso = yd.getFullYear() + "-" + String(yd.getMonth() + 1).padStart(2, "0") + "-" + String(yd.getDate()).padStart(2, "0");
     const rec = (log || []).find(x => x.d === iso);
@@ -5027,7 +5054,7 @@ function cleanShellReports() {
     Object.keys(reports).forEach(d => {
       if (!store.some(g => sameDayKey(dayKey(g), d))) { delete reports[d]; changed = true; }
     });
-    if (changed) localStorage.setItem("sx_reports", JSON.stringify(reports));
+    if (changed) localStorage.setItem(AK("sx_reports"), JSON.stringify(reports));
   } catch (e) {}
 }
 
@@ -5058,9 +5085,8 @@ function renameScan(oldName, catMode, cat) {
     });
   });
   // 缺资料忽略（动态键 sx_missing_ignored_日期）
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k || k.indexOf("sx_missing_ignored_") !== 0) continue;
+  for (const k of areaRealKeys()) {
+    if (k.indexOf(AK("sx_missing_ignored_")) !== 0) continue;
     let arr = [];
     try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
     arr.forEach(x => {
@@ -5109,9 +5135,8 @@ function renameApply(oldName, newName, catMode, cat) {
     if (changed) localStorage.setItem(k, JSON.stringify(arr));
   });
   // 3) 缺资料忽略动态键
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k || k.indexOf("sx_missing_ignored_") !== 0) continue;
+  for (const k of areaRealKeys()) {
+    if (k.indexOf(AK("sx_missing_ignored_")) !== 0) continue;
     let arr = [];
     try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
     let changed = false;
@@ -5206,17 +5231,17 @@ function openRenameModal(preName, preCat) {
   document.getElementById("rnCat").onchange = preview;
   // 若上次改过名，显示撤销按钮
   try {
-    if (localStorage.getItem("sx_rename_undo")) document.getElementById("rnUndo").style.display = "block";
+    if (localStorage.getItem(AK("sx_rename_undo"))) document.getElementById("rnUndo").style.display = "block";
   } catch (e) {}
   document.getElementById("rnUndo").onclick = () => {
     let snap = null;
-    try { snap = JSON.parse(localStorage.getItem("sx_rename_undo") || "null"); } catch (e) {}
+    try { snap = JSON.parse(localStorage.getItem(AK("sx_rename_undo")) || "null"); } catch (e) {}
     if (!snap || !snap.keys) { toast("没有可撤销的改名"); return; }
     if (!confirm("撤销上一次改名，把名字恢复成「" + (snap.oldName || "旧名") + "」？")) return;
     Object.keys(snap.keys).forEach(k => {
       try { localStorage.setItem(k, snap.keys[k]); } catch (e) {}
     });
-    localStorage.removeItem("sx_rename_undo");
+    localStorage.removeItem(AK("sx_rename_undo"));
     toast("已撤销改名，名字恢复为 " + (snap.oldName || "旧名"));
     try { renderDrawAll(loadData()); } catch (e) {}
     try { runStats(); } catch (e) {}
@@ -5236,14 +5261,13 @@ function openRenameModal(preName, preCat) {
     ["sx_data", "sx_kills", "sx_featured9", "sx_backup9", "sx_featured_kill", "sx_backup_kill"].forEach(k => {
       try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {}
     });
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf("sx_missing_ignored_") === 0) {
+    for (const k of areaRealKeys()) {
+      if (k.indexOf(AK("sx_missing_ignored_")) === 0) {
         try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {}
       }
     }
     const res = renameApply(oldN, newN, mode, cat);
-    try { localStorage.setItem("sx_rename_undo", JSON.stringify({ oldName: oldN, newName: newN, keys: keys, at: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(AK("sx_rename_undo"), JSON.stringify({ oldName: oldN, newName: newN, keys: keys, at: Date.now() })); } catch (e) {}
     toast("改名完成：" + res.rows + " 条历史资料已改为 " + newN);
     try { renderDrawAll(loadData()); } catch (e) {}
     try { runStats(); } catch (e) {}
@@ -5263,7 +5287,7 @@ function openBackupModal() {
     kills: loadKills(),
     draws: loadDraws(),
     mandraws: loadManDraws(),
-    missupd: (() => { try { return JSON.parse(localStorage.getItem("sx_missupd") || "{}"); } catch(e){ return {}; } })(),
+    missupd: (() => { try { return JSON.parse(localStorage.getItem(AK("sx_missupd")) || "{}"); } catch(e){ return {}; } })(),
     exportAt: new Date().toLocaleString("zh-CN")
   };
   let token;
@@ -5307,7 +5331,7 @@ function doRestoreApply(obj) {
   saveKills(obj.kills || []);
   saveDraws(obj.draws || {});
   saveManDraws(obj.mandraws || {});
-  try { localStorage.setItem("sx_missupd", JSON.stringify(obj.missupd || {})); } catch(e){}
+  try { localStorage.setItem(AK("sx_missupd"), JSON.stringify(obj.missupd || {})); } catch(e){}
   setInputText("");
   missSel = null; drawSel = null;
   const store = loadData();
@@ -5348,8 +5372,8 @@ function openRestoreModal() {
 }
 
 /* ---------- 💬 有疑问（疑问清单 / 一键重算 / 复制发给AI助手） ---------- */
-function loadQuestions() { try { return JSON.parse(localStorage.getItem("sx_questions") || "[]"); } catch(e){ return []; } }
-function saveQuestions(qs) { try { localStorage.setItem("sx_questions", JSON.stringify(qs)); } catch(e){} }
+function loadQuestions() { try { return JSON.parse(localStorage.getItem(AK("sx_questions")) || "[]"); } catch(e){ return []; } }
+function saveQuestions(qs) { try { localStorage.setItem(AK("sx_questions"), JSON.stringify(qs)); } catch(e){} }
 // 从疑问文字里定位相关资料（按资料名字匹配，全库搜索、跨日期）
 function findGroupsByText(txt, store) {
   const t = String(txt || "");
@@ -5836,6 +5860,8 @@ function dcRenderSync(html, ok) {
 function dcAutoSync() {
   if (!document.getElementById("dcSync")) return;
   if (dcSource === "hk" || dcSource === "xg") { dcRenderSync(""); const el = document.getElementById("dcSync"); if (el) el.innerHTML = ""; return; }
+  // 香港板块不把澳门开奖自动填入香港判定记录；香港由 autoJudgeAfterInput / 晚间补判按 draws_hk.json 自动判定
+  if (curArea === "hk") { dcRenderSync(""); dcRenderToday(); return; }
   if (!drawLog || !drawLog.length) { dcRenderSync(""); return; }
   const draws = loadDraws();
   const rec = drawLog.find(r => isoToFull(r.d) === activeFull);
@@ -6069,7 +6095,7 @@ async function autoJudgeAfterInput() {
   if (jx.every(g => g.mark) && dayKills.every(g => g.mark)) return;
   jxAutoBusy = true;
   try {
-    const log = await ruleLog("mo");
+    const log = await ruleLog(areaRuleSrc());
     const rec = (log || []).find(r => isoToFull(r.d) === activeFull);
     if (!rec) return;
     applyDrawForDate(activeFull, rec.s);
@@ -6159,8 +6185,8 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
   document.getElementById("missCard").style.display = "none";
   missSel = null;
   drawSel = null;
-  localStorage.removeItem("sx_draws");
-  localStorage.removeItem("sx_manualDraws");
+  localStorage.removeItem(AK("sx_draws"));
+  localStorage.removeItem(AK("sx_manualDraws"));
   Array.from(document.getElementById("drawZbtns").children).forEach(b => b.classList.remove("sel"));
   document.getElementById("drawTrendBox").innerHTML = "";
   updateSavedInfo([]);
@@ -6168,8 +6194,23 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
 };
 // 汇总标题旁的「复制当天错的九肖」
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
-seedJX();
-seedAllHistory();   // 打开 APP 全局补档：把所有带符号资料的缺失历史日期一次性补齐
+// 切换澳门 / 香港板块：资料完全独立，重载后按当前板块重新加载全部数据
+function syncAreaBar() {
+  document.querySelectorAll("#areaBar .area-btn").forEach(b => b.classList.toggle("on", b.dataset.area === curArea));
+}
+function switchArea(area) {
+  if (area !== "mo" && area !== "hk") return;
+  if (area === curArea) return;
+  localStorage.setItem("sx_area", area);
+  curArea = area;
+  location.reload();
+}
+syncAreaBar();
+// 预置种子只属于澳门板块，香港板块保持空白独立
+if (curArea === "mo") {
+  seedJX();
+  seedAllHistory();   // 打开 APP 全局补档：把所有带符号资料的缺失历史日期一次性补齐
+}
 setTimeout(() => { autoJudgeAfterInput(); }, 1800);
 initDateBar();
 setStatScope("today");   // 默认范围=今天，生成提示文字
