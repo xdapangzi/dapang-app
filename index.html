@@ -109,6 +109,8 @@
   .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
   /* 趋势里打了精选的资料卡：稍深的紫背景，与精选徽标同色系；不用红色，避免与「杀错」红块混淆 */
   .draw-card.feat { border-color: #b17fd6; background: #e9d3f7; }
+  /* 趋势里点了备用的资料卡：背景与「★备用中」点亮色一致 */
+  .draw-card.backup { border-color: #e07a3f; background: #e07a3f; }
   .draw-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   .draw-name { font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
   .draw-name:hover { color: var(--blue); }
@@ -2195,7 +2197,7 @@ function renderKillArchive(catFilter) {
       const blks = rows.map(d => killBlkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
-    html += "<div class='draw-card" + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + "'>" +
+    html += "<div class='draw-card" + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + (isBackupKill(id.name, id.cat) ? " backup" : "") + "'>" +
       "<div class='draw-card-head'><span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
@@ -4372,7 +4374,7 @@ function renderDrawTrend(store, draws) {
     const last2 = dates.slice(-2);
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
-    html += "<div class='draw-card" + (folded ? " folded" : "") + (isFeatured9(name, 9) ? " feat" : "") + "'>" +
+    html += "<div class='draw-card" + (folded ? " folded" : "") + (isFeatured9(name, 9) ? " feat" : "") + (isBackup9(name, 9) ? " backup" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
