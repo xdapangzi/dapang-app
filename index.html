@@ -2843,7 +2843,7 @@ function renderResult(groups) {
     const refTag = refOnly ? "⚠️ 仅供参考：" : "";
     const hLine = refTag + title + "（" + (dedupeInfo ? "原始" + dedupeInfo.original + "条，去重后" + list.length + "组" : "共" + disp.length + "组" + (mergedN > 0 ? "，按" + list.length + "组统计" : "")) + "）";
     const dedupeRaw = dedupeInfo
-      ? "原始" + dedupeInfo.original + "条 → 完全重复" + dedupeInfo.exact + "条 → 生肖重合合并" + dedupeInfo.merged + "条 → 去重后" + list.length + "组"
+      ? "原始" + dedupeInfo.original + "条 → 去重后" + list.length + "组"
       : "";
     // 精选段：在「原始」前着重加「精选」——显示用红色加粗 HTML，复制/纯文本用「精选原始…」
     const dedupeHtml = (feat && dedupeRaw) ? '<span style="color:#c0392b;font-weight:800">精选</span>' + dedupeRaw : dedupeRaw;
@@ -3019,8 +3019,8 @@ function renderResult(groups) {
     const _skMerged = _skD.display.length - _skD.stat.length;
     const _skCnt = "共" + _skStat.length + "组：" + concStr(stat(_skStat).cnt) + "。";
     // 黄框话术与精选九肖一致，仅把开头「精选」改成「精选杀肖」以明确标注
-    const _skDedupeHtml = '<span style="color:#c0392b;font-weight:800">精选杀肖</span>原始' + _skOrig + '条 → 完全重复' + _skExact + '条 → 生肖重合合并' + _skMerged + '条 → 去重后' + _skStat.length + '组';
-    const _skDedupeTxt = '精选杀肖原始' + _skOrig + '条 → 完全重复' + _skExact + '条 → 生肖重合合并' + _skMerged + '条 → 去重后' + _skStat.length + '组';
+    const _skDedupeHtml = '<span style="color:#c0392b;font-weight:800">精选杀肖</span>原始' + _skOrig + '条 → 去重后' + _skStat.length + '组';
+    const _skDedupeTxt = '精选杀肖原始' + _skOrig + '条 → 去重后' + _skStat.length + '组';
     const _skHead = "⭐ 精选杀肖统计（原始" + _skOrig + "条，去重后" + _skStat.length + "组）";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px">' +
       '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + _skHead + '</div>' +
@@ -3053,23 +3053,10 @@ function renderResult(groups) {
   const _featAll = _featRows.concat(_fKillRows);
   if (_featAll.length) {
     const _n9 = _featRows.length, _nk = _fKillRows.length;
-    const _nk9 = _kill9.length, _nkNo = _killNoDedup.length;
     const _faHead = "⭐ 精选合计（精选九肖" + _n9 + "条＋杀肖换算" + _nk + "条，共" + _faStat.length + "组）";
-    // 明细：九肖档仍按生肖组合去重并列出名字；十/十一肖不去重、全部计入
-    const _faExact = _dedupRows.length - _faD.display.length;    // 九肖档完全重复被删条数
-    const _faMerged = _faD.display.length - _faD.stat.length;    // 九肖档生肖组合相同被合并条数
-    const _exactNames = _faD.removed.filter(x => !_faD.clusters.some(c => c.arr.indexOf(x) >= 0)).map(x => x.name);
-    const _mergeDesc = _faD.clusters.map(c => c.removed.map(x => x.name).join("、") + "并入" + c.kept.name).join("；");
-    let _faDetail = "九肖档：精选" + _n9 + "条＋杀三肖" + _nk9 + "条 → 完全重复" + _faExact + "条";
-    if (_faExact && _exactNames.length) _faDetail += "（" + _exactNames.join("、") + "）";
-    _faDetail += " → 生肖组合相同合并" + _faMerged + "条";
-    if (_faMerged && _mergeDesc) _faDetail += "（" + _mergeDesc + "）";
-    _faDetail += " → " + _faD.stat.length + "组；十/十一肖" + _nkNo + "条不去重全计入 → 共" + _faStat.length + "组";
-    const _faDetailHtml = '<div style="font-size:12px;line-height:1.8;color:#7d3c98;margin:-4px 0 12px">' + esc(_faDetail) + '</div>';
-    const _faTxt = _faHead + "\n" + _faDetail + "\n共" + _faStat.length + "组：" + concStr(stat(_faStat).cnt) + "。";
+    const _faTxt = _faHead + "\n共" + _faStat.length + "组：" + concStr(stat(_faStat).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
       '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
-      _faDetailHtml +
       statCopyBox(_faStat, null, _faTxt) + '</div>';
     textOut += "\n\n\n" + _faTxt;
   }
