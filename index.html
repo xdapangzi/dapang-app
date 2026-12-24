@@ -1619,8 +1619,15 @@ function loadBackup9() { try { return JSON.parse(localStorage.getItem("sx_backup
 function isBackup9(name, cat) { return loadBackup9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackup9(name, cat) {
   const b = loadBackup9(), k = pickKey(name, cat), i = b.indexOf(k);
-  if (i >= 0) b.splice(i, 1); else b.push(k);
+  if (i >= 0) b.splice(i, 1);
+  else {
+    b.push(k);
+    // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
+    const f = loadFeatured9(), fi = f.indexOf(k);
+    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem("sx_featured9", JSON.stringify(f)); }
+  }
   localStorage.setItem("sx_backup9", JSON.stringify(b));
+  try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
@@ -1636,7 +1643,13 @@ function loadFeatured9() { try { return JSON.parse(localStorage.getItem("sx_feat
 function isFeatured9(name, cat) { return loadFeatured9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleFeatured9(name, cat) {
   const b = loadFeatured9(), k = pickKey(name, cat), i = b.indexOf(k);
-  if (i >= 0) b.splice(i, 1); else b.push(k);
+  if (i >= 0) b.splice(i, 1);
+  else {
+    b.push(k);
+    // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
+    const bk = loadBackup9(), bi = bk.indexOf(k);
+    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem("sx_backup9", JSON.stringify(bk)); }
+  }
   localStorage.setItem("sx_featured9", JSON.stringify(b));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
@@ -1648,10 +1661,17 @@ function loadBackupKill() { try { return JSON.parse(localStorage.getItem("sx_bac
 function isBackupKill(name, cat) { return loadBackupKill().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackupKill(name, cat) {
   const b = loadBackupKill(), k = pickKey(name, cat), i = b.indexOf(k);
-  if (i >= 0) b.splice(i, 1); else b.push(k);
+  if (i >= 0) b.splice(i, 1);
+  else {
+    b.push(k);
+    // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
+    const f = loadFeaturedKill(), fi = f.indexOf(k);
+    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem("sx_featured_kill", JSON.stringify(f)); }
+  }
   localStorage.setItem("sx_backup_kill", JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
+  try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
@@ -1674,7 +1694,13 @@ function isFeaturedKill(name, cat) {
 function toggleFeaturedKill(name, cat) {
   const b = loadFeaturedKill(), exact = featKillKey(name, cat);
   const i = b.indexOf(exact);
-  if (i >= 0) b.splice(i, 1); else b.push(exact);
+  if (i >= 0) b.splice(i, 1);
+  else {
+    b.push(exact);
+    // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
+    const bk = loadBackupKill(), bi = bk.indexOf(exact);
+    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem("sx_backup_kill", JSON.stringify(bk)); }
+  }
   localStorage.setItem("sx_featured_kill", JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
