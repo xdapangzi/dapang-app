@@ -135,8 +135,8 @@
   .draw-star { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
   .draw-star:hover { border-color:#7d3c98; color:#7d3c98; }
   .draw-star.on { background:#7d3c98; border-color:#7d3c98; color:#fff; font-weight:700; }
-  .draw-collapse-all { margin-left:8px; font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#1a56db; background:#fff; }
-  .draw-collapse-all:hover { border-color:#1a56db; background:#eef4ff; }
+  .trend-collapse-all { display:inline-block; font-size:12px; cursor:pointer; border:1px solid var(--line); border-radius:6px; padding:4px 14px; color:var(--sub); background:var(--card); user-select:none; }
+  .trend-collapse-all:hover { border-color:var(--blue); color:var(--blue); }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -2101,7 +2101,7 @@ function renderKillArchive(catFilter) {
     if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
     return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
   }
-  shown.forEach((id, _idx) => {
+  shown.forEach(id => {
     const dayMap = byId[id.key];
     const rows = dates.filter(d => dayMap[d]);
     const okN = rows.filter(d => markOf(dayMap[d]) === "ok").length;
@@ -2155,8 +2155,7 @@ function renderKillArchive(catFilter) {
       "<div class='draw-card-head'><span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + labelOf(id) + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
-      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" +
-      (_idx === shown.length - 1 ? "<span class='draw-collapse-all' title='收起本栏全部已展开的资料' onclick=\"collapseAllTrend('" + prefix + "TrendBox')\">收起全部</span>" : "") + "</div>" +
+      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('kill','" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">✕删除</span>" + "</div>" +
       bodyHtml;
     const detail = rows.map(d => {
       const g = dayMap[d], win = draws[d], mk = markOf(g);
@@ -2167,7 +2166,43 @@ function renderKillArchive(catFilter) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>";
   });
+  // 本栏资料列表末尾的「全部收起／全部展开」切换按钮（与逐条点展开/收起一致）
+  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"toggleCollapseAllTrend('" + prefix + "TrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
+  refreshCollapseBtn(prefix + "TrendBox");
+}
+// 本栏是否还有展开的资料（色块体或明细任一处展开即算展开态）
+function cardsAnyOpen(box) {
+  if (!box) return false;
+  return [...box.querySelectorAll(".draw-card")].some(c => {
+    const body = c.querySelector(".draw-fold-body"), d = c.querySelector(".draw-detail");
+    return (d && d.style.display !== "none") || (body && body.style.display !== "none");
+  });
+}
+// 按本栏当前展开态刷新按钮文案
+function refreshCollapseBtn(boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const btn = box.querySelector(".trend-collapse-all");
+  if (btn) btn.textContent = cardsAnyOpen(box) ? "全部收起" : "全部展开";
+}
+// 点一下全部收起、再点一下全部展开（作用在指定趋势栏，与逐条点展开/收起效果一致）
+function toggleCollapseAllTrend(boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const collapse = cardsAnyOpen(box);
+  box.querySelectorAll(".draw-card").forEach(card => {
+    const d = card.querySelector(".draw-detail");
+    if (d) d.style.display = collapse ? "none" : "block";
+    const body = card.querySelector(".draw-fold-body");
+    if (body) {
+      body.style.display = collapse ? "none" : "";
+      card.classList.toggle("folded", collapse);
+      const arrow = card.querySelector(".draw-fold-arrow");
+      if (arrow) arrow.textContent = collapse ? "▶" : "▼";
+    }
+  });
+  refreshCollapseBtn(boxId);
 }
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
@@ -4266,7 +4301,7 @@ function renderDrawTrend(store, draws) {
     if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
     return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
   }
-  names.forEach((name, _idx) => {
+  names.forEach(name => {
     const dayMap = byName[name];
     // 胜负率：只按已判定期数算（未开奖不计入分母）——两视图共用
     const rows = dates.filter(d => dayMap[d]);
@@ -4329,8 +4364,7 @@ function renderDrawTrend(store, draws) {
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_hot5 ? "<span class='hot5-badge'>🔥5连准</span>" : "") + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
-      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" +
-      (_idx === names.length - 1 ? "<span class='draw-collapse-all' title='收起本栏全部已展开的资料' onclick=\"collapseAllTrend('drawTrendBox')\">收起全部</span>" : "") + "</div>" +
+      "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
     const detail = rows.map(d => {
@@ -4342,7 +4376,10 @@ function renderDrawTrend(store, draws) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>"; // draw-card
   });
+  // 本栏资料列表末尾的「全部收起／全部展开」切换按钮（与逐条点展开/收起一致）
+  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"toggleCollapseAllTrend('drawTrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
+  refreshCollapseBtn('drawTrendBox');
 }
 function toggleDrawDetail(el) {
   const card = el.closest(".draw-card");
@@ -4357,22 +4394,6 @@ function toggleDrawFold(el) {
   body.style.display = nowHidden ? "" : "none";
   card.classList.toggle("folded", !nowHidden);
   el.textContent = nowHidden ? "▼" : "▶";
-}
-// 一键收起本栏全部已展开的资料：折叠色块体 + 收起每天明细，效果与逐条点收起完全一致
-function collapseAllTrend(boxId) {
-  const box = document.getElementById(boxId);
-  if (!box) return;
-  box.querySelectorAll(".draw-card").forEach(card => {
-    const d = card.querySelector(".draw-detail");
-    if (d) d.style.display = "none";
-    const body = card.querySelector(".draw-fold-body");
-    if (body) {
-      body.style.display = "none";
-      card.classList.add("folded");
-      const arrow = card.querySelector(".draw-fold-arrow");
-      if (arrow) arrow.textContent = "▶";
-    }
-  });
 }
 // 点趋势卡标题：收起/展开整张色块图（默认展开）
 function toggleTrendFold(id) {
