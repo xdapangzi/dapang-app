@@ -8,6 +8,7 @@
 <style>
   :root {
     --red: #d93025;
+    --brand: #d93025; --hdr1: #c62828; --hdr2: #e53935; --brand-shadow: rgba(198,40,40,.28);
     --bg: #f5f6fa;
     --card: #ffffff;
     --line: #e3e6ee;
@@ -23,7 +24,7 @@
     background: var(--bg); color: var(--text); min-height: 100vh;
   }
   header {
-    background: linear-gradient(135deg, #c62828, #e53935);
+    background: linear-gradient(135deg, var(--hdr1), var(--hdr2));
     color: #fff; padding: 18px 16px; text-align: center;
   }
   header h1 { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
@@ -35,20 +36,20 @@
     box-shadow: 0 1px 3px rgba(0,0,0,.05);
   }
   .card h2 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
-  .tag { font-size: 11px; background: #fdecea; color: var(--red); padding: 2px 8px; border-radius: 20px; }
+  .tag { font-size: 11px; background: #fdecea; color: var(--brand); padding: 2px 8px; border-radius: 20px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
   textarea, input[type=text], input[type=date] {
     width: 100%; border: 1px solid var(--line); border-radius: 8px;
     padding: 10px; font-size: 16px; font-family: inherit; outline: none;
   }
-  textarea:focus, input:focus { border-color: var(--red); }
+  textarea:focus, input:focus { border-color: var(--brand); }
   textarea { min-height: 160px; resize: vertical; line-height: 1.8; }
   button {
     border: none; border-radius: 8px; padding: 10px 16px;
-    font-size: 14px; cursor: pointer; background: var(--red); color: #fff;
+    font-size: 14px; cursor: pointer; background: var(--brand); color: #fff;
     font-weight: 600;
   }
-  button.ghost { background: #fff; color: var(--red); border: 1px solid var(--red); }
+  button.ghost { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
   button.small { padding: 6px 12px; font-size: 13px; }
   button:active { opacity: .85; }
   /* 招财进宝 · 大胖操作台 */
@@ -103,7 +104,7 @@
   .op-scope-hint { position:relative; color:rgba(255,223,122,.75); font-size:11px; margin:-2px 0 10px; }
   /* 开奖弹窗：生肖选择按钮 */
   #drawZbtns button, #modalZbtns button { padding: 6px 11px; font-size: 14px; background: #fff; color: var(--text); border: 1px solid var(--line); }
-  #drawZbtns button.sel, #modalZbtns button.sel { background: var(--red); color: #fff; border-color: var(--red); }
+  #drawZbtns button.sel, #modalZbtns button.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
   /* 全年色块趋势图 */
   .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
   /* 趋势里打了精选的资料卡：稍深的紫背景，与精选徽标同色系；不用红色，避免与「杀错」红块混淆 */
@@ -153,22 +154,22 @@
   .mcell.open .mday { display: block; }
   .datebar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:8px 0 10px; padding:8px 10px; background:#fff8f0; border:1px solid #f0d9c0; border-radius:8px; font-size:12px; }
   .datebar input[type=date] { font-size:16px; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
-  .datebar button.on { background:var(--red); color:#fff; border-color:var(--red); }
+  .datebar button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
   .mode button { flex: 1; background: #fff; color: var(--sub); border-radius: 0; font-weight: 500; }
-  .mode button.on { background: var(--red); color: #fff; }
+  .mode button.on { background: var(--brand); color: #fff; }
   /* 号码快捷栏：按生肖分行，紧凑排列 */
   #numPadBox { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
-  #numPadBox summary { cursor: pointer; font-size: 13px; color: var(--red); font-weight: 700; }
+  #numPadBox summary { cursor: pointer; font-size: 13px; color: var(--brand); font-weight: 700; }
   .numrows { margin-top: 8px; }
   .numrow { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
-  .numrow .zlabel { flex-shrink: 0; width: 22px; height: 22px; line-height: 22px; text-align: center; background: #fdecea; color: var(--red); border-radius: 50%; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .numrow .zlabel { flex-shrink: 0; width: 22px; height: 22px; line-height: 22px; text-align: center; background: #fdecea; color: var(--brand); border-radius: 50%; font-size: 12px; font-weight: 700; margin-top: 2px; }
   .numrow .nums { display: flex; flex-wrap: wrap; gap: 4px; }
-  .numrow button { padding: 4px 7px; min-width: 30px; font-size: 12px; background: #fff; color: var(--red); border: 1px solid #f0b7b2; border-radius: 5px; }
+  .numrow button { padding: 4px 7px; min-width: 30px; font-size: 12px; background: #fff; color: var(--brand); border: 1px solid #b7d2f5; border-radius: 5px; }
   /* 当前已选号码：吸顶实时显示 */
   .num-selected-bar { position: sticky; top: 0; z-index: 20; background: #fff8e6; border: 1px solid #f0c36a; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; min-height: 34px; font-size: 13px; line-height: 1.7; }
   .num-selected-bar .sel-num { display: inline-block; background: #fff; border: 1px solid #e8b34f; color: #b8860b; border-radius: 5px; padding: 1px 6px; margin: 2px 3px 2px 0; font-weight: 700; font-size: 13px; }
-  .num-selected-bar .sel-z { color: var(--red); }
+  .num-selected-bar .sel-z { color: var(--brand); }
   .num-selected-bar .sel-empty { color: var(--sub); font-weight: 400; }
   .num-selected-bar .sel-tip { font-weight: 700; color: #b8860b; }
   .saved-list { margin: 8px 0 2px; }
@@ -182,7 +183,7 @@
   .zmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .zmap .item { display: flex; align-items: center; gap: 6px; }
   .zmap .item .zz {
-    width: 30px; height: 30px; border-radius: 50%; background: #fdecea; color: var(--red);
+    width: 30px; height: 30px; border-radius: 50%; background: #fdecea; color: var(--brand);
     display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
     flex-shrink: 0;
   }
@@ -194,7 +195,7 @@
     font-size: 15px; font-weight: 700; flex-wrap: wrap;
   }
   .cat-title .badge {
-    background: var(--red); color: #fff; font-size: 13px;
+    background: var(--brand); color: #fff; font-size: 13px;
     padding: 3px 12px; border-radius: 20px;
   }
   .cat-title .cnt { color: var(--sub); font-size: 12px; font-weight: 400; }
@@ -205,7 +206,7 @@
   .bar-fill { height: 100%; background: linear-gradient(90deg,#e53935,#ff8a65); border-radius: 6px; }
   .agg-item .bn { color: var(--red); font-weight: 700; width: 26px; text-align: right; }
   .agg-item .sub { font-size: 11px; color: var(--sub); white-space: nowrap; }
-  .agg-item.top .bn { color: #c62828; }
+  .agg-item.top .bn { color: var(--brand); }
   .glist { margin-top: 10px; }
   details summary { cursor: pointer; font-size: 13px; color: var(--blue); user-select: none; }
   .group {
@@ -493,8 +494,8 @@
   .dc-search input[type=text] { flex: 1; padding: 7px 9px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; }
   .dc-search label { font-size: 11px; color: var(--sub); white-space: nowrap; display: flex; align-items: center; gap: 3px; }
   .dc-empty { text-align: center; color: var(--sub); font-size: 12px; padding: 16px 0; line-height: 1.7; }
-  .dc-more { display: block; width: 100%; margin-top: 8px; background: #fff; color: var(--red); border: 1px solid var(--red); border-radius: 8px; padding: 8px 0; font-size: 12px; font-weight: 600; }
-  details.src summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--red); }
+  .dc-more { display: block; width: 100%; margin-top: 8px; background: #fff; color: var(--brand); border: 1px solid var(--brand); border-radius: 8px; padding: 8px 0; font-size: 12px; font-weight: 600; }
+  details.src summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--brand); }
   details.src[open] summary { margin-bottom: 10px; }
 /* ===== B档：视觉统一 + 结构精简 ===== */
 summary { list-style: none; cursor: pointer; }
@@ -504,7 +505,7 @@ details#moreBox > summary::after, details#numPadBox > summary::after { content: 
 details#moreBox[open] > summary::after, details#numPadBox[open] > summary::after { content: " ▴"; }
 details#moreBox > summary { margin-bottom: 0; }
 details#moreBox[open] > summary { margin-bottom: 2px; }
-:root{--bg:#f3f5f9;--card:#fff;--line:#e6e9f1;--text:#1f2329;--sub:#868c99;--red:#d93025;}
+:root{--bg:#f3f5f9;--card:#fff;--line:#e6e9f1;--text:#1f2329;--sub:#868c99;--red:#d93025;--brand:#d93025;--hdr1:#c62828;--hdr2:#e53935;--brand-shadow:rgba(198,40,40,.28);}
 body{background:var(--bg);}
 .wrap{max-width:680px;padding:12px;}
 .card{border-radius:14px;border-color:#e9ecf3;box-shadow:0 1px 2px rgba(16,24,40,.04);padding:16px;margin-bottom:12px;}
@@ -521,7 +522,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 
 .area-bar{display:flex;gap:8px;margin-bottom:12px;}
 .area-btn{flex:1;padding:12px 0;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#666;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);}
-.area-btn.on{background:#c62828;border-color:#c62828;color:#fff;box-shadow:0 3px 10px rgba(198,40,40,.25);}
+.area-btn.on{background:var(--brand-deep,var(--hdr1));border-color:var(--brand-deep,var(--hdr1));color:#fff;box-shadow:0 3px 10px var(--brand-shadow);}
 
 .op-panel{background:#fff;border:1px solid #e9ecf3;border-radius:14px;box-shadow:none;padding:14px;margin-top:12px;}
 .op-corner{display:none;}
@@ -531,9 +532,9 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .op-title-sub{color:#9aa0ab;font-size:10px;letter-spacing:0;margin-top:2px;text-align:left;}
 .op-scope-label,.op-scope-hint{color:#9aa0ab;}
 .op-scope-btns button{background:#f7f8fb;color:#5c6270;border:1px solid #e6e9f1;}
-.op-scope-btns button.on{background:var(--red);color:#fff;border-color:var(--red);box-shadow:none;}
+.op-scope-btns button.on{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:none;}
 #scopeDate{background:#fff;color:#1f2329;border:1px solid #e6e9f1;color-scheme:light;}
-.op-gold{background:var(--red);color:#fff;box-shadow:none;border:none;border-radius:10px;padding:13px 0;font-size:15px;letter-spacing:1px;}
+.op-gold{background:var(--brand);color:#fff;box-shadow:none;border:none;border-radius:10px;padding:13px 0;font-size:15px;letter-spacing:1px;}
 .op-sub{background:#f7f8fb;color:#3d4351;border:1px solid #e6e9f1;border-radius:9px;}
 .op-grid{margin-bottom:8px;}
 .op-grid .op-sub{font-size:12.5px;padding:10px 2px;}
@@ -561,7 +562,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .mode button{font-size:13px;padding:9px 0;}
 textarea{min-height:0;}
 #inputZodiac{min-height:168px;}
-.btn-confirm{width:100%;margin-top:10px;padding:13px 0;border:0;border-radius:10px;background:#c62828;color:#fff;font-size:16px;font-weight:800;letter-spacing:1px;box-shadow:0 3px 10px rgba(198,40,40,.28);}
+.btn-confirm{width:100%;margin-top:10px;padding:13px 0;border:0;border-radius:10px;background:var(--brand-deep,var(--hdr1));color:#fff;font-size:16px;font-weight:800;letter-spacing:1px;box-shadow:0 3px 10px var(--brand-shadow);}
 .btn-confirm:active{transform:translateY(1px);box-shadow:none;}
 
 .slogan-bar{position:relative;overflow:hidden;margin:0 0 12px;padding:13px 12px;border-radius:12px;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#42200f 0%,#1b120e 62%,#0d0907 100%);border:1px solid rgba(255,200,90,.35);box-shadow:0 8px 26px rgba(150,60,0,.35),inset 0 0 34px rgba(255,150,0,.18);}
@@ -572,6 +573,9 @@ textarea{min-height:0;}
 .slogan-bar .sp1{left:7%;top:24%;}
 .slogan-bar .sp2{right:8%;bottom:26%;animation-delay:.85s;}
 @keyframes spTwinkle{0%,100%{opacity:.15;transform:scale(.7) rotate(0deg);}50%{opacity:1;transform:scale(1.25) rotate(20deg);}}
+/* 香港板块：蓝色主色调（澳门保持红色）；仅改主色，语义红如 ❌/杀错/缺资料/危险提示不变 */
+body.area-hk{--brand:#1565c0;--hdr1:#0d47a1;--hdr2:#1976d2;--brand-shadow:rgba(21,101,192,.28);}
+body.area-hk .tag,body.area-hk .numrow .zlabel,body.area-hk .zmap .item .zz{background:#e8f0fe;}
 </style>
 </head>
 <body>
@@ -6196,6 +6200,7 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
 document.getElementById("btnCopyWrongTop").onclick = copyWrongList;
 // 切换澳门 / 香港板块：资料完全独立，无刷新重绘当前板块界面（数据读写已走 AK 动态映射）
 function syncAreaBar() {
+  document.body.classList.toggle("area-hk", curArea === "hk");
   document.querySelectorAll("#areaBar .area-btn").forEach(b => b.classList.toggle("on", b.dataset.area === curArea));
 }
 function renderAreaView() {
