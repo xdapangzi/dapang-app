@@ -2901,7 +2901,7 @@ function renderResult(groups) {
   const copyBoxStore = {};
 
   let answerHtml = "";
-  let textOut = "【分类统计结果】";
+  let textOut = scopeTargetFull() + "——" + (curArea === "hk" ? "香港" : "澳门") + "统计记录";
   const concStr = (cnt) => ZODIACS.slice().sort((a,b)=>cnt[b]-cnt[a]).map(z=>z+cnt[z]+"次").join("、");
   // 八肖段醒目提示：显示用红底白字标签，复制/纯文本用方括号标记
   const EIGHT_NOTE_HTML = '<span style="display:inline-block;background:#c0392b;color:#fff;font-weight:800;padding:3px 10px;border-radius:6px;margin-left:8px;font-size:13px">仅供参考。不可杀肖。</span>';
@@ -2929,17 +2929,18 @@ function renderResult(groups) {
     const cLineHtml = _baseLine + (title === "③ 所有八肖" ? EIGHT_NOTE_HTML : (refOnly ? "（仅供参考）" : ""));
     const rowsHtml = disp.map(g => '<div>' + rowLine(g) + '</div>').join('');
     const rowsTxt = disp.map(g => rowLine(g)).join("\n");
+    const _statOnlyTxt = concStr(s2.cnt) + "。";
     // 版式间距：首档前空3行；资料行紧邻；资料→结论空2行；结论→缺三肖空1行；缺三肖→✅空2行
-    const lead = textOut === "【分类统计结果】" ? "\n\n\n\n" : "\n\n\n";
+    const lead = "\n\n";
     const refBanner = '';
     answerHtml += '<div class="vseg" style="margin:16px 0 ' + bm + 'px;' + (refOnly ? 'border:1px solid #ffccc7;background:#fffafa;border-radius:10px;padding:14px 16px' : 'border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px') + '">' +
       refBanner +
       '<div style="font-weight:700;font-size:15px;color:' + (refOnly ? '#c0392b' : '#b8860b') + ';margin-bottom:12px">' + hLine + '</div>' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + rowsHtml + '</div>' +
       statCopyBox(list, null,
-        dedupeHtml ? dedupeHtml + "\n" + cLineHtml : (title === "③ 所有八肖" ? cLineHtml : undefined),
-        dedupeTxt ? dedupeTxt + "\n" + cLineTxt : (title === "③ 所有八肖" ? cLineTxt : undefined));
-    textOut += lead + hLine + "\n" + rowsTxt + (dedupeTxt ? "\n\n" + dedupeTxt : "") + "\n\n\n" + cLineTxt;
+        dedupeHtml ? dedupeHtml + "：<br>" + _statOnlyTxt : (title === "③ 所有八肖" ? cLineHtml : undefined),
+        dedupeTxt ? dedupeTxt + "：\n" + _statOnlyTxt : (title === "③ 所有八肖" ? cLineTxt : undefined));
+    textOut += lead + hLine + "\n" + rowsTxt + (dedupeTxt ? "\n\n" + dedupeTxt + "：\n" + _statOnlyTxt : "\n\n" + cLineTxt);
     // 缺的三肖完全相同的分组：显眼展示（不折叠），如「缺虎鸡猪：2组（2308、内幕）」
     if (missClusters && missClusters.length) {
       const mLines = missClusters.map(c => "缺" + c.arr[0].missing.join("") + "：" + c.arr.length + "组（" +
@@ -3018,7 +3019,7 @@ function renderResult(groups) {
       statCopyBox(d.stat, null,
         "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_HTML,
         "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_TXT) + '</div>';
-    textOut += "\n\n\n" + title + "（共" + d.stat.length + "组）\n" + rowsTxt + "\n\n" + "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_TXT;
+    textOut += "\n\n" + title + "（共" + d.stat.length + "组）\n" + rowsTxt + "\n\n" + "共" + d.stat.length + "组：" + concStr(stat(d.stat).cnt) + "。" + EIGHT_NOTE_TXT;
   };
 
   // ===== 段落 1：第一批 6 个八肖 =====
@@ -3100,7 +3101,7 @@ function renderResult(groups) {
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #eee6d4;background:#fffefb;border-radius:10px;padding:14px 16px">' +
       '<div style="font-weight:700;font-size:15px;color:#b8860b;margin-bottom:12px">' + _skHead + '</div>' +
       statCopyBox(_skStat, null, _skDedupeHtml + "\n" + _skCnt, _skDedupeTxt + "\n" + _skCnt) + '</div>';
-    textOut += "\n\n\n" + _skHead + "\n" + _skDedupeTxt + "\n" + _skCnt;
+    textOut += "\n\n" + _skHead + "\n" + _skDedupeTxt + "\n" + _skCnt;
   }
 
   // ⭐ 精选合计：精选九肖 + 点亮的杀肖（杀X肖换算成剩余九/十/十一肖），合在一个框里按生肖次数统计。
@@ -3134,7 +3135,7 @@ function renderResult(groups) {
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:2px solid #7d3c98;background:#fdfaff;border-radius:12px;padding:16px 18px">' +
       '<div style="font-weight:700;font-size:15px;color:#7d3c98;margin-bottom:12px">' + _faHead + '</div>' +
       statCopyBox(_faStat, null, _faCnt, _faTxt) + '</div>';
-    textOut += "\n\n\n" + _faTxt;
+    textOut += "\n\n" + _faTxt;
   }
 
   // 🔥 紧接「缺的三肖相同的」下方：连准2期以上 ∪ 连错2期以上九肖，两类取并集统一统计，只取今天这批资料里符合名字的行。
@@ -3150,7 +3151,7 @@ function renderResult(groups) {
     // 资料展示已在「④ 九肖」出现一次，此处只给统计结果，不重复列资料行
     answerHtml += '<div class="vseg" style="margin:0 0 40px;border:1px solid #f0c9a8;background:#fffaf4;border-radius:10px;padding:14px 16px">' +
       statCopyBox(st2D.stat, null, qHead + "\n" + qStatTxt) + '</div>';
-    textOut += "\n\n\n" + qHead + "\n" + qStatTxt;
+    textOut += "\n\n" + qHead + "\n" + qStatTxt;
   }
 
   // 十肖（只取上一期对）供下方「十肖＋十一肖＋连准/连错九肖合计」使用
@@ -3167,7 +3168,7 @@ function renderResult(groups) {
     answerHtml += '<div class="vseg" style="margin:16px 0 40px;border:1px solid #e8c8a0;background:#fffaf3;border-radius:10px;padding:14px 16px">' +
       '<div style="font-weight:700;font-size:15px;color:#a06112;margin-bottom:12px">' + combo11Head + '</div>' +
       statCopyBox(combo11List, null, combo11Txt) + '</div>';
-    textOut += "\n\n\n" + combo11Txt;
+    textOut += "\n\n" + combo11Txt;
   }
 
   // ===== 杀肖统计（独立档案；紧挨九肖子统计下方）=====
@@ -3188,7 +3189,8 @@ function renderResult(groups) {
     const killRowsTxt = killList.map(g => {
       const sym = killDisplaySym(g, killAll, killDraws);
       const base = String(g.raw || (g.name + "杀" + g.cat + "肖" + g.zs.join(""))).replace(/[✅✔❌×✗]+$/g, "").trim();
-      return base + " " + (sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "");
+      const _mk = sym.mark === "ok" ? "✅" : sym.mark === "no" ? "❌" : "";
+      return base + (_mk ? " " + _mk : "");
     }).join("\n");
     // 只取「上一期杀对（✅）」的杀肖，反向换算成剩余十肖/十一肖，再统计每个生肖出现次数
     const prevOkList = killList.filter(g => killDisplaySym(g, killAll, killDraws).mark === "ok");
@@ -3203,8 +3205,8 @@ function renderResult(groups) {
     const prevOkTxt = killHead + "\n共" + revRows.length + "组：" + concStr(stat(revRows).cnt) + "。";
     answerHtml += '<div class="vseg" style="margin:16px 0 22px;border:2px solid #c94b4b;background:#fff8f8;border-radius:12px;padding:16px 18px;box-shadow:0 3px 12px rgba(180,40,40,.10)">' +
       '<div style="font-size:13px;line-height:2.2;color:#333">' + killRowsHtml + '</div>' +
-      statCopyBox(revRows, null, prevOkTxt) + '</div>';
-    textOut += "\n\n\n" + killRowsTxt + "\n\n\n" + prevOkTxt;
+      (revRows.length ? statCopyBox(revRows, null, prevOkTxt) : '') + '</div>';
+    textOut += "\n\n" + killRowsTxt + (revRows.length ? "\n\n" + prevOkTxt : "");
   }
 
   // ===== 段落 5：八肖＋九肖重合去重合计（已按用户要求取消，不再统计此段）=====
@@ -3230,7 +3232,7 @@ function renderResult(groups) {
   emitClusters2(t67);
   if (extra) {
     answerHtml += '<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--sub);font-size:12px">相同组合（辅助）</summary><div style="margin-top:6px">' + extra + '</div></details>';
-    textOut += "\n\n\n【相同组合】" + extraTxt;
+    // 复制文本按模板不再附带【相同组合】（页面辅助 details 保留）
   }
   // 绑定可复制统计框：点框即复制这段统计
   // 顶部/底部大按钮：一键复制整个统计结果（全部段落），方便直接发微信
