@@ -2064,7 +2064,8 @@ function renderKillArchive(catFilter) {
     const decided = okN + noN;
     return { id, decided, rate: decided ? Math.round(okN / decided * 100) : null };
   }).filter(x => x.decided > 0);
-  idRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
+  // 精选优先排前（按完整身份 name|cat 精确匹配）；取消精选后自动按原准确率排序复位
+  idRank.sort((a, b) => (isFeaturedKill(b.id.name, b.id.cat) ? 1 : 0) - (isFeaturedKill(a.id.name, a.id.cat) ? 1 : 0) || (b.rate - a.rate) || (b.decided - a.decided));
   const shown = idRank.map(x => x.id);
   // 视图切换按钮（同一套样式）
   let html = "<div class='draw-switch'>" +
@@ -4224,7 +4225,8 @@ function renderDrawTrend(store, draws) {
     const decided = okN + noN;
     return { name, decided, rate: decided ? Math.round(okN / decided * 100) : null };
   }).filter(x => x.decided > 0);
-  nameRank.sort((a, b) => (b.rate - a.rate) || (b.decided - a.decided));
+  // 精选优先排前（按完整身份 name|9 精确匹配）；取消精选后自动按原准确率排序复位
+  nameRank.sort((a, b) => (isFeatured9(b.name, 9) ? 1 : 0) - (isFeatured9(a.name, 9) ? 1 : 0) || (b.rate - a.rate) || (b.decided - a.decided));
   const names = nameRank.map(x => x.name);
   // 视图切换按钮
   let html = "<div class='draw-switch'>" +
