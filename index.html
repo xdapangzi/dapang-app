@@ -135,8 +135,6 @@
   .draw-star { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
   .draw-star:hover { border-color:#7d3c98; color:#7d3c98; }
   .draw-star.on { background:#7d3c98; border-color:#7d3c98; color:#fff; font-weight:700; }
-  .trend-collapse-all { display:inline-block; font-size:12px; cursor:pointer; border:1px solid var(--line); border-radius:6px; padding:4px 14px; color:var(--sub); background:var(--card); user-select:none; }
-  .trend-collapse-all:hover { border-color:var(--blue); color:var(--blue); }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
   .draw-detail { margin-top: 8px; padding-top: 8px; font-size: 12px; color: var(--sub); line-height: 1.7; border-top: 1px dashed var(--line); }
   .draw-legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 0 8px; flex-wrap: wrap; }
@@ -2166,25 +2164,7 @@ function renderKillArchive(catFilter) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>";
   });
-  // 本栏资料列表末尾的「全部收起」按钮：点一下把该栏已展开的全部收起，与逐条点名字收起效果一致
-  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"collapseAllTrend('" + prefix + "TrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
-}
-// 本栏全部收起：与逐条点名字/箭头收起效果完全一致（色块体折叠、明细隐藏、箭头▶）
-function collapseAllTrend(boxId) {
-  const box = document.getElementById(boxId);
-  if (!box) return;
-  box.querySelectorAll(".draw-card").forEach(card => {
-    const d = card.querySelector(".draw-detail");
-    if (d) d.style.display = "none";
-    const body = card.querySelector(".draw-fold-body");
-    if (body) {
-      body.style.display = "none";
-      card.classList.add("folded");
-      const arrow = card.querySelector(".draw-fold-arrow");
-      if (arrow) arrow.textContent = "▶";
-    }
-  });
 }
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
@@ -4358,8 +4338,6 @@ function renderDrawTrend(store, draws) {
     html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
     html += "</div>"; // draw-card
   });
-  // 本栏资料列表末尾的「全部收起」按钮：点一下把该栏已展开的全部收起，与逐条点名字收起效果一致
-  html += "<div style='text-align:center;padding:4px 0 2px'><span class='trend-collapse-all' onclick=\"collapseAllTrend('drawTrendBox')\">全部收起</span></div>";
   box.innerHTML = html;
 }
 function toggleDrawDetail(el) {
