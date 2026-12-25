@@ -2270,21 +2270,7 @@ function saveInput(silent) {
           }
           if (!tg.mark) newGroups.push(tg);
         }
-        // 杀三肖 → 自动换算剩余九肖，并入九肖档统计
-        const ng9 = nineFromKill(kg);
-        if (ng9) {
-          ng9.date = today; ng9.dateFull = todayFull; ng9.ts = ts + i; ng9.batch = batchId; ng9.recv = 1;
-          const ni = store.findIndex(s => s.cat === 9 && s.name === ng9.name && sameDayKey(s.dateFull || s.date, todayFull));
-          if (ni >= 0) {
-            ng9.recv = (store[ni].recv || 1) + 1;
-            ng9.batch = store[ni].batch || batchId;
-            if (store[ni].mark) { ng9.mark = store[ni].mark; ng9.crosses = store[ni].crosses || 0; }
-            store[ni] = ng9;
-          } else {
-            store.push(ng9);
-          }
-          if (!ng9.mark) newGroups.push(ng9);
-        }
+        // 杀三肖只留在杀肖资料库与杀三肖趋势，不派生「剩余九肖」进九肖档
         // 杀一肖 → 自动换算剩余十一肖，并入十肖/十一肖/九肖合并统计
         const ng11 = elevenFromKill(kg);
         if (ng11) {
@@ -4625,7 +4611,7 @@ function runKillTierSave(full, txt) {
   const draws = loadDraws();
   if (draws[full]) judgeKillsForDate(full, draws[full], kills, draws);
   saveKills(kills);
-  // 同步十一肖/十肖/九肖档：该日杀一肖/杀两肖/杀三肖自动换算成剩余生肖（只重建自动生成的，手动录入的不动）
+  // 同步十一肖/十肖档：该日杀一肖/杀两肖自动换算成剩余生肖（杀三肖不再派生九肖；只重建自动生成的，手动录入的不动）
   {
     const store0 = loadData();
     const st2 = store0.filter(g => !((g.cat === 9 || g.cat === 10 || g.cat === 11) && g.autoFromKill && sameDayKey(dayKey(g), full)));
@@ -4635,11 +4621,6 @@ function runKillTierSave(full, txt) {
       if (tg) {
         tg.dateFull = full; tg.date = fmtDate(dateFromFull(full)); tg.ts = Date.now() + i; tg.recv = 1; tg.batch = "autoten_" + Date.now();
         st2.push(tg);
-      }
-      const ng9 = nineFromKill(kg);
-      if (ng9) {
-        ng9.dateFull = full; ng9.date = fmtDate(dateFromFull(full)); ng9.ts = Date.now() + i; ng9.recv = 1; ng9.batch = "autonine_" + Date.now();
-        st2.push(ng9);
       }
       const ng11 = elevenFromKill(kg);
       if (ng11) {
@@ -6257,6 +6238,19 @@ function switchArea(area) {
   autoJudgeAfterInput();
   window.scrollTo(0, 0);
 }
+// 一次性迁移：清除历史上由「杀三肖→自动换算剩余九肖」写进九肖资料库的自动档，
+// 让杀三肖只留在杀三肖趋势与杀肖资料库；澳门、香港两板块都清，手动录入的九肖不受影响。
+function purgeAutoNineFromStore() {
+  ["sx_data", "hk_sx_data"].forEach(k => {
+    try {
+      const arr = JSON.parse(localStorage.getItem(k) || "[]");
+      if (!Array.isArray(arr)) return;
+      const rest = arr.filter(g => !(g.cat === 9 && g.autoFromKill));
+      if (rest.length !== arr.length) localStorage.setItem(k, JSON.stringify(rest));
+    } catch (e) {}
+  });
+}
+purgeAutoNineFromStore();
 syncAreaBar();
 // 预置种子只属于澳门板块，香港板块保持空白独立
 if (curArea === "mo") {
