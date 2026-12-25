@@ -121,8 +121,13 @@
   .draw-name.hot5-name { font-size:17px; font-weight:900; color:#e65100; }
   .kill-tier-num { display:inline-block; padding:0 4px; margin:0 1px; border-radius:4px; font-weight:800; font-size:14px; color:#fff; background:linear-gradient(135deg,#ff6a00,#ff1744); text-shadow:0 0 6px rgba(255,60,0,.9),0 0 12px rgba(255,23,68,.6); box-shadow:0 0 6px rgba(255,60,0,.45); animation:killNumGlow 1.4s ease-in-out infinite alternate; }
   @keyframes killNumGlow { from { text-shadow:0 0 4px rgba(255,60,0,.7); box-shadow:0 0 4px rgba(255,60,0,.35); } to { text-shadow:0 0 10px rgba(255,60,0,1),0 0 16px rgba(255,23,68,.8); box-shadow:0 0 10px rgba(255,60,0,.7); } }
-  .draw-rate { font-size: 14px; font-weight: 700; white-space: nowrap; }
-  .draw-rate small { font-size: 10px; font-weight: 400; color: var(--sub); margin-left: 5px; }
+  .draw-rate { font-size: 14px; font-weight: 700; white-space: nowrap; display:inline-flex; align-items:baseline; gap:4px; }
+  .draw-rate .r10-label { font-size: 10px; font-weight: 600; color: var(--sub); }
+  .draw-rate .r10-val { font-size: 16px; font-weight: 800; }
+  .draw-rate .r-sep { color: #d0d4dc; font-weight: 400; margin:0 2px; }
+  .draw-rate .rtot-label { font-size: 10px; font-weight: 600; color: var(--sub); }
+  .draw-rate .rtot-val { font-size: 13px; font-weight: 700; }
+  .draw-rate small { font-size: 10px; font-weight: 400; color: var(--sub); margin-left: 3px; }
   .draw-blks { display: flex; flex-wrap: wrap; gap: 6px 8px; }
   .draw-blk-cell { display: inline-flex; flex-direction: column; align-items: center; flex: 0 0 auto; cursor: default; }
   .draw-blk { width: 26px; height: 18px; border-radius: 3px; cursor: default; }
@@ -1870,6 +1875,13 @@ function hotStreak5(dayMap, dates, markFn) {
   if (decided.length < 5) return false;
   return decided.slice(-5).every(d => markFn(dayMap[d]) === "ok");
 }
+// 最近N个已判定期胜率：未开奖(无判定)不计入；不足N期按实际已判定期算
+function recentRate(dayMap, dates, markFn, n) {
+  const decided = dates.filter(d => dayMap[d] && ["ok", "no"].indexOf(markFn(dayMap[d])) >= 0);
+  const last = decided.slice(-n);
+  const ok = last.filter(d => markFn(dayMap[d]) === "ok").length;
+  return { ok: ok, no: last.length - ok, n: last.length, rate: last.length ? Math.round(ok / last.length * 100) : null };
+}
 // 判断两个日期是否同一天：都有年份则精确比对（防跨年同月日混淆）；旧数据只有"M月D日"时退化为月日比对
 function sameDayKey(a, b) {
   a = a || ""; b = b || "";
@@ -2157,8 +2169,11 @@ function renderKillArchive(catFilter) {
     const decided = okN + noN;
     const rate = decided ? Math.round(okN / decided * 100) : null;
     const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
-    const rateHtml = "<span class='draw-rate' title='杀准 " + okN + " 期 ÷ (杀准 " + okN + " ＋ 杀错 " + noN + " 期) = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
-      "<span style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>准" + okN + "错" + noN + "</small></span>";
+    const r10 = recentRate(dayMap, dates, markOf, 10);
+    const rate10Color = r10.rate === null ? "var(--sub)" : r10.rate >= 50 ? "#2e9e5b" : "var(--red)";
+    const rateHtml = "<span class='draw-rate' title='近10期（实际" + r10.n + "期）：杀准 " + r10.ok + " ÷ " + r10.n + " = " + (r10.rate === null ? "暂无判定" : r10.rate + "%") + "；总胜率：杀准 " + okN + " ÷ " + decided + " = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
+      "<span class='r10-label'>近10期</span><span class='r10-val' style='color:" + rate10Color + "'>" + (r10.rate === null ? "—" : r10.rate + "%") + "</span>" +
+      "<span class='r-sep'>|</span><span class='rtot-label'>总</span><span class='rtot-val' style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>准" + okN + "错" + noN + "</small></span>";
     // 连准5期：名字自动发光（最近5个已判定期全杀准）
     const _hot5 = hotStreak5(dayMap, dates, markOf);
     let bodyHtml = "";
@@ -4312,8 +4327,11 @@ function renderDrawTrend(store, draws) {
     const decided = okN + noN;
     const rate = decided ? Math.round(okN / decided * 100) : null;
     const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
-    const rateHtml = "<span class='draw-rate' title='对 " + okN + " 期 ÷ (对 " + okN + " ＋ 错 " + noN + " 期) = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
-      "<span style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>对" + okN + "错" + noN + "</small></span>";
+    const r10 = recentRate(dayMap, dates, g => g.mark, 10);
+    const rate10Color = r10.rate === null ? "var(--sub)" : r10.rate >= 50 ? "#2e9e5b" : "var(--red)";
+    const rateHtml = "<span class='draw-rate' title='近10期（实际" + r10.n + "期）：对 " + r10.ok + " ÷ " + r10.n + " = " + (r10.rate === null ? "暂无判定" : r10.rate + "%") + "；总胜率：对 " + okN + " ÷ " + decided + " = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
+      "<span class='r10-label'>近10期</span><span class='r10-val' style='color:" + rate10Color + "'>" + (r10.rate === null ? "—" : r10.rate + "%") + "</span>" +
+      "<span class='r-sep'>|</span><span class='rtot-label'>总</span><span class='rtot-val' style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>对" + okN + "错" + noN + "</small></span>";
     // 连准5期：名字自动发光（最近5个已判定期全对）
     const _hot5 = hotStreak5(dayMap, dates, g => g.mark);
     let bodyHtml = "";
