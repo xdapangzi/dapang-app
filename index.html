@@ -580,7 +580,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .stat-pill .comma{color:#9aa0ab;margin:0 2px;font-weight:600;}
 .stat-pill .wrong{color:#d32f2f;font-weight:900;}
 .stat-pill.total .wrong{color:#c62828;}
-.stat-period{font-size:11px;color:#8a94a3;font-weight:600;white-space:nowrap;}
+.stat-date{color:#8a94a3;font-weight:700;margin-right:5px;white-space:nowrap;}
 .fold-h2:hover{opacity:.82;}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
@@ -723,7 +723,7 @@ header{position:relative;z-index:2;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriod9"></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
@@ -733,7 +733,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill"></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="killTrendFold">
       <div class="hint" style="margin-top:8px">点某个杀一肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
@@ -742,7 +742,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀二肖对错趋势（全年色块图）：只统计杀二肖 -->
   <div class="card" id="kill2TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill2"></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill2TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀二肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill2TrendBox" style="margin-top:8px;"></div>
@@ -751,7 +751,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀三肖对错趋势（独立，全年色块图）：模板与杀肖趋势完全一致，只统计杀三肖本身 -->
   <div class="card" id="kill3TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill3"></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill3TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀三肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill3TrendBox" style="margin-top:8px;"></div>
@@ -1864,15 +1864,13 @@ function updateFeaturedCounts() {
   if (tkw1) tkw1.textContent = "错 " + wk1r.total + " 条";
   if (tkw2) tkw2.textContent = "错 " + wk2r.total + " 条";
   if (tkw3) tkw3.textContent = "错 " + wk3r.total + " 条";
-  // 四个趋势标题栏统一标出所属期（最近一期开奖日）：一眼分清错数是上一期的，不含今天未开奖的新资料
+  // 四个趋势标题栏的每个胶囊前标出所属期（最近一期开奖日）：读起来就是「12月25日 总资料 X 条，错 Y 条」，一眼分清是上一期的、不含今天未开奖的新资料
   const _pd = latestPeriodDay(), _hasDraw = !!loadDraws()[_pd];
   const _pdShort = (_pd.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || _pd;
-  const _pdText = _hasDraw ? _pdShort + "开奖" : "";
-  ["statPeriod9", "statPeriodKill", "statPeriodKill2", "statPeriodKill3"].forEach(function (id) {
-    const el = document.getElementById(id);
-    if (!el) return;
+  const _pdText = _hasDraw ? _pdShort : "";
+  document.querySelectorAll(".stat-date").forEach(function (el) {
     el.textContent = _pdText;
-    el.title = _hasDraw ? "以上资料条数与错数均为 " + _pdShort + " 开奖这一期的判定，不含今天尚未开奖的新资料" : "还没有开奖记录";
+    el.title = _hasDraw ? "本条资料数与错数为 " + _pdShort + " 开奖这一期的判定，不含今天尚未开奖的新资料" : "还没有开奖记录";
   });
 }
 
