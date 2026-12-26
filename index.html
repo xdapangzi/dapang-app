@@ -600,6 +600,11 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .fault-dist{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.7}
 .fault-warn{font-size:12px;color:#a03028;background:#fdecea;border:1px solid #f3c2bd;border-radius:9px;padding:8px 10px;margin-top:8px}
 .fault-check{font-size:11.5px;color:#4f7d58;margin-top:8px;line-height:1.6}
+/* 断层生肖趋势：紫色电光常亮发光标志，与九肖/杀肖/五连准(橙金)/熄火(灰)完全区分 */
+@keyframes faultBadgeGlow{0%{text-shadow:0 0 4px rgba(168,85,247,.7),0 0 9px rgba(192,132,252,.45);box-shadow:0 0 5px rgba(168,85,247,.4);filter:brightness(1)}100%{text-shadow:0 0 11px rgba(216,180,254,1),0 0 20px rgba(168,85,247,.95);box-shadow:0 0 15px rgba(168,85,247,.85);filter:brightness(1.18)}}
+.fault-badge{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:2px 11px 2px 7px;border-radius:12px;background:linear-gradient(135deg,#f7ebff,#d8b4fe 55%,#a855f7);border:1px solid #9333ea;font-size:16px;font-weight:900;color:#581c87;vertical-align:middle;white-space:nowrap;animation:faultBadgeGlow 1.1s ease-in-out infinite alternate;}
+.fault-badge .fb-bolt{font-size:20px;line-height:1;}
+.fault-tip{font-size:11.5px;color:var(--sub);margin:0 0 8px;line-height:1.6;}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
 .datebar input[type=date]{width:132px;flex:0 0 132px;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
@@ -753,6 +758,15 @@ header{position:relative;z-index:2;}
   <div class="card" id="faultCard" style="display:none;">
     <h2>⚡ 九肖断层演算</h2>
     <div id="faultBox"></div>
+  </div>
+
+  <!-- 断层生肖对错趋势（全年色块图）：每期演算出的断层最多/最少两肖，特码开中即错，独立于九肖/杀肖 -->
+  <div class="card" id="faultTrackCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleTrendFold('faultTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">⚡ 断层生肖对错趋势（全年色块图）<span id="faultTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span></h2>
+    <div class="trend-fold" id="faultTrendFold">
+      <div class="fault-tip">每期按当天九肖资料演算「断层最多 / 断层最少」两肖（并列时可能三个）；特码开中即为错，没开中为对。点名字看每天明细。</div>
+      <div id="faultTrendBox" style="margin-top:8px;"></div>
+    </div>
   </div>
 
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
@@ -4655,6 +4669,106 @@ function renderFaultCard(store) {
   }, 30);
 }
 
+/* ===== 断层生肖对错趋势：每期用当天九肖资料现算断层最多/最少肖，特码开中即错 =====
+   与九肖/杀肖资料完全独立：不读 mark、不写 store，全按当天资料＋开奖特码现算，缓存按资料签名失效。 */
+let _faultTrendCache = {};
+function faultTrendOfDay(store, day) {
+  const seen = {}, gs = [];
+  (store || loadData()).forEach(g => {
+    if (Number(g.cat) !== 9) return;
+    if (!sameDayKey(g.dateFull || g.date || "", day)) return;
+    const k = pickKey(g.name, 9);
+    if (seen[k]) return;
+    seen[k] = 1; gs.push(g);
+  });
+  if (!gs.length) return null;
+  const sig = day + "|" + gs.map(g => g.name + ":" + (g.key || (g.zs || []).join(""))).join(",");
+  if (_faultTrendCache[sig]) return _faultTrendCache[sig];
+  let res = null;
+  if (sameDayKey(day, activeFull) && _faultCache.sig === sig) res = _faultCache.res; // 复用断层卡已算结果
+  if (!res) res = faultSolve(gs, "keep");
+  if (!res) return null;
+  const cnt = res.cnt, mx = Math.max.apply(null, cnt), mn = Math.min.apply(null, cnt);
+  const maxZis = mx === mn ? [] : ZODIACS.filter((z, i) => cnt[i] === mx);
+  const minZis = mx === mn ? [] : ZODIACS.filter((z, i) => cnt[i] === mn);
+  const zs = [];
+  maxZis.concat(minZis).forEach(z => { if (zs.indexOf(z) < 0) zs.push(z); });
+  const out = { zs: zs, maxZis: maxZis, minZis: minZis, keep: res.keep, n: res.n };
+  _faultTrendCache[sig] = out;
+  return out;
+}
+function renderFaultTrend(store, draws) {
+  const card = document.getElementById("faultTrackCard");
+  const box = document.getElementById("faultTrendBox");
+  if (!card || !box) return;
+  draws = draws || loadDraws();
+  const jx = (store || loadData()).filter(g => Number(g.cat) === 9);
+  if (!jx.length) { card.style.display = "none"; box.innerHTML = ""; return; }
+  card.style.display = "";
+  const dateTs = {};
+  jx.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
+  const dates = Object.keys(dateTs).sort((a, b) => (fullDateTs(a) || dateTs[a]) - (fullDateTs(b) || dateTs[b]));
+  const years = {};
+  dates.forEach(d => { const m = d.match(/(\d+)年/); if (m) years[m[1]] = 1; });
+  const crossYear = Object.keys(years).length > 1;
+  // 每天：有开奖且当天演算出断层肖才判定；特码命中断层肖 → no(错)，否则 ok(对)
+  const dayMap = {};
+  dates.forEach(d => {
+    const win = draws[d];
+    if (!win) return;
+    const ft = faultTrendOfDay(store, d);
+    if (!ft || !ft.zs.length) return;
+    dayMap[d] = { mark: ft.zs.indexOf(win) >= 0 ? "no" : "ok", ft: ft, win: win };
+  });
+  const markFn = o => o ? o.mark : "";
+  let html = "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>对（特码没开中断层肖）</span>" +
+    "<span><i style='background:var(--red)'></i>错（特码开中断层肖）</span>" +
+    "<span><i style='background:#e3e6ee'></i>当天无资料/未开奖</span></div>";
+  const rows = dates.filter(d => dayMap[d]);
+  if (!rows.length) {
+    html += "<div class='empty' style='padding:8px 0'>还没有已开奖判定的断层生肖，确认开奖后会自动显示在这里</div>";
+    box.innerHTML = html;
+    return;
+  }
+  html += "<div class='draw-hint'>每个小格＝一天，色块下方标着日期，从左到右按日期先后；点名字展开每天明细。</div>";
+  const okN = rows.filter(d => dayMap[d].mark === "ok").length;
+  const noN = rows.filter(d => dayMap[d].mark === "no").length;
+  const decided = okN + noN;
+  const rate = decided ? Math.round(okN / decided * 100) : null;
+  const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
+  const r10 = recentRate(dayMap, dates, markFn, 10);
+  const rate10Color = r10.rate === null ? "var(--sub)" : r10.rate >= 50 ? "#2e9e5b" : "var(--red)";
+  const rateHtml = "<span class='draw-rate' title='近10期（实际" + r10.n + "期）：对 " + r10.ok + " ÷ " + r10.n + " = " + (r10.rate === null ? "暂无判定" : r10.rate + "%") + "；总胜率：对 " + okN + " ÷ " + decided + " = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
+    "<span class='r10-label'>近10期</span><span class='r10-val' style='color:" + rate10Color + "'>" + (r10.rate === null ? "—" : r10.rate + "%") + "</span>" +
+    "<span class='r-sep'>|</span><span class='rtot-label'>总</span><span class='rtot-val' style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>对" + okN + "错" + noN + "</small></span>";
+  const _hot5 = hotStreak5(dayMap, dates, markFn);
+  const _todayMiss = todayMissOf(dayMap, markFn);
+  const blks = rows.map(d => {
+    const e = dayMap[d];
+    const tip = d + "：" + (e.mark === "ok" ? "对" : "错") + "（开奖" + e.win + "，断层肖 " + e.ft.zs.join("、") + "）";
+    const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
+    let label = d;
+    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
+    return "<span class='draw-blk-cell' title='" + esc(tip) + "'><span class='draw-blk " + (e.mark === "ok" ? "ok" : "no") + "'></span><span class='draw-date'>" + label + "</span></span>";
+  }).join("");
+  html += "<div class='draw-card'>" +
+    "<div class='draw-card-head'>" +
+    "<span class='draw-name'>" +
+    (_todayMiss ? "<span class='today-miss-badge' title='最近一期判定为错（火已熄火）'><svg class='tm-fire' viewBox='0 0 28 28'><g class='tm-smoke'><path d='M13 8 C11.5 5.5 14.5 4 13 1.5' fill='none' stroke='#8496ab' stroke-width='1.9' stroke-linecap='round'/><path d='M17.5 8.5 C16.3 6.5 18.5 5 17.5 3' fill='none' stroke='#a6b4c5' stroke-width='1.5' stroke-linecap='round'/></g><path d='M14 9 C17 12 19.5 14.5 19.5 18.2 C19.5 21.4 17 24 14 24 C11 24 8.5 21.4 8.5 18.2 C8.5 15.8 10.2 13.8 11 12 C11.4 13.6 12.7 13.5 12.8 12 C12.9 10.8 13.5 9.8 14 9 Z' fill='#b9c5d3' stroke='#8797a9' stroke-width='1'/><path class='tm-ember' d='M14 16.5 C15.3 18 16 19.3 16 20.6 C16 22 15.1 23 14 23 C12.9 23 12 22 12 20.6 C12 19.3 12.7 18 14 16.5 Z' fill='#e57373'/><ellipse cx='14' cy='24.8' rx='7' ry='1.6' fill='#c5d0dc'/></svg>熄火</span>" : (_hot5 ? "<span class='hot5-badge'><span class='hot5-fire'>🔥</span>5连准</span>" : "")) +
+    "<span class='fault-badge'><span class='fb-bolt'>⚡</span>断层生肖</span>" +
+    "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
+    "</div><div class='draw-blks'>" + blks + "</div>";
+  const detail = rows.map(d => {
+    const e = dayMap[d];
+    return d + " " + (e.mark === "ok" ? "✅对" : "❌错") + "（开奖" + e.win + "；断层肖：" + e.ft.zs.join("、") + "，其中最多" + e.ft.maxZis.join("、") + "、最少" + e.ft.minZis.join("、") + "）";
+  }).join("　");
+  const detailRate = " · 准确率 " + (rate === null ? "暂无判定" : rate + "%（对" + okN + "/错" + noN + "，未开奖" + (rows.length - decided) + "期不计）");
+  html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
+  html += "</div>";
+  html += "<div style='text-align:center;padding:6px 0 2px'><span class='trend-collapse-all' onclick=\"toggleTrendFold('faultTrendFold')\">全部收起</span></div>";
+  box.innerHTML = html;
+}
+
 function renderDrawAll(store) {
   try { updateFeaturedCounts(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
@@ -4663,6 +4777,7 @@ function renderDrawAll(store) {
   renderDrawButtons();
   renderDrawTrend(store, loadDraws());
   try { renderFaultCard(store); } catch (e) {}
+  try { renderFaultTrend(store, loadDraws()); } catch (e) {}
 }
 let drawView = "grid"; // "grid" 折行网格 | "month" 月度汇总
 function setDrawView(v) {
