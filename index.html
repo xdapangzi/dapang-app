@@ -580,31 +580,8 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .stat-pill .comma{color:#9aa0ab;margin:0 2px;font-weight:600;}
 .stat-pill .wrong{color:#d32f2f;font-weight:900;}
 .stat-pill.total .wrong{color:#c62828;}
+.stat-period{font-size:11px;color:#8a94a3;font-weight:600;white-space:nowrap;}
 .fold-h2:hover{opacity:.82;}
-.fault-meta{font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.6}
-.fault-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fault-cell{border-radius:12px;padding:10px 8px;text-align:center;border:1.5px solid}
-.fault-cell.max{background:linear-gradient(180deg,#fff8e6,#ffefc9);border-color:#f0c96a}
-.fault-cell.min{background:linear-gradient(180deg,#eef4ff,#e2ecff);border-color:#b9cdf2}
-.fault-cell .fc-lab{font-size:11px;font-weight:800}
-.fault-cell.max .fc-lab{color:#a4760a}
-.fault-cell.min .fc-lab{color:#2c4f8f}
-.fault-cell .fc-zi{font-size:26px;font-weight:900;line-height:1.2}
-.fault-cell.max .fc-zi{color:#c77c00}
-.fault-cell.min .fc-zi{color:#2c4f8f}
-.fault-cell .fc-cnt{font-size:13px;font-weight:800;color:#333}
-.fault-cell .fc-gap{font-size:11px;color:var(--sub);margin-top:2px}
-.fault-plan{margin-top:10px;padding:9px 11px;border-radius:10px;background:#f7f8fa;border:1px solid var(--line);font-size:12.5px;line-height:1.75}
-.fault-plan b{color:var(--brand)}
-.fault-plan .fc-rm{color:var(--sub)}
-.fault-dist{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.7}
-.fault-warn{font-size:12px;color:#a03028;background:#fdecea;border:1px solid #f3c2bd;border-radius:9px;padding:8px 10px;margin-top:8px}
-.fault-check{font-size:11.5px;color:#4f7d58;margin-top:8px;line-height:1.6}
-/* 断层生肖趋势：紫色电光常亮发光标志，与九肖/杀肖/五连准(橙金)/熄火(灰)完全区分 */
-@keyframes faultBadgeGlow{0%{text-shadow:0 0 4px rgba(168,85,247,.7),0 0 9px rgba(192,132,252,.45);box-shadow:0 0 5px rgba(168,85,247,.4);filter:brightness(1)}100%{text-shadow:0 0 11px rgba(216,180,254,1),0 0 20px rgba(168,85,247,.95);box-shadow:0 0 15px rgba(168,85,247,.85);filter:brightness(1.18)}}
-.fault-badge{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:2px 11px 2px 7px;border-radius:12px;background:linear-gradient(135deg,#f7ebff,#d8b4fe 55%,#a855f7);border:1px solid #9333ea;font-size:16px;font-weight:900;color:#581c87;vertical-align:middle;white-space:nowrap;animation:faultBadgeGlow 1.1s ease-in-out infinite alternate;}
-.fault-badge .fb-bolt{font-size:20px;line-height:1;}
-.fault-tip{font-size:11.5px;color:var(--sub);margin:0 0 8px;line-height:1.6;}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
 .datebar input[type=date]{width:132px;flex:0 0 132px;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
@@ -746,7 +723,7 @@ header{position:relative;z-index:2;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriod9"></span></span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
@@ -754,24 +731,9 @@ header{position:relative;z-index:2;}
     </div>
   </div>
 
-  <!-- 九肖断层演算：按当前归属日期的九肖资料自动找两头断层搭配 -->
-  <div class="card" id="faultCard" style="display:none;">
-    <h2>⚡ 九肖断层演算</h2>
-    <div id="faultBox"></div>
-  </div>
-
-  <!-- 断层生肖对错趋势（全年色块图）：每期演算出的断层最多/最少两肖，特码开中即错，独立于九肖/杀肖 -->
-  <div class="card" id="faultTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('faultTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">⚡ 断层生肖对错趋势（全年色块图）<span id="faultTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span></h2>
-    <div class="trend-fold" id="faultTrendFold">
-      <div class="fault-tip">每期按当天九肖资料演算「断层最多 / 断层最少」两肖（并列时可能三个）；特码开中即为错，没开中为对。点名字看每天明细。</div>
-      <div id="faultTrendBox" style="margin-top:8px;"></div>
-    </div>
-  </div>
-
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill"></span></span></h2>
     <div class="trend-fold" id="killTrendFold">
       <div class="hint" style="margin-top:8px">点某个杀一肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
@@ -780,7 +742,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀二肖对错趋势（全年色块图）：只统计杀二肖 -->
   <div class="card" id="kill2TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill2"></span></span></h2>
     <div class="trend-fold" id="kill2TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀二肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill2TrendBox" style="margin-top:8px;"></div>
@@ -789,7 +751,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀三肖对错趋势（独立，全年色块图）：模板与杀肖趋势完全一致，只统计杀三肖本身 -->
   <div class="card" id="kill3TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span><span class="stat-period" id="statPeriodKill3"></span></span></h2>
     <div class="trend-fold" id="kill3TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀三肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill3TrendBox" style="margin-top:8px;"></div>
@@ -1902,6 +1864,16 @@ function updateFeaturedCounts() {
   if (tkw1) tkw1.textContent = "错 " + wk1r.total + " 条";
   if (tkw2) tkw2.textContent = "错 " + wk2r.total + " 条";
   if (tkw3) tkw3.textContent = "错 " + wk3r.total + " 条";
+  // 四个趋势标题栏统一标出所属期（最近一期开奖日）：一眼分清错数是上一期的，不含今天未开奖的新资料
+  const _pd = latestPeriodDay(), _hasDraw = !!loadDraws()[_pd];
+  const _pdShort = (_pd.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || _pd;
+  const _pdText = _hasDraw ? _pdShort + "开奖" : "";
+  ["statPeriod9", "statPeriodKill", "statPeriodKill2", "statPeriodKill3"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = _pdText;
+    el.title = _hasDraw ? "以上资料条数与错数均为 " + _pdShort + " 开奖这一期的判定，不含今天尚未开奖的新资料" : "还没有开奖记录";
+  });
 }
 
 function tierName(cat) {
@@ -4364,411 +4336,6 @@ function confirmDraw() {
   runStats();
   renderDrawAll(loadData());
 }
-/* ===== 九肖断层演算：按当前归属日期录入的九肖资料，自动算「断层最多 / 断层最少」的搭配 =====
-   只看资料本身（忽略对错符号）；组数、生肖每天在变，所以每次渲染都按当天数据现算，不是写死的。
-   目标：让「最多 - 第2多」和「倒数第2少 - 最少」两个断层都 ≥4；达到 4 的前提下尽量多保留组；
-   实在达不到 4，就给出最佳断层搭配。 */
-let _faultCache = { sig: "", res: null };
-
-function faultDayGroups(store) {
-  const seen = {}, out = [];
-  (store || loadData()).forEach(g => {
-    if (Number(g.cat) !== 9) return;
-    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return;
-    const k = pickKey(g.name, 9);
-    if (seen[k]) return;
-    seen[k] = 1; out.push(g);
-  });
-  return out;
-}
-
-function faultSolve(groups, mode) {
-  /* 目标：
-     mode "gap"（默认）→ 断层差越大越好：先把「最多-第2多」和「倒数第2-最少」里较小的那个拉到最大，
-                          同差再比两边差的和更大（顶、底都尽量大），最后才比保留组数；
-     mode "ge4"        → 只要求差≥4，在达到差4的前提下尽量多保留组（仅作对照参考）。
-     每次都是拿当天资料现算：按 12 肖出现次数实算，不是写死的答案。 */
-  const n = groups.length;
-  if (!n) return null;
-  const idx = {};
-  ZODIACS.forEach((z, i) => idx[z] = i);
-  const bits = groups.map(g => {
-    const a = [];
-    (g.zs || []).forEach(z => { if (idx[z] !== undefined) a.push(idx[z]); });
-    return a;
-  });
-  function gaps(cnt) {
-    let mx1 = -1, mx2 = -1, mn1 = 1e9, mn2 = 1e9, ziMax = -1, ziMin = -1;
-    for (let i = 0; i < 12; i++) {
-      const v = cnt[i];
-      if (v > mx1) { mx2 = mx1; mx1 = v; ziMax = i; } else if (v > mx2) mx2 = v;
-      if (v < mn1) { mn2 = mn1; mn1 = v; ziMin = i; } else if (v < mn2) mn2 = v;
-    }
-    return { top: mx1 - mx2, bot: mn2 - mn1, mx1: mx1, mx2: mx2, mn1: mn1, mn2: mn2, ziMax: ziMax, ziMin: ziMin };
-  }
-  /* 热循环里用的评分（不分配数组、不排序，跑得快） */
-  function score(cnt, c) {
-    let a = -1, b = -1, x = 1e9, y = 1e9;
-    for (let j = 0; j < 12; j++) {
-      const v = cnt[j];
-      if (v > a) { b = a; a = v; } else if (v > b) b = v;
-      if (v < x) { y = x; x = v; } else if (v < y) y = v;
-    }
-    const top = a - b, bot = y - x, g = top < bot ? top : bot;
-    if (mode === "gap") return g * 100000 + (top + bot) * 100 + c;
-    /* 默认（keep）：优先用最多的资料 —— 保留组数最多（前提顶差、底差都 ≥4），同组数再比差更大 */
-    return g >= 4 ? 1000000 + c * 100 + g * 10 + (top + bot) : g * 1000 + c;
-  }
-  let verifyScore = score;   // 收尾自检用的目标（gap 模式在下面换成 score2）
-  let bestSel = null, bestScore = -Infinity;
-  if (n <= 18) {
-    /* 组数不多：格雷码全枚举（2^n），结果 100% 是全局最优，不靠搜索碰运气 */
-    const cnt = new Array(12).fill(0);
-    const sel = new Array(n).fill(false);
-    let c = 0, prev = 0;
-    const total = 1 << n;
-    for (let k = 0; k < total; k++) {
-      const gray = k ^ (k >> 1);
-      if (k > 0) {
-        const diff = gray ^ prev, i = 31 - Math.clz32(diff & -diff);
-        if (gray & diff) { sel[i] = true; c++; for (const z of bits[i]) cnt[z]++; }
-        else { sel[i] = false; c--; for (const z of bits[i]) cnt[z]--; }
-      }
-      const sc = score(cnt, c);
-      if (sc > bestScore) { bestScore = sc; bestSel = sel.slice(); }
-      prev = gray;
-    }
-  } else {
-    /* 组数多：多路退火（含随机先砍一批的起点，避免困在全选附近）+ 局部收尾 */
-    let seed = 20261226;
-    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    /* 主目标（keep）：16 路退火；对照目标（gap，只求差最大）：48 路、起始温度更高，覆盖更多盆地 */
-    const isGap = (mode === "gap");
-    const RESTARTS = isGap ? 48 : 16, ITERS = isGap ? 10000 : 12000, T0 = isGap ? 150 : 120;
-    const DROPS = [0, 0.12, 0.25, 0.4, 0.55];
-    for (let r = 0; r < RESTARTS; r++) {
-      const sel = new Array(n).fill(true);
-      const cnt = new Array(12).fill(0);
-      let c = n;
-      for (let i = 0; i < n; i++) for (const z of bits[i]) cnt[z]++;
-      const drop = DROPS[r % DROPS.length];
-      if (drop > 0) {
-        for (let i = 0; i < n; i++) if (rnd() < drop) { sel[i] = false; c--; for (const z of bits[i]) cnt[z]--; }
-      }
-      let curScore = score(cnt, c);
-      if (curScore > bestScore) { bestScore = curScore; bestSel = sel.slice(); }
-      for (let it = 0; it < ITERS; it++) {
-        const i = (rnd() * n) | 0;
-        const on = sel[i];
-        const b = bits[i], sg = on ? -1 : 1;
-        for (const z of b) cnt[z] += sg;
-        sel[i] = !on;
-        const nc = c + sg;
-        const ns = score(cnt, nc);
-        const T = T0 * (1 - it / ITERS) + 3;
-        if (ns >= curScore || rnd() < Math.exp((ns - curScore) / T)) {
-          curScore = ns; c = nc;
-          if (ns > bestScore) { bestScore = ns; bestSel = sel.slice(); }
-        } else {
-          for (const z of b) cnt[z] -= sg;
-          sel[i] = on;
-        }
-      }
-    }
-    let sel = bestSel.slice();
-    const cnt = new Array(12).fill(0);
-    let c = 0;
-    for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
-    let cur = score(cnt, c);
-    for (let pass = 0; pass < 40; pass++) {
-      let improved = false;
-      for (let i = 0; i < n; i++) if (!sel[i]) {
-        for (const z of bits[i]) cnt[z]++;
-        const sc = score(cnt, c + 1);
-        if (sc > cur) { sel[i] = true; c++; cur = sc; improved = true; }
-        else for (const z of bits[i]) cnt[z]--;
-      }
-      if (improved) continue;
-      let swapped = false;
-      for (let i = 0; i < n && !swapped; i++) if (!sel[i]) {
-        for (const z of bits[i]) cnt[z]++;
-        for (let j = 0; j < n && !swapped; j++) if (sel[j]) {
-          for (const z of bits[j]) cnt[z]--;
-          const sc = score(cnt, c);
-          if (sc > cur) { sel[i] = true; sel[j] = false; cur = sc; swapped = true; improved = true; }
-          else for (const z of bits[j]) cnt[z]++;
-        }
-        if (!swapped) for (const z of bits[i]) cnt[z]--;
-      }
-      if (!improved) break;
-    }
-    bestSel = sel;
-  }
-  if (mode === "gap") {
-    /* 第二阶段（仅「差最大」对照模式）：差已经拉到最大后，再尽量多保留组 */
-    let cnt0 = new Array(12).fill(0);
-    for (let i = 0; i < n; i++) if (bestSel[i]) for (const z of bits[i]) cnt0[z]++;
-    let g0 = gaps(cnt0), targetG = g0.top < g0.bot ? g0.top : g0.bot;
-    function score2(cnt, c) {
-      let a = -1, b = -1, x = 1e9, y = 1e9;
-      for (let j = 0; j < 12; j++) {
-        const v = cnt[j];
-        if (v > a) { b = a; a = v; } else if (v > b) b = v;
-        if (v < x) { y = x; x = v; } else if (v < y) y = v;
-      }
-      const top = a - b, bot = y - x, g = top < bot ? top : bot;
-      /* 达标只看保留组数（越大越好）；差一下来就按缺口扣 100，退火允许偶尔跨过去再回来 */
-      return (g >= targetG ? 0 : -(targetG - g)) * 1000 + c;
-    }
-    verifyScore = score2;
-    let sd = 20261227;
-    const rnd2 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-    const R2 = 8, I2 = 8000, T2 = 250;
-    let _c0 = 0; for (let i = 0; i < n; i++) if (bestSel[i]) _c0++;
-    let b2 = bestSel.slice(), bs2 = score2(cnt0, _c0);   // 先用第一阶段（已达标）的方案占住最优
-    for (let r = 0; r < R2; r++) {
-      const sel = bestSel.slice();
-      const cnt = new Array(12).fill(0);
-      let c = 0;
-      for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
-      if (r > 0) {
-        const p = 0.1 + 0.25 * rnd2();
-        for (let i = 0; i < n; i++) if (rnd2() < p) { sel[i] = !sel[i]; const sg = sel[i] ? 1 : -1; c += sg; for (const z of bits[i]) cnt[z] += sg; }
-      }
-      let cur2 = score2(cnt, c);
-      for (let it = 0; it < I2; it++) {
-        const i = (rnd2() * n) | 0;
-        const on = sel[i], b = bits[i], sg = on ? -1 : 1;
-        for (const z of b) cnt[z] += sg;
-        sel[i] = !on;
-        const nc = c + sg;
-        const ns = score2(cnt, nc);
-        const T = T2 * (1 - it / I2) + 3;
-        if (ns >= cur2 || rnd2() < Math.exp((ns - cur2) / T)) {
-          cur2 = ns; c = nc;
-          if (ns > bs2) { bs2 = ns; b2 = sel.slice(); }
-        } else { for (const z of b) cnt[z] -= sg; sel[i] = on; }
-      }
-    }
-    if (b2) {
-      const sel = b2.slice();
-      const cnt = new Array(12).fill(0);
-      let c = 0;
-      for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
-      let cur = score2(cnt, c);
-      for (let pass = 0; pass < 6; pass++) {
-        let improved = false;
-        for (let i = 0; i < n; i++) if (!sel[i]) {
-          for (const z of bits[i]) cnt[z]++;
-          const sc = score2(cnt, c + 1);
-          if (sc > cur) { sel[i] = true; c++; cur = sc; improved = true; }
-          else for (const z of bits[i]) cnt[z]--;
-        }
-        if (improved) continue;
-        /* 再试一换一（去一组、补一组），同差下把保留组数抠到最多 */
-        let sw = false;
-        for (let i = 0; i < n && !sw; i++) if (!sel[i]) {
-          for (const z of bits[i]) cnt[z]++;
-          for (let j = 0; j < n && !sw; j++) if (sel[j]) {
-            for (const z of bits[j]) cnt[z]--;
-            const sc = score2(cnt, c);
-            if (sc > cur) { sel[i] = true; sel[j] = false; cur = sc; sw = true; improved = true; }
-            else for (const z of bits[j]) cnt[z]++;
-          }
-          if (!sw) for (const z of bits[i]) cnt[z]--;
-        }
-        if (!improved) break;
-      }
-      bestSel = sel;
-    }
-  }
-  const fin = new Array(12).fill(0); let keep = 0; const removed = [];
-  for (let i = 0; i < n; i++) {
-    if (bestSel[i]) { keep++; for (const z of bits[i]) fin[z]++; }
-    else removed.push(groups[i].name);
-  }
-  const all = new Array(12).fill(0);
-  for (let i = 0; i < n; i++) for (const z of bits[i]) all[z]++;
-  /* 收尾自检：n<=18 是穷举出来的，天然最优；再大就现查一遍——单个加回、单个剔除、一换一，都没有更优的 */
-  let verified = (n <= 18);
-  if (!verified) {
-    const cnt2 = fin.slice(); let c2 = keep;
-    const cur2 = verifyScore(cnt2, c2);
-    let ok = true;
-    for (let i = 0; i < n && ok; i++) {
-      const sg = bestSel[i] ? -1 : 1;
-      for (const z of bits[i]) cnt2[z] += sg;
-      if (verifyScore(cnt2, c2 + sg) > cur2) ok = false;
-      for (const z of bits[i]) cnt2[z] -= sg;
-    }
-    if (ok && n <= 160) {
-      for (let i = 0; i < n && ok; i++) if (!bestSel[i]) {
-        for (const z of bits[i]) cnt2[z]++;
-        for (let j = 0; j < n; j++) if (bestSel[j]) {
-          for (const z of bits[j]) cnt2[z]--;
-          if (verifyScore(cnt2, c2) > cur2) ok = false;
-          for (const z of bits[j]) cnt2[z]++;
-          if (!ok) break;
-        }
-        for (const z of bits[i]) cnt2[z]--;
-      }
-    }
-    verified = ok;
-  }
-  return { n: n, keep: keep, removed: removed, cnt: fin, gaps: gaps(fin), fullGaps: gaps(all), fullCnt: all, verified: verified, exact: (n <= 18) };
-}
-
-function renderFaultCard(store) {
-  const card = document.getElementById("faultCard");
-  if (!card) return;
-  const box = document.getElementById("faultBox");
-  const gs = faultDayGroups(store);
-  if (!gs.length) { card.style.display = "none"; return; }
-  card.style.display = "";
-  const sig = activeFull + "|" + gs.map(g => g.name + ":" + (g.key || (g.zs || []).join(""))).join(",");
-  let res, ref;
-  if (_faultCache.sig === sig) { res = _faultCache.res; ref = _faultCache.ref; }
-  else {
-    res = faultSolve(gs, "keep");  // 主结果：优先用最多的资料，再让断层差最大
-    ref = null;                    // 对照（只求差最大）较费时，放到画完卡再补算
-    _faultCache = { sig: sig, res: res, ref: null };
-  }
-  const g = res.gaps, fg = res.fullGaps;
-  const maxGap = Math.min(g.top, g.bot);
-  const ok = g.top >= 4 && g.bot >= 4;
-  const maxZi = ZODIACS[g.ziMax], minZi = ZODIACS[g.ziMin];
-  let h = '<div class="fault-meta">按当前归属日期 <b>' + esc(activeFull) + '</b> 的 <b>' + res.n + '</b> 组九肖自动演算（忽略对错符号，只认资料；优先用最多的资料，再比断层差最大）</div>';
-  h += '<div class="fault-grid">' +
-    '<div class="fault-cell max"><div class="fc-lab">断层最多</div><div class="fc-zi">' + maxZi + '</div><div class="fc-cnt">' + g.mx1 + ' 次</div><div class="fc-gap">比第 2 名多 ' + g.top + ' 次</div></div>' +
-    '<div class="fault-cell min"><div class="fc-lab">断层最少</div><div class="fc-zi">' + minZi + '</div><div class="fc-cnt">' + g.mn1 + ' 次</div><div class="fc-gap">比倒数第 2 名少 ' + g.bot + ' 次</div></div>' +
-    '</div>';
-  h += '<div class="fault-plan">搭配方案：保留 <b>' + res.keep + ' 组</b> / 共 ' + res.n + ' 组' +
-    (res.removed.length ? '，剔除 ' + res.removed.length + ' 组：<span class="fc-rm">' + esc(res.removed.join('、')) + '</span>' : '（全部保留即可）') + '</div>';
-  if (!ok) h += '<div class="fault-warn">这批资料最多只能拉到顶差 ' + g.top + '、底差 ' + g.bot + '，达不到 4 次的断层门槛；上面已是「差最大」的搭配（资料组数越多，能拉出的差只会变大或不变）。</div>';
-  h += '<div id="faultCmp"></div>';
-  const arr = ZODIACS.map((z, i) => [z, res.cnt[i]]).sort((a, b) => b[1] - a[1]);
-  h += '<div class="fault-dist">12 肖出现次数（高→低）：' + arr.map(x => x[0] + x[1]).join(' · ') + '</div>';
-  if (res.removed.length) {
-    h += '<div class="fault-dist">全选 ' + res.n + ' 组时顶差 ' + fg.top + '、底差 ' + fg.bot + '；按上表剔除后 → 顶差 ' + g.top + '、底差 ' + g.bot + '</div>';
-  }
-  if (res.exact) h += '<div class="fault-check">✓ 已穷举全部 ' + (1 << res.n) + ' 种留/删搭配，此结果确为最优</div>';
-  else if (res.verified) h += '<div class="fault-check">✓ 已复核：保留的 ' + res.keep + ' 组重新点数与上表一致；再加一组、减一组、换一组都不会更好</div>';
-  box.innerHTML = h;
-  const cmpBox = document.getElementById("faultCmp");
-  function fillCmp(rf) {
-    if (!cmpBox) return;
-    if (!rf || rf.keep === res.keep) { cmpBox.innerHTML = ""; return; }
-    cmpBox.innerHTML = '<div class="fault-dist">差最大对照：把差拉到 ' + Math.min(rf.gaps.top, rf.gaps.bot) + ' 要只保留 ' + rf.keep + ' 组（顶 ' + rf.gaps.top + '、底 ' + rf.gaps.bot + '）；本方案优先多用资料，保留 ' + res.keep + ' 组。</div>';
-  }
-  if (ref) fillCmp(ref);
-  else if (cmpBox) setTimeout(function () {
-    if (_faultCache.sig !== sig) return;   // 期间资料变了就作废
-    const r2 = faultSolve(gs, "gap");      // 对照：只求差最大（会用掉更少资料）
-    _faultCache.ref = r2;
-    if (_faultCache.sig === sig) fillCmp(r2);
-  }, 30);
-}
-
-/* ===== 断层生肖对错趋势：每期用当天九肖资料现算断层最多/最少肖，特码开中即错 =====
-   与九肖/杀肖资料完全独立：不读 mark、不写 store，全按当天资料＋开奖特码现算，缓存按资料签名失效。 */
-let _faultTrendCache = {};
-function faultTrendOfDay(store, day) {
-  const seen = {}, gs = [];
-  (store || loadData()).forEach(g => {
-    if (Number(g.cat) !== 9) return;
-    if (!sameDayKey(g.dateFull || g.date || "", day)) return;
-    const k = pickKey(g.name, 9);
-    if (seen[k]) return;
-    seen[k] = 1; gs.push(g);
-  });
-  if (!gs.length) return null;
-  const sig = day + "|" + gs.map(g => g.name + ":" + (g.key || (g.zs || []).join(""))).join(",");
-  if (_faultTrendCache[sig]) return _faultTrendCache[sig];
-  let res = null;
-  if (sameDayKey(day, activeFull) && _faultCache.sig === sig) res = _faultCache.res; // 复用断层卡已算结果
-  if (!res) res = faultSolve(gs, "keep");
-  if (!res) return null;
-  const cnt = res.cnt, mx = Math.max.apply(null, cnt), mn = Math.min.apply(null, cnt);
-  const maxZis = mx === mn ? [] : ZODIACS.filter((z, i) => cnt[i] === mx);
-  const minZis = mx === mn ? [] : ZODIACS.filter((z, i) => cnt[i] === mn);
-  const zs = [];
-  maxZis.concat(minZis).forEach(z => { if (zs.indexOf(z) < 0) zs.push(z); });
-  const out = { zs: zs, maxZis: maxZis, minZis: minZis, keep: res.keep, n: res.n };
-  _faultTrendCache[sig] = out;
-  return out;
-}
-function renderFaultTrend(store, draws) {
-  const card = document.getElementById("faultTrackCard");
-  const box = document.getElementById("faultTrendBox");
-  if (!card || !box) return;
-  draws = draws || loadDraws();
-  const jx = (store || loadData()).filter(g => Number(g.cat) === 9);
-  if (!jx.length) { card.style.display = "none"; box.innerHTML = ""; return; }
-  card.style.display = "";
-  const dateTs = {};
-  jx.forEach(g => { const d = dayKey(g); if (!d) return; if (!dateTs[d] || (g.ts||0) < dateTs[d]) dateTs[d] = g.ts || 0; });
-  const dates = Object.keys(dateTs).sort((a, b) => (fullDateTs(a) || dateTs[a]) - (fullDateTs(b) || dateTs[b]));
-  const years = {};
-  dates.forEach(d => { const m = d.match(/(\d+)年/); if (m) years[m[1]] = 1; });
-  const crossYear = Object.keys(years).length > 1;
-  // 每天：有开奖且当天演算出断层肖才判定；特码命中断层肖 → no(错)，否则 ok(对)
-  const dayMap = {};
-  dates.forEach(d => {
-    const win = draws[d];
-    if (!win) return;
-    const ft = faultTrendOfDay(store, d);
-    if (!ft || !ft.zs.length) return;
-    dayMap[d] = { mark: ft.zs.indexOf(win) >= 0 ? "no" : "ok", ft: ft, win: win };
-  });
-  const markFn = o => o ? o.mark : "";
-  let html = "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>对（特码没开中断层肖）</span>" +
-    "<span><i style='background:var(--red)'></i>错（特码开中断层肖）</span>" +
-    "<span><i style='background:#e3e6ee'></i>当天无资料/未开奖</span></div>";
-  const rows = dates.filter(d => dayMap[d]);
-  if (!rows.length) {
-    html += "<div class='empty' style='padding:8px 0'>还没有已开奖判定的断层生肖，确认开奖后会自动显示在这里</div>";
-    box.innerHTML = html;
-    return;
-  }
-  html += "<div class='draw-hint'>每个小格＝一天，色块下方标着日期，从左到右按日期先后；点名字展开每天明细。</div>";
-  const okN = rows.filter(d => dayMap[d].mark === "ok").length;
-  const noN = rows.filter(d => dayMap[d].mark === "no").length;
-  const decided = okN + noN;
-  const rate = decided ? Math.round(okN / decided * 100) : null;
-  const rateColor = rate === null ? "var(--sub)" : rate >= 50 ? "#2e9e5b" : "var(--red)";
-  const r10 = recentRate(dayMap, dates, markFn, 10);
-  const rate10Color = r10.rate === null ? "var(--sub)" : r10.rate >= 50 ? "#2e9e5b" : "var(--red)";
-  const rateHtml = "<span class='draw-rate' title='近10期（实际" + r10.n + "期）：对 " + r10.ok + " ÷ " + r10.n + " = " + (r10.rate === null ? "暂无判定" : r10.rate + "%") + "；总胜率：对 " + okN + " ÷ " + decided + " = " + (rate === null ? "暂无判定" : rate + "%") + "'>" +
-    "<span class='r10-label'>近10期</span><span class='r10-val' style='color:" + rate10Color + "'>" + (r10.rate === null ? "—" : r10.rate + "%") + "</span>" +
-    "<span class='r-sep'>|</span><span class='rtot-label'>总</span><span class='rtot-val' style='color:" + rateColor + "'>" + (rate === null ? "—" : rate + "%") + "</span><small>对" + okN + "错" + noN + "</small></span>";
-  const _hot5 = hotStreak5(dayMap, dates, markFn);
-  const _todayMiss = todayMissOf(dayMap, markFn);
-  const blks = rows.map(d => {
-    const e = dayMap[d];
-    const tip = d + "：" + (e.mark === "ok" ? "对" : "错") + "（开奖" + e.win + "，断层肖 " + e.ft.zs.join("、") + "）";
-    const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
-    let label = d;
-    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
-    return "<span class='draw-blk-cell' title='" + esc(tip) + "'><span class='draw-blk " + (e.mark === "ok" ? "ok" : "no") + "'></span><span class='draw-date'>" + label + "</span></span>";
-  }).join("");
-  html += "<div class='draw-card'>" +
-    "<div class='draw-card-head'>" +
-    "<span class='draw-name'>" +
-    (_todayMiss ? "<span class='today-miss-badge' title='最近一期判定为错（火已熄火）'><svg class='tm-fire' viewBox='0 0 28 28'><g class='tm-smoke'><path d='M13 8 C11.5 5.5 14.5 4 13 1.5' fill='none' stroke='#8496ab' stroke-width='1.9' stroke-linecap='round'/><path d='M17.5 8.5 C16.3 6.5 18.5 5 17.5 3' fill='none' stroke='#a6b4c5' stroke-width='1.5' stroke-linecap='round'/></g><path d='M14 9 C17 12 19.5 14.5 19.5 18.2 C19.5 21.4 17 24 14 24 C11 24 8.5 21.4 8.5 18.2 C8.5 15.8 10.2 13.8 11 12 C11.4 13.6 12.7 13.5 12.8 12 C12.9 10.8 13.5 9.8 14 9 Z' fill='#b9c5d3' stroke='#8797a9' stroke-width='1'/><path class='tm-ember' d='M14 16.5 C15.3 18 16 19.3 16 20.6 C16 22 15.1 23 14 23 C12.9 23 12 22 12 20.6 C12 19.3 12.7 18 14 16.5 Z' fill='#e57373'/><ellipse cx='14' cy='24.8' rx='7' ry='1.6' fill='#c5d0dc'/></svg>熄火</span>" : (_hot5 ? "<span class='hot5-badge'><span class='hot5-fire'>🔥</span>5连准</span>" : "")) +
-    "<span class='fault-badge'><span class='fb-bolt'>⚡</span>断层生肖</span>" +
-    "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
-    "</div><div class='draw-blks'>" + blks + "</div>";
-  const detail = rows.map(d => {
-    const e = dayMap[d];
-    return d + " " + (e.mark === "ok" ? "✅对" : "❌错") + "（开奖" + e.win + "；断层肖：" + e.ft.zs.join("、") + "，其中最多" + e.ft.maxZis.join("、") + "、最少" + e.ft.minZis.join("、") + "）";
-  }).join("　");
-  const detailRate = " · 准确率 " + (rate === null ? "暂无判定" : rate + "%（对" + okN + "/错" + noN + "，未开奖" + (rows.length - decided) + "期不计）");
-  html += "<div class='draw-detail' style='display:none'>共 " + rows.length + " 天" + detailRate + "：" + detail + "</div>";
-  html += "</div>";
-  html += "<div style='text-align:center;padding:6px 0 2px'><span class='trend-collapse-all' onclick=\"toggleTrendFold('faultTrendFold')\">全部收起</span></div>";
-  box.innerHTML = html;
-}
-
 function renderDrawAll(store) {
   try { updateFeaturedCounts(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
@@ -4776,8 +4343,6 @@ function renderDrawAll(store) {
   if (_dc) _dc.style.display = store.some(g => g.cat === 9) ? "" : "none";
   renderDrawButtons();
   renderDrawTrend(store, loadDraws());
-  try { renderFaultCard(store); } catch (e) {}
-  try { renderFaultTrend(store, loadDraws()); } catch (e) {}
 }
 let drawView = "grid"; // "grid" 折行网格 | "month" 月度汇总
 function setDrawView(v) {
