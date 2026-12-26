@@ -573,6 +573,13 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .trend-fold[open] summary::after{content:" ▴";}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
 .fold-h2 .fold-ttl{flex:0 0 100%;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.fold-h2 .fold-stat-row{flex:0 0 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.stat-pill{display:inline-flex;align-items:center;border-radius:10px;padding:2px 10px;line-height:1.5;font-size:12px;font-weight:800;white-space:nowrap;}
+.stat-pill.feat{color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;}
+.stat-pill.total{color:#3d5a80;background:#eef3f9;border:1px solid #cddbe9;font-size:11.5px;font-weight:700;}
+.stat-pill .comma{color:#9aa0ab;margin:0 2px;font-weight:600;}
+.stat-pill .wrong{color:#d32f2f;font-weight:900;}
+.stat-pill.total .wrong{color:#c62828;}
 .fold-h2:hover{opacity:.82;}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
@@ -715,7 +722,7 @@ header{position:relative;z-index:2;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选 0 条</span><span id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#c0392b;background:#fdeaea;border:1px solid #f2c0c0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选错 0 条</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
@@ -725,7 +732,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选 0 条</span><span id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#c0392b;background:#fdeaea;border:1px solid #f2c0c0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选错 0 条</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="killTrendFold">
       <div class="hint" style="margin-top:8px">点某个杀一肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
@@ -734,7 +741,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀二肖对错趋势（全年色块图）：只统计杀二肖 -->
   <div class="card" id="kill2TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选 0 条</span><span id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#c0392b;background:#fdeaea;border:1px solid #f2c0c0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选错 0 条</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill2TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀二肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill2TrendBox" style="margin-top:8px;"></div>
@@ -743,7 +750,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀三肖对错趋势（独立，全年色块图）：模板与杀肖趋势完全一致，只统计杀三肖本身 -->
   <div class="card" id="kill3TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选 0 条</span><span id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数" style="display:inline-block;font-size:12px;font-weight:800;color:#c0392b;background:#fdeaea;border:1px solid #f2c0c0;border-radius:10px;padding:1px 8px;line-height:1.5;white-space:nowrap">精选错 0 条</span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill3TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀三肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill3TrendBox" style="margin-top:8px;"></div>
@@ -1834,15 +1841,28 @@ function updateFeaturedCounts() {
   const b = document.getElementById("favCountKill"), b2 = document.getElementById("favCountKill2"), c3 = document.getElementById("favCountKill3");
   const w9 = document.getElementById("wrongCount9");
   const wk1 = document.getElementById("wrongCountKill"), wk2 = document.getElementById("wrongCountKill2"), wk3 = document.getElementById("wrongCountKill3");
+  const t9 = document.getElementById("totalCount9"), tw9 = document.getElementById("totalWrong9");
+  const tk1 = document.getElementById("totalCountKill"), tk2 = document.getElementById("totalCountKill2"), tk3 = document.getElementById("totalCountKill3");
+  const tkw1 = document.getElementById("totalWrongKill"), tkw2 = document.getElementById("totalWrongKill2"), tkw3 = document.getElementById("totalWrongKill3");
   const d9 = dayCount9(), dk1 = dayCountKill(1), dk2 = dayCountKill(2), dk3 = dayCountKill(3);
-  if (a) a.textContent = "精选 " + d9.featured + " 条";
-  if (b) b.textContent = "精选 " + dk1.featured + " 条";
-  if (b2) b2.textContent = "精选 " + dk2.featured + " 条";
-  if (c3) c3.textContent = "精选 " + dk3.featured + " 条";
-  if (w9) w9.textContent = "精选错 " + todayWrong9().featured + " 条";
-  if (wk1) wk1.textContent = "精选错 " + todayWrongKill(1).featured + " 条";
-  if (wk2) wk2.textContent = "精选错 " + todayWrongKill(2).featured + " 条";
-  if (wk3) wk3.textContent = "精选错 " + todayWrongKill(3).featured + " 条";
+  const w9r = todayWrong9(), wk1r = todayWrongKill(1), wk2r = todayWrongKill(2), wk3r = todayWrongKill(3);
+  if (a) a.textContent = "精选资料 " + d9.featured + " 条";
+  if (b) b.textContent = "精选资料 " + dk1.featured + " 条";
+  if (b2) b2.textContent = "精选资料 " + dk2.featured + " 条";
+  if (c3) c3.textContent = "精选资料 " + dk3.featured + " 条";
+  if (w9) w9.textContent = "错 " + w9r.featured + " 条";
+  if (wk1) wk1.textContent = "错 " + wk1r.featured + " 条";
+  if (wk2) wk2.textContent = "错 " + wk2r.featured + " 条";
+  if (wk3) wk3.textContent = "错 " + wk3r.featured + " 条";
+  // 第二行：最近一期全部资料条数，其中判错（熄火）条数
+  if (t9) t9.textContent = "总资料 " + d9.total + " 条";
+  if (tk1) tk1.textContent = "总资料 " + dk1.total + " 条";
+  if (tk2) tk2.textContent = "总资料 " + dk2.total + " 条";
+  if (tk3) tk3.textContent = "总资料 " + dk3.total + " 条";
+  if (tw9) tw9.textContent = "错 " + w9r.total + " 条";
+  if (tkw1) tkw1.textContent = "错 " + wk1r.total + " 条";
+  if (tkw2) tkw2.textContent = "错 " + wk2r.total + " 条";
+  if (tkw3) tkw3.textContent = "错 " + wk3r.total + " 条";
 }
 
 function tierName(cat) {
