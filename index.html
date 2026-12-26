@@ -581,6 +581,25 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .stat-pill .wrong{color:#d32f2f;font-weight:900;}
 .stat-pill.total .wrong{color:#c62828;}
 .fold-h2:hover{opacity:.82;}
+.fault-meta{font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.6}
+.fault-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fault-cell{border-radius:12px;padding:10px 8px;text-align:center;border:1.5px solid}
+.fault-cell.max{background:linear-gradient(180deg,#fff8e6,#ffefc9);border-color:#f0c96a}
+.fault-cell.min{background:linear-gradient(180deg,#eef4ff,#e2ecff);border-color:#b9cdf2}
+.fault-cell .fc-lab{font-size:11px;font-weight:800}
+.fault-cell.max .fc-lab{color:#a4760a}
+.fault-cell.min .fc-lab{color:#2c4f8f}
+.fault-cell .fc-zi{font-size:26px;font-weight:900;line-height:1.2}
+.fault-cell.max .fc-zi{color:#c77c00}
+.fault-cell.min .fc-zi{color:#2c4f8f}
+.fault-cell .fc-cnt{font-size:13px;font-weight:800;color:#333}
+.fault-cell .fc-gap{font-size:11px;color:var(--sub);margin-top:2px}
+.fault-plan{margin-top:10px;padding:9px 11px;border-radius:10px;background:#f7f8fa;border:1px solid var(--line);font-size:12.5px;line-height:1.75}
+.fault-plan b{color:var(--brand)}
+.fault-plan .fc-rm{color:var(--sub)}
+.fault-dist{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.7}
+.fault-warn{font-size:12px;color:#a03028;background:#fdecea;border:1px solid #f3c2bd;border-radius:9px;padding:8px 10px;margin-top:8px}
+.fault-check{font-size:11.5px;color:#4f7d58;margin-top:8px;line-height:1.6}
 
 .datebar{background:#f8f9fc;border-color:#e9ecf3;border-radius:10px;padding:7px 9px;gap:6px;}
 .datebar input[type=date]{width:132px;flex:0 0 132px;background:#fff;border:1px solid #e6e9f1;border-radius:6px;padding:2px 5px;font-size:16px;}
@@ -728,6 +747,12 @@ header{position:relative;z-index:2;}
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
     </div>
+  </div>
+
+  <!-- 九肖断层演算：按当前归属日期的九肖资料自动找两头断层搭配 -->
+  <div class="card" id="faultCard" style="display:none;">
+    <h2>⚡ 九肖断层演算</h2>
+    <div id="faultBox"></div>
   </div>
 
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
@@ -4325,6 +4350,311 @@ function confirmDraw() {
   runStats();
   renderDrawAll(loadData());
 }
+/* ===== 九肖断层演算：按当前归属日期录入的九肖资料，自动算「断层最多 / 断层最少」的搭配 =====
+   只看资料本身（忽略对错符号）；组数、生肖每天在变，所以每次渲染都按当天数据现算，不是写死的。
+   目标：让「最多 - 第2多」和「倒数第2少 - 最少」两个断层都 ≥4；达到 4 的前提下尽量多保留组；
+   实在达不到 4，就给出最佳断层搭配。 */
+let _faultCache = { sig: "", res: null };
+
+function faultDayGroups(store) {
+  const seen = {}, out = [];
+  (store || loadData()).forEach(g => {
+    if (Number(g.cat) !== 9) return;
+    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return;
+    const k = pickKey(g.name, 9);
+    if (seen[k]) return;
+    seen[k] = 1; out.push(g);
+  });
+  return out;
+}
+
+function faultSolve(groups, mode) {
+  /* 目标：
+     mode "gap"（默认）→ 断层差越大越好：先把「最多-第2多」和「倒数第2-最少」里较小的那个拉到最大，
+                          同差再比两边差的和更大（顶、底都尽量大），最后才比保留组数；
+     mode "ge4"        → 只要求差≥4，在达到差4的前提下尽量多保留组（仅作对照参考）。
+     每次都是拿当天资料现算：按 12 肖出现次数实算，不是写死的答案。 */
+  const n = groups.length;
+  if (!n) return null;
+  const idx = {};
+  ZODIACS.forEach((z, i) => idx[z] = i);
+  const bits = groups.map(g => {
+    const a = [];
+    (g.zs || []).forEach(z => { if (idx[z] !== undefined) a.push(idx[z]); });
+    return a;
+  });
+  function gaps(cnt) {
+    let mx1 = -1, mx2 = -1, mn1 = 1e9, mn2 = 1e9, ziMax = -1, ziMin = -1;
+    for (let i = 0; i < 12; i++) {
+      const v = cnt[i];
+      if (v > mx1) { mx2 = mx1; mx1 = v; ziMax = i; } else if (v > mx2) mx2 = v;
+      if (v < mn1) { mn2 = mn1; mn1 = v; ziMin = i; } else if (v < mn2) mn2 = v;
+    }
+    return { top: mx1 - mx2, bot: mn2 - mn1, mx1: mx1, mx2: mx2, mn1: mn1, mn2: mn2, ziMax: ziMax, ziMin: ziMin };
+  }
+  /* 热循环里用的评分（不分配数组、不排序，跑得快） */
+  function score(cnt, c) {
+    let a = -1, b = -1, x = 1e9, y = 1e9;
+    for (let j = 0; j < 12; j++) {
+      const v = cnt[j];
+      if (v > a) { b = a; a = v; } else if (v > b) b = v;
+      if (v < x) { y = x; x = v; } else if (v < y) y = v;
+    }
+    const top = a - b, bot = y - x, g = top < bot ? top : bot;
+    if (mode === "gap") return g * 100000 + (top + bot) * 100 + c;
+    /* 默认（keep）：优先用最多的资料 —— 保留组数最多（前提顶差、底差都 ≥4），同组数再比差更大 */
+    return g >= 4 ? 1000000 + c * 100 + g * 10 + (top + bot) : g * 1000 + c;
+  }
+  let verifyScore = score;   // 收尾自检用的目标（gap 模式在下面换成 score2）
+  let bestSel = null, bestScore = -Infinity;
+  if (n <= 18) {
+    /* 组数不多：格雷码全枚举（2^n），结果 100% 是全局最优，不靠搜索碰运气 */
+    const cnt = new Array(12).fill(0);
+    const sel = new Array(n).fill(false);
+    let c = 0, prev = 0;
+    const total = 1 << n;
+    for (let k = 0; k < total; k++) {
+      const gray = k ^ (k >> 1);
+      if (k > 0) {
+        const diff = gray ^ prev, i = 31 - Math.clz32(diff & -diff);
+        if (gray & diff) { sel[i] = true; c++; for (const z of bits[i]) cnt[z]++; }
+        else { sel[i] = false; c--; for (const z of bits[i]) cnt[z]--; }
+      }
+      const sc = score(cnt, c);
+      if (sc > bestScore) { bestScore = sc; bestSel = sel.slice(); }
+      prev = gray;
+    }
+  } else {
+    /* 组数多：多路退火（含随机先砍一批的起点，避免困在全选附近）+ 局部收尾 */
+    let seed = 20261226;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    /* 主目标（keep）：16 路退火；对照目标（gap，只求差最大）：48 路、起始温度更高，覆盖更多盆地 */
+    const isGap = (mode === "gap");
+    const RESTARTS = isGap ? 48 : 16, ITERS = isGap ? 10000 : 12000, T0 = isGap ? 150 : 120;
+    const DROPS = [0, 0.12, 0.25, 0.4, 0.55];
+    for (let r = 0; r < RESTARTS; r++) {
+      const sel = new Array(n).fill(true);
+      const cnt = new Array(12).fill(0);
+      let c = n;
+      for (let i = 0; i < n; i++) for (const z of bits[i]) cnt[z]++;
+      const drop = DROPS[r % DROPS.length];
+      if (drop > 0) {
+        for (let i = 0; i < n; i++) if (rnd() < drop) { sel[i] = false; c--; for (const z of bits[i]) cnt[z]--; }
+      }
+      let curScore = score(cnt, c);
+      if (curScore > bestScore) { bestScore = curScore; bestSel = sel.slice(); }
+      for (let it = 0; it < ITERS; it++) {
+        const i = (rnd() * n) | 0;
+        const on = sel[i];
+        const b = bits[i], sg = on ? -1 : 1;
+        for (const z of b) cnt[z] += sg;
+        sel[i] = !on;
+        const nc = c + sg;
+        const ns = score(cnt, nc);
+        const T = T0 * (1 - it / ITERS) + 3;
+        if (ns >= curScore || rnd() < Math.exp((ns - curScore) / T)) {
+          curScore = ns; c = nc;
+          if (ns > bestScore) { bestScore = ns; bestSel = sel.slice(); }
+        } else {
+          for (const z of b) cnt[z] -= sg;
+          sel[i] = on;
+        }
+      }
+    }
+    let sel = bestSel.slice();
+    const cnt = new Array(12).fill(0);
+    let c = 0;
+    for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
+    let cur = score(cnt, c);
+    for (let pass = 0; pass < 40; pass++) {
+      let improved = false;
+      for (let i = 0; i < n; i++) if (!sel[i]) {
+        for (const z of bits[i]) cnt[z]++;
+        const sc = score(cnt, c + 1);
+        if (sc > cur) { sel[i] = true; c++; cur = sc; improved = true; }
+        else for (const z of bits[i]) cnt[z]--;
+      }
+      if (improved) continue;
+      let swapped = false;
+      for (let i = 0; i < n && !swapped; i++) if (!sel[i]) {
+        for (const z of bits[i]) cnt[z]++;
+        for (let j = 0; j < n && !swapped; j++) if (sel[j]) {
+          for (const z of bits[j]) cnt[z]--;
+          const sc = score(cnt, c);
+          if (sc > cur) { sel[i] = true; sel[j] = false; cur = sc; swapped = true; improved = true; }
+          else for (const z of bits[j]) cnt[z]++;
+        }
+        if (!swapped) for (const z of bits[i]) cnt[z]--;
+      }
+      if (!improved) break;
+    }
+    bestSel = sel;
+  }
+  if (mode === "gap") {
+    /* 第二阶段（仅「差最大」对照模式）：差已经拉到最大后，再尽量多保留组 */
+    let cnt0 = new Array(12).fill(0);
+    for (let i = 0; i < n; i++) if (bestSel[i]) for (const z of bits[i]) cnt0[z]++;
+    let g0 = gaps(cnt0), targetG = g0.top < g0.bot ? g0.top : g0.bot;
+    function score2(cnt, c) {
+      let a = -1, b = -1, x = 1e9, y = 1e9;
+      for (let j = 0; j < 12; j++) {
+        const v = cnt[j];
+        if (v > a) { b = a; a = v; } else if (v > b) b = v;
+        if (v < x) { y = x; x = v; } else if (v < y) y = v;
+      }
+      const top = a - b, bot = y - x, g = top < bot ? top : bot;
+      /* 达标只看保留组数（越大越好）；差一下来就按缺口扣 100，退火允许偶尔跨过去再回来 */
+      return (g >= targetG ? 0 : -(targetG - g)) * 1000 + c;
+    }
+    verifyScore = score2;
+    let sd = 20261227;
+    const rnd2 = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    const R2 = 8, I2 = 8000, T2 = 250;
+    let _c0 = 0; for (let i = 0; i < n; i++) if (bestSel[i]) _c0++;
+    let b2 = bestSel.slice(), bs2 = score2(cnt0, _c0);   // 先用第一阶段（已达标）的方案占住最优
+    for (let r = 0; r < R2; r++) {
+      const sel = bestSel.slice();
+      const cnt = new Array(12).fill(0);
+      let c = 0;
+      for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
+      if (r > 0) {
+        const p = 0.1 + 0.25 * rnd2();
+        for (let i = 0; i < n; i++) if (rnd2() < p) { sel[i] = !sel[i]; const sg = sel[i] ? 1 : -1; c += sg; for (const z of bits[i]) cnt[z] += sg; }
+      }
+      let cur2 = score2(cnt, c);
+      for (let it = 0; it < I2; it++) {
+        const i = (rnd2() * n) | 0;
+        const on = sel[i], b = bits[i], sg = on ? -1 : 1;
+        for (const z of b) cnt[z] += sg;
+        sel[i] = !on;
+        const nc = c + sg;
+        const ns = score2(cnt, nc);
+        const T = T2 * (1 - it / I2) + 3;
+        if (ns >= cur2 || rnd2() < Math.exp((ns - cur2) / T)) {
+          cur2 = ns; c = nc;
+          if (ns > bs2) { bs2 = ns; b2 = sel.slice(); }
+        } else { for (const z of b) cnt[z] -= sg; sel[i] = on; }
+      }
+    }
+    if (b2) {
+      const sel = b2.slice();
+      const cnt = new Array(12).fill(0);
+      let c = 0;
+      for (let i = 0; i < n; i++) if (sel[i]) { c++; for (const z of bits[i]) cnt[z]++; }
+      let cur = score2(cnt, c);
+      for (let pass = 0; pass < 6; pass++) {
+        let improved = false;
+        for (let i = 0; i < n; i++) if (!sel[i]) {
+          for (const z of bits[i]) cnt[z]++;
+          const sc = score2(cnt, c + 1);
+          if (sc > cur) { sel[i] = true; c++; cur = sc; improved = true; }
+          else for (const z of bits[i]) cnt[z]--;
+        }
+        if (improved) continue;
+        /* 再试一换一（去一组、补一组），同差下把保留组数抠到最多 */
+        let sw = false;
+        for (let i = 0; i < n && !sw; i++) if (!sel[i]) {
+          for (const z of bits[i]) cnt[z]++;
+          for (let j = 0; j < n && !sw; j++) if (sel[j]) {
+            for (const z of bits[j]) cnt[z]--;
+            const sc = score2(cnt, c);
+            if (sc > cur) { sel[i] = true; sel[j] = false; cur = sc; sw = true; improved = true; }
+            else for (const z of bits[j]) cnt[z]++;
+          }
+          if (!sw) for (const z of bits[i]) cnt[z]--;
+        }
+        if (!improved) break;
+      }
+      bestSel = sel;
+    }
+  }
+  const fin = new Array(12).fill(0); let keep = 0; const removed = [];
+  for (let i = 0; i < n; i++) {
+    if (bestSel[i]) { keep++; for (const z of bits[i]) fin[z]++; }
+    else removed.push(groups[i].name);
+  }
+  const all = new Array(12).fill(0);
+  for (let i = 0; i < n; i++) for (const z of bits[i]) all[z]++;
+  /* 收尾自检：n<=18 是穷举出来的，天然最优；再大就现查一遍——单个加回、单个剔除、一换一，都没有更优的 */
+  let verified = (n <= 18);
+  if (!verified) {
+    const cnt2 = fin.slice(); let c2 = keep;
+    const cur2 = verifyScore(cnt2, c2);
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) {
+      const sg = bestSel[i] ? -1 : 1;
+      for (const z of bits[i]) cnt2[z] += sg;
+      if (verifyScore(cnt2, c2 + sg) > cur2) ok = false;
+      for (const z of bits[i]) cnt2[z] -= sg;
+    }
+    if (ok && n <= 160) {
+      for (let i = 0; i < n && ok; i++) if (!bestSel[i]) {
+        for (const z of bits[i]) cnt2[z]++;
+        for (let j = 0; j < n; j++) if (bestSel[j]) {
+          for (const z of bits[j]) cnt2[z]--;
+          if (verifyScore(cnt2, c2) > cur2) ok = false;
+          for (const z of bits[j]) cnt2[z]++;
+          if (!ok) break;
+        }
+        for (const z of bits[i]) cnt2[z]--;
+      }
+    }
+    verified = ok;
+  }
+  return { n: n, keep: keep, removed: removed, cnt: fin, gaps: gaps(fin), fullGaps: gaps(all), fullCnt: all, verified: verified, exact: (n <= 18) };
+}
+
+function renderFaultCard(store) {
+  const card = document.getElementById("faultCard");
+  if (!card) return;
+  const box = document.getElementById("faultBox");
+  const gs = faultDayGroups(store);
+  if (!gs.length) { card.style.display = "none"; return; }
+  card.style.display = "";
+  const sig = activeFull + "|" + gs.map(g => g.name + ":" + (g.key || (g.zs || []).join(""))).join(",");
+  let res, ref;
+  if (_faultCache.sig === sig) { res = _faultCache.res; ref = _faultCache.ref; }
+  else {
+    res = faultSolve(gs, "keep");  // 主结果：优先用最多的资料，再让断层差最大
+    ref = null;                    // 对照（只求差最大）较费时，放到画完卡再补算
+    _faultCache = { sig: sig, res: res, ref: null };
+  }
+  const g = res.gaps, fg = res.fullGaps;
+  const maxGap = Math.min(g.top, g.bot);
+  const ok = g.top >= 4 && g.bot >= 4;
+  const maxZi = ZODIACS[g.ziMax], minZi = ZODIACS[g.ziMin];
+  let h = '<div class="fault-meta">按当前归属日期 <b>' + esc(activeFull) + '</b> 的 <b>' + res.n + '</b> 组九肖自动演算（忽略对错符号，只认资料；优先用最多的资料，再比断层差最大）</div>';
+  h += '<div class="fault-grid">' +
+    '<div class="fault-cell max"><div class="fc-lab">断层最多</div><div class="fc-zi">' + maxZi + '</div><div class="fc-cnt">' + g.mx1 + ' 次</div><div class="fc-gap">比第 2 名多 ' + g.top + ' 次</div></div>' +
+    '<div class="fault-cell min"><div class="fc-lab">断层最少</div><div class="fc-zi">' + minZi + '</div><div class="fc-cnt">' + g.mn1 + ' 次</div><div class="fc-gap">比倒数第 2 名少 ' + g.bot + ' 次</div></div>' +
+    '</div>';
+  h += '<div class="fault-plan">搭配方案：保留 <b>' + res.keep + ' 组</b> / 共 ' + res.n + ' 组' +
+    (res.removed.length ? '，剔除 ' + res.removed.length + ' 组：<span class="fc-rm">' + esc(res.removed.join('、')) + '</span>' : '（全部保留即可）') + '</div>';
+  if (!ok) h += '<div class="fault-warn">这批资料最多只能拉到顶差 ' + g.top + '、底差 ' + g.bot + '，达不到 4 次的断层门槛；上面已是「差最大」的搭配（资料组数越多，能拉出的差只会变大或不变）。</div>';
+  h += '<div id="faultCmp"></div>';
+  const arr = ZODIACS.map((z, i) => [z, res.cnt[i]]).sort((a, b) => b[1] - a[1]);
+  h += '<div class="fault-dist">12 肖出现次数（高→低）：' + arr.map(x => x[0] + x[1]).join(' · ') + '</div>';
+  if (res.removed.length) {
+    h += '<div class="fault-dist">全选 ' + res.n + ' 组时顶差 ' + fg.top + '、底差 ' + fg.bot + '；按上表剔除后 → 顶差 ' + g.top + '、底差 ' + g.bot + '</div>';
+  }
+  if (res.exact) h += '<div class="fault-check">✓ 已穷举全部 ' + (1 << res.n) + ' 种留/删搭配，此结果确为最优</div>';
+  else if (res.verified) h += '<div class="fault-check">✓ 已复核：保留的 ' + res.keep + ' 组重新点数与上表一致；再加一组、减一组、换一组都不会更好</div>';
+  box.innerHTML = h;
+  const cmpBox = document.getElementById("faultCmp");
+  function fillCmp(rf) {
+    if (!cmpBox) return;
+    if (!rf || rf.keep === res.keep) { cmpBox.innerHTML = ""; return; }
+    cmpBox.innerHTML = '<div class="fault-dist">差最大对照：把差拉到 ' + Math.min(rf.gaps.top, rf.gaps.bot) + ' 要只保留 ' + rf.keep + ' 组（顶 ' + rf.gaps.top + '、底 ' + rf.gaps.bot + '）；本方案优先多用资料，保留 ' + res.keep + ' 组。</div>';
+  }
+  if (ref) fillCmp(ref);
+  else if (cmpBox) setTimeout(function () {
+    if (_faultCache.sig !== sig) return;   // 期间资料变了就作废
+    const r2 = faultSolve(gs, "gap");      // 对照：只求差最大（会用掉更少资料）
+    _faultCache.ref = r2;
+    if (_faultCache.sig === sig) fillCmp(r2);
+  }, 30);
+}
+
 function renderDrawAll(store) {
   try { updateFeaturedCounts(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
@@ -4332,6 +4662,7 @@ function renderDrawAll(store) {
   if (_dc) _dc.style.display = store.some(g => g.cat === 9) ? "" : "none";
   renderDrawButtons();
   renderDrawTrend(store, loadDraws());
+  try { renderFaultCard(store); } catch (e) {}
 }
 let drawView = "grid"; // "grid" 折行网格 | "month" 月度汇总
 function setDrawView(v) {
