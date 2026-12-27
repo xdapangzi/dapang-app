@@ -6579,11 +6579,13 @@ try { openMismatchModal(); } catch (e) {}
 // 一进 APP：若今天少了昨天给过的资料，弹窗提醒（除非已点「今天没给」）；稍延后，避免与今日提示同时抢屏
 setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } catch (e) {} } }, 950);
 
-/* ==================== 弹出层：一键缩放 ====================
+/* ==================== 弹出层：一键缩小 / 放大 ====================
    所有弹出的全屏遮罩窗口（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、
-   改资料、新增资料确认、档次不符、日历…）自动加「缩小」按钮，位置自动避让其他按键：
-   点一下收成右下角一小块、遮罩变透明不再挡主界面；再点「放大」还原原样。 */
+   改资料、新增资料确认、档次不符、日历…）自动加「缩小」按钮，贴在弹窗面板右上角内侧
+   （不压其他按键）：点一下整个窗口隐藏、遮罩变透明不再挡主界面；顶部标题栏空白处
+   出现「放大」按钮（有几个隐藏窗口都算），点一下把隐藏的窗口全部恢复。 */
 (function () {
+  let hiddenOverlays = [];
   function isFullOverlay(el) {
     if (!el || el.nodeType !== 1 || !el.firstElementChild) return false;
     const cs = getComputedStyle(el);
@@ -6599,49 +6601,101 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
     btn.className = "zoom-fab";
     btn.textContent = "缩小";
     btn.setAttribute("aria-label", "缩小弹窗");
-    btn.style.cssText = "position:fixed;bottom:12px;right:12px;z-index:2147483000;padding:6px 10px;border-radius:8px;border:1px solid #cfd5df;background:rgba(255,255,255,.96);color:#2f3947;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;touch-action:manipulation;";
+    btn.style.cssText = "position:fixed;top:12px;right:12px;z-index:2147483000;padding:6px 10px;border-radius:8px;border:1px solid #cfd5df;background:rgba(255,255,255,.96);color:#2f3947;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;touch-action:manipulation;";
     btn.onclick = function (e) { e.stopPropagation(); toggleZoom(ov); };
     ov.appendChild(btn);
-    placeZoomBtn(ov, btn);
-    // 弹窗内容可能稍后渲染，延迟重算一次避让位置（仅放大态）
+    placeZoomInPanel(ov, btn);
+    // 弹窗内容可能稍后渲染，延迟重算一次位置（仅显示态）
     [60, 260].forEach(function (d) {
       setTimeout(function () {
-        if (ov.isConnected && ov.getAttribute("data-zoom") !== "1") placeZoomBtn(ov, btn);
+        if (ov.isConnected && ov.getAttribute("data-zoom") !== "1") placeZoomInPanel(ov, btn);
       }, d);
     });
   }
-  // 自动避让：从几个角落里挑一个不压任何按键的位置
-  const ZOOM_CORNERS = [
-    { bottom: 12, right: 12 }, { bottom: 12, left: 12 },
-    { top: 76, right: 8 }, { top: 76, left: 8 },
-    { top: 380, right: 8 }, { top: 380, left: 8 }
-  ];
-  function placeZoomBtn(ov, btn) {
-    if (!btn) return null;
+  // 显示态：按钮贴在弹窗面板右上角内侧；若与面板内其它按键重叠，向左让位
+  function placeZoomInPanel(ov, btn) {
+    if (!btn) return;
     const panel = ov.firstElementChild;
-    const minimized = ov.getAttribute("data-zoom") === "1";
-    const others = Array.from(document.querySelectorAll("header button"))
-      .concat(Array.from(ov.querySelectorAll("button")).filter(function (x) { return x !== btn; }));
-    let best = ZOOM_CORNERS[0], bestScore = 1e9;
-    ZOOM_CORNERS.forEach(function (c) {
-      btn.style.top = ""; btn.style.bottom = ""; btn.style.left = ""; btn.style.right = "";
-      if (c.top != null) btn.style.top = c.top + "px";
-      if (c.bottom != null) btn.style.bottom = c.bottom + "px";
-      if (c.left != null) btn.style.left = c.left + "px";
-      if (c.right != null) btn.style.right = c.right + "px";
-      const fr = btn.getBoundingClientRect();
-      const hit = function (r) { return r.width > 0 && r.height > 0 && !(r.right < fr.left || r.left > fr.right || r.bottom < fr.top || r.top > fr.bottom); };
-      let score = 0;
-      others.forEach(function (b) { if (hit(b.getBoundingClientRect())) score++; });
-      if (score < bestScore) { bestScore = score; best = c; }
+    if (!panel) return;
+    const pr = panel.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const bw = btn.offsetWidth || 46, bh = btn.offsetHeight || 31;
+    const top = Math.round(pr.top + 8);
+    const maxRight = Math.max(8, Math.round(vw - pr.left - bw - 8));
+    let right = Math.max(8, Math.round(vw - pr.right + 8));
+    const others = Array.from(ov.querySelectorAll("button")).filter(function (x) {
+      return x !== btn && x.getBoundingClientRect().width > 0;
     });
-    btn.style.top = ""; btn.style.bottom = ""; btn.style.left = ""; btn.style.right = "";
-    if (best.top != null) btn.style.top = best.top + "px";
-    if (best.bottom != null) btn.style.bottom = best.bottom + "px";
-    if (best.left != null) btn.style.left = best.left + "px";
-    if (best.right != null) btn.style.right = best.right + "px";
-    ov._zoomCorner = best;
-    return best;
+    const hitAt = function (r) {
+      const l = vw - r - bw, rt = l + bw, t = top, b = top + bh;
+      return others.some(function (x) {
+        const q = x.getBoundingClientRect();
+        return !(q.right < l || q.left > rt || q.bottom < t || q.top > b);
+      });
+    };
+    let best = right;
+    while (right <= maxRight && hitAt(right)) right += 12;
+    if (right <= maxRight) best = right;
+    btn.style.top = top + "px";
+    btn.style.right = best + "px";
+    btn.style.left = "auto";
+    btn.style.bottom = "auto";
+  }
+  // 顶部「放大」按钮：有隐藏的窗口时出现在标题栏空白处
+  const restoreBtn = document.createElement("button");
+  restoreBtn.type = "button";
+  restoreBtn.id = "zoomRestoreBtn";
+  restoreBtn.textContent = "放大";
+  restoreBtn.setAttribute("aria-label", "放大隐藏的窗口");
+  restoreBtn.style.cssText = "position:fixed;display:none;z-index:2147483001;left:120px;top:20px;padding:4px 8px;border-radius:8px;border:1px solid #c62828;background:#fff;color:#c62828;font-size:11.5px;font-weight:800;line-height:1.2;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer;touch-action:manipulation;";
+  restoreBtn.onclick = function (e) {
+    e.stopPropagation();
+    hiddenOverlays.slice().forEach(function (o) { if (o.isConnected) restoreOv(o); });
+    syncRestore();
+  };
+  document.body.appendChild(restoreBtn);
+  function placeRestoreBtn() {
+    const m = document.querySelector("header .hd-main");
+    const a = document.querySelector("header .hd-acts");
+    if (!m || !a) return;
+    const mr = m.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    const avail = ar.left - mr.right;
+    if (avail < 56) { restoreBtn.style.padding = "3px 5px"; restoreBtn.style.fontSize = "10.5px"; }
+    else { restoreBtn.style.padding = "4px 8px"; restoreBtn.style.fontSize = "11.5px"; }
+    const bw = restoreBtn.offsetWidth || 40;
+    if (avail < bw + 4) {
+      // 极窄屏放不下：退到右下角，不压标题与顶部按键
+      restoreBtn.style.left = "auto"; restoreBtn.style.top = "auto";
+      restoreBtn.style.right = "12px"; restoreBtn.style.bottom = "14px";
+      return;
+    }
+    const lo = mr.right + 4, hi = ar.left - 4 - bw;
+    let left = Math.round((lo + hi) / 2);
+    if (hi < lo) left = Math.max(4, Math.round((mr.right + ar.left) / 2 - bw / 2));
+    restoreBtn.style.left = Math.max(4, left) + "px";
+    restoreBtn.style.top = "20px";
+    restoreBtn.style.right = "auto";
+    restoreBtn.style.bottom = "auto";
+  }
+  function syncRestore() {
+    hiddenOverlays = hiddenOverlays.filter(function (o) { return o.isConnected; });
+    if (hiddenOverlays.length) { restoreBtn.style.display = "block"; placeRestoreBtn(); }
+    else { restoreBtn.style.display = "none"; }
+  }
+  function restoreOv(ov) {
+    const panel = ov.firstElementChild;
+    ov.removeAttribute("data-zoom");
+    ov.setAttribute("style", ov._zoomOvStyle || "");
+    if (panel) panel.setAttribute("style", ov._zoomPanelStyle || "");
+    const btn = ov.querySelector(":scope > .zoom-fab");
+    if (btn) {
+      btn.style.display = "";
+      btn.textContent = "缩小";
+      btn.setAttribute("aria-label", "缩小弹窗");
+      placeZoomInPanel(ov, btn);
+    }
+    hiddenOverlays = hiddenOverlays.filter(function (o) { return o !== ov; });
+    try { if (typeof updateMissingAlert === "function") updateMissingAlert(); } catch (e) {}
   }
   function toggleZoom(ov) {
     const panel = ov.firstElementChild;
@@ -6654,37 +6708,20 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
       ov.setAttribute("data-zoom", "1");
       ov.style.background = "transparent";
       ov.style.pointerEvents = "none";
-      ov.style.alignItems = "flex-start";
-      ov.style.justifyContent = "flex-end";
       ov.style.padding = "0";
-      const c = ov._zoomCorner || { bottom: 12, right: 12 };
-      panel.style.position = "fixed";
-      panel.style.top = c.top != null ? (c.top + 40) + "px" : "auto";
-      panel.style.bottom = c.bottom != null ? (c.bottom + 40) + "px" : "auto";
-      panel.style.right = c.right != null ? "12px" : "auto";
-      panel.style.left = c.left != null ? "12px" : "auto";
-      panel.style.width = "min(168px, 44vw)";
-      panel.style.maxWidth = "min(168px, 44vw)";
-      panel.style.maxHeight = "26vh";
-      panel.style.height = "auto";
-      panel.style.minHeight = "0";
-      panel.style.margin = "0";
-      panel.style.overflow = "auto";
-      panel.style.pointerEvents = "auto";
-      panel.style.boxShadow = "0 4px 18px rgba(0,0,0,.28)";
-      panel.style.borderRadius = "10px";
-      panel.style.transform = "none";
-      panel.style.opacity = "1";
-      if (btn) { btn.textContent = "放大"; btn.setAttribute("aria-label", "放大弹窗"); }
+      panel.style.display = "none";
+      if (btn) btn.style.display = "none";
+      if (hiddenOverlays.indexOf(ov) < 0) hiddenOverlays.push(ov);
+      syncRestore();
     } else {
-      ov.removeAttribute("data-zoom");
-      ov.setAttribute("style", ov._zoomOvStyle || "");
-      panel.setAttribute("style", ov._zoomPanelStyle || "");
-      if (btn) { btn.textContent = "缩小"; btn.setAttribute("aria-label", "缩小弹窗"); }
+      restoreOv(ov);
     }
-    // 缩放状态变化后，同步页面里的常驻缺料提醒（放大弹窗时隐藏、缩小/关闭后恢复）
+    // 隐藏/恢复后，同步页面里的常驻缺料提醒（窗口显示时隐藏、隐藏后恢复）
     try { if (typeof updateMissingAlert === "function") updateMissingAlert(); } catch (e) {}
   }
+  window.addEventListener("resize", function () {
+    if (hiddenOverlays.length) placeRestoreBtn();
+  });
   const mo = new MutationObserver(function (muts) {
     muts.forEach(function (m) {
       m.addedNodes.forEach(function (n) {
@@ -6692,6 +6729,7 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
         attachZoom(n);
         if (n.querySelectorAll) n.querySelectorAll("div").forEach(attachZoom);
       });
+      if (m.removedNodes.length) syncRestore();
     });
   });
   mo.observe(document.body, { childList: true });
