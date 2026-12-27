@@ -2484,10 +2484,13 @@ function collectNewMaterials(text) {
   store.forEach(addKnown); kills.forEach(addKnown);
   const out = [], seen = new Set();
   const add = g => {
+    // 只对「九肖、杀一肖、杀二肖、杀三肖」弹新增确认；十肖/十一肖/八肖/杀四肖等其它档位直接录入不打扰
+    const isKill = g.kind === "kill";
+    if (isKill ? !(g.cat >= 1 && g.cat <= 3) : g.cat !== 9) return;
     const id = g.name + "|" + g.cat;
     if (knownIds.has(id) || seen.has(id)) return;
     seen.add(id);
-    out.push({ id: id, name: g.name, cat: g.cat });
+    out.push({ id: id, name: g.name, cat: g.cat, kind: isKill ? "kill" : "" });
   };
   const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
   blocks.forEach(block => {
