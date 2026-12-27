@@ -2681,12 +2681,14 @@ function missingHtml(list) {
 function updateMissingAlert() {
   const list = missingAlertList();
   const box = document.getElementById("missingAlert");
+  const modal = document.getElementById("missingModal");
+  const modalExpanded = !!modal && modal.getAttribute("data-zoom") !== "1";
   if (box) {
-    if (!list.length) { box.style.display = "none"; box.innerHTML = ""; }
+    // 弹窗正开着（未缩小）时，页面里那张常驻提醒先藏起来，避免出现两个一样的窗口
+    if (!list.length || modalExpanded) { box.style.display = "none"; box.innerHTML = ""; }
     else { box.innerHTML = missingHtml(list); box.style.display = "block"; }
   }
   // 弹窗若开着，同步刷新内容；缺料清零则自动关闭
-  const modal = document.getElementById("missingModal");
   if (modal) {
     if (!list.length) modal.remove();
     else {
@@ -2709,11 +2711,13 @@ function showMissingModal() {
   panel.innerHTML = missingHtml(list);
   ov.appendChild(panel);
   document.body.appendChild(ov);
+  try { updateMissingAlert(); } catch (e) {}
 }
 let _missingBootSkip = false; // 启动延迟弹窗尚未触发时，用户已主动处理过就不再补弹
 function closeMissingModal() {
   const ov = document.getElementById("missingModal");
   if (ov) { ov.remove(); _missingBootSkip = true; }
+  try { updateMissingAlert(); } catch (e) {}
 }
 function goAddMissingFromModal() { closeMissingModal(); goAddMissing(); }
 function ignoreMissingFromModal() { closeMissingModal(); ignoreMissingToday(); }
@@ -6577,8 +6581,8 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
 
 /* ==================== 弹出层：一键缩放 ====================
    所有弹出的全屏遮罩窗口（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、
-   改资料、新增资料确认、档次不符、日历…）右上角自动加「缩小」按钮：
-   点一下收成右上角一小块、遮罩变透明不再挡主界面；再点「放大」还原原样。 */
+   改资料、新增资料确认、档次不符、日历…）自动加「缩小」按钮，位置自动避让其他按键：
+   点一下收成右下角一小块、遮罩变透明不再挡主界面；再点「放大」还原原样。 */
 (function () {
   function isFullOverlay(el) {
     if (!el || el.nodeType !== 1 || !el.firstElementChild) return false;
@@ -6595,9 +6599,49 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
     btn.className = "zoom-fab";
     btn.textContent = "缩小";
     btn.setAttribute("aria-label", "缩小弹窗");
-    btn.style.cssText = "position:fixed;top:8px;right:8px;z-index:2147483000;padding:6px 10px;border-radius:8px;border:1px solid #cfd5df;background:rgba(255,255,255,.96);color:#2f3947;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;touch-action:manipulation;";
+    btn.style.cssText = "position:fixed;bottom:12px;right:12px;z-index:2147483000;padding:6px 10px;border-radius:8px;border:1px solid #cfd5df;background:rgba(255,255,255,.96);color:#2f3947;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;touch-action:manipulation;";
     btn.onclick = function (e) { e.stopPropagation(); toggleZoom(ov); };
     ov.appendChild(btn);
+    placeZoomBtn(ov, btn);
+    // 弹窗内容可能稍后渲染，延迟重算一次避让位置（仅放大态）
+    [60, 260].forEach(function (d) {
+      setTimeout(function () {
+        if (ov.isConnected && ov.getAttribute("data-zoom") !== "1") placeZoomBtn(ov, btn);
+      }, d);
+    });
+  }
+  // 自动避让：从几个角落里挑一个不压任何按键的位置
+  const ZOOM_CORNERS = [
+    { bottom: 12, right: 12 }, { bottom: 12, left: 12 },
+    { top: 76, right: 8 }, { top: 76, left: 8 },
+    { top: 380, right: 8 }, { top: 380, left: 8 }
+  ];
+  function placeZoomBtn(ov, btn) {
+    if (!btn) return null;
+    const panel = ov.firstElementChild;
+    const minimized = ov.getAttribute("data-zoom") === "1";
+    const others = Array.from(document.querySelectorAll("header button"))
+      .concat(Array.from(ov.querySelectorAll("button")).filter(function (x) { return x !== btn; }));
+    let best = ZOOM_CORNERS[0], bestScore = 1e9;
+    ZOOM_CORNERS.forEach(function (c) {
+      btn.style.top = ""; btn.style.bottom = ""; btn.style.left = ""; btn.style.right = "";
+      if (c.top != null) btn.style.top = c.top + "px";
+      if (c.bottom != null) btn.style.bottom = c.bottom + "px";
+      if (c.left != null) btn.style.left = c.left + "px";
+      if (c.right != null) btn.style.right = c.right + "px";
+      const fr = btn.getBoundingClientRect();
+      const hit = function (r) { return r.width > 0 && r.height > 0 && !(r.right < fr.left || r.left > fr.right || r.bottom < fr.top || r.top > fr.bottom); };
+      let score = 0;
+      others.forEach(function (b) { if (hit(b.getBoundingClientRect())) score++; });
+      if (score < bestScore) { bestScore = score; best = c; }
+    });
+    btn.style.top = ""; btn.style.bottom = ""; btn.style.left = ""; btn.style.right = "";
+    if (best.top != null) btn.style.top = best.top + "px";
+    if (best.bottom != null) btn.style.bottom = best.bottom + "px";
+    if (best.left != null) btn.style.left = best.left + "px";
+    if (best.right != null) btn.style.right = best.right + "px";
+    ov._zoomCorner = best;
+    return best;
   }
   function toggleZoom(ov) {
     const panel = ov.firstElementChild;
@@ -6613,11 +6657,12 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
       ov.style.alignItems = "flex-start";
       ov.style.justifyContent = "flex-end";
       ov.style.padding = "0";
+      const c = ov._zoomCorner || { bottom: 12, right: 12 };
       panel.style.position = "fixed";
-      panel.style.top = "42px";
-      panel.style.right = "8px";
-      panel.style.bottom = "auto";
-      panel.style.left = "auto";
+      panel.style.top = c.top != null ? (c.top + 40) + "px" : "auto";
+      panel.style.bottom = c.bottom != null ? (c.bottom + 40) + "px" : "auto";
+      panel.style.right = c.right != null ? "12px" : "auto";
+      panel.style.left = c.left != null ? "12px" : "auto";
       panel.style.width = "min(168px, 44vw)";
       panel.style.maxWidth = "min(168px, 44vw)";
       panel.style.maxHeight = "26vh";
@@ -6637,6 +6682,8 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
       panel.setAttribute("style", ov._zoomPanelStyle || "");
       if (btn) { btn.textContent = "缩小"; btn.setAttribute("aria-label", "缩小弹窗"); }
     }
+    // 缩放状态变化后，同步页面里的常驻缺料提醒（放大弹窗时隐藏、缩小/关闭后恢复）
+    try { if (typeof updateMissingAlert === "function") updateMissingAlert(); } catch (e) {}
   }
   const mo = new MutationObserver(function (muts) {
     muts.forEach(function (m) {
