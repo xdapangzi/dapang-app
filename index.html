@@ -2328,7 +2328,8 @@ function renderKillArchive(catFilter) {
 }
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
-function saveInput(silent) {
+// skipIds：可选，完整身份 name|cat 的集合，命中则跳过该行（用于新增资料确认时选 No 的项）
+function saveInput(silent, skipIds) {
   const text = activeInput().value;
   if (!text.trim()) { if (!silent) toast("请先粘贴资料"); return 0; }
   const n2z = buildNum2Z(loadMap());
@@ -2349,6 +2350,7 @@ function saveInput(silent) {
     lines.forEach((line, i) => {
       const kg = parseKillLine(line, store.length + kills.length + i);
       if (kg) {
+        if (skipIds && skipIds.has(kg.name + "|" + kg.cat)) return;
         killChanged = true;
         kg.date = today; kg.dateFull = todayFull; kg.ts = ts + i; kg.batch = batchId; kg.recv = 1;
         const exist = kills.findIndex(s => s.name === kg.name && s.cat === kg.cat && s.key === kg.key && sameDayKey(s.dateFull || s.date, todayFull));
@@ -2400,6 +2402,7 @@ function saveInput(silent) {
       }
       const g = parseLine(line, n2z, store.length + i);
       if (!g) return;
+      if (skipIds && skipIds.has(g.name + "|" + g.cat)) return;
       g.date = today; g.dateFull = todayFull; g.ts = ts + i; g.batch = batchId; g.recv = 1;
       const exist = store.findIndex(s => s.name === g.name && s.cat === g.cat && s.key === g.key && sameDayKey(s.dateFull || s.date, todayFull));
       if (exist >= 0) {
@@ -2439,6 +2442,94 @@ function saveInput(silent) {
   // 录入当场：若有档次不符，立即弹窗列出并允许直接在弹窗里改，点确定即相符
   try { openMismatchModal(); } catch (e) {}
   return added + addedKills;
+}
+
+// ===== 新增资料确认：昨天没有、今天新给的资料，弹窗问「确定新增吗？」 =====
+// 与「昨天有、今天没给」提醒配套：那边防漏，这边防多录/误录新名字。
+// 按完整身份 name|cat 比对前一天（上一期归属日）已存档的资料，命中即视为「昨天没有的新资料」。
+function collectNewMaterials(text) {
+  const n2z = buildNum2Z(loadMap());
+  const store = loadData(), kills = loadKills();
+  const prev = fullDate(new Date(dateFromFull(activeFull).getTime() - 864e5));
+  const knownIds = new Set();
+  const addKnown = g => {
+    const d = g.dateFull || g.date || "";
+    // 昨天已有 + 今天已存档的都算「已知」：只有昨天没有、今天第一次给才算新增
+    if (sameDayKey(d, prev) || sameDayKey(d, activeFull)) knownIds.add(g.name + "|" + g.cat);
+  };
+  store.forEach(addKnown); kills.forEach(addKnown);
+  const out = [], seen = new Set();
+  const add = g => {
+    const id = g.name + "|" + g.cat;
+    if (knownIds.has(id) || seen.has(id)) return;
+    seen.add(id);
+    out.push({ id: id, name: g.name, cat: g.cat });
+  };
+  const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  blocks.forEach(block => {
+    block.split(/\n+/).map(s => s.trim()).filter(Boolean).forEach((line, i) => {
+      const kg = parseKillLine(line, i);
+      if (kg) { add(kg); return; }
+      const g = parseLine(line, n2z, i);
+      if (g) add(g);
+    });
+  });
+  return out;
+}
+function newMaterialLabel(x) {
+  const cn = x.cat === 2 ? "两" : (CN_NUM[x.cat] || x.cat);
+  return x.name + (x.cat <= 3 ? "杀" + cn + "肖" : cn + "肖");
+}
+function confirmNewMaterials(text, onConfirm) {
+  let news = [];
+  try { news = collectNewMaterials(text); } catch (e) {}
+  if (!news.length) { onConfirm(new Set()); return; }
+  const prev = document.getElementById("newMatOverlay");
+  if (prev) prev.remove();
+  const overlay = document.createElement("div");
+  overlay.id = "newMatOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  const Y_ON = "padding:5px 10px;border-radius:6px;border:1px solid #1b7a4b;background:#1b7a4b;color:#fff;font-size:12px;font-weight:700;cursor:pointer";
+  const Y_OFF = "padding:5px 10px;border-radius:6px;border:1px solid #d9dde3;background:#fff;color:#8a94a3;font-size:12px;font-weight:700;cursor:pointer";
+  const N_ON = "padding:5px 10px;border-radius:6px;border:1px solid #c0392b;background:#c0392b;color:#fff;font-size:12px;font-weight:700;cursor:pointer";
+  const N_OFF = "padding:5px 10px;border-radius:6px;border:1px solid #d9dde3;background:#fff;color:#8a94a3;font-size:12px;font-weight:700;cursor:pointer";
+  const paint = row => {
+    const yes = row.getAttribute("data-v") !== "no";
+    row.querySelector(".nm-y").style.cssText = yes ? Y_ON : Y_OFF;
+    row.querySelector(".nm-n").style.cssText = yes ? N_OFF : N_ON;
+  };
+  const rows = news.map((x, i) =>
+    "<div class='nm-row' data-i='" + i + "' data-v='yes' style='display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef0f2'>" +
+      "<span style='flex:1;font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>" + esc(newMaterialLabel(x)) + "</span>" +
+      "<button type='button' class='nm-y' style='" + Y_ON + "'>Yes 新增</button>" +
+      "<button type='button' class='nm-n' style='" + N_OFF + "'>No 不新增</button>" +
+    "</div>").join("");
+  overlay.innerHTML =
+    "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:440px;max-height:85vh;overflow:auto'>" +
+      "<div style='font-weight:800;font-size:15px;color:#1b7a4b;margin-bottom:6px'>＋ 发现 " + news.length + " 组新增资料（昨天没有）</div>" +
+      "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>下面这些是今天新增加的，请逐条确认：<b>Yes＝新增录入，No＝跳过不录</b>。</div>" +
+      "<div style='margin-bottom:8px'><button type='button' id='nmAllYes' style='background:none;border:0;color:#1b7a4b;font-size:12px;font-weight:700;padding:0 8px 0 0;cursor:pointer'>全部 Yes</button>" +
+      "<button type='button' id='nmAllNo' style='background:none;border:0;color:#c0392b;font-size:12px;font-weight:700;padding:0;cursor:pointer'>全部 No</button></div>" +
+      "<div id='nmList' style='max-height:46vh;overflow:auto;margin-bottom:12px'>" + rows + "</div>" +
+      "<div style='text-align:right'>" +
+        "<button class='ghost' id='nmCancel'>取消本次录入</button> " +
+        "<button id='nmOk'>确定录入</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll(".nm-row").forEach(row => {
+    row.querySelector(".nm-y").onclick = () => { row.setAttribute("data-v", "yes"); paint(row); };
+    row.querySelector(".nm-n").onclick = () => { row.setAttribute("data-v", "no"); paint(row); };
+  });
+  document.getElementById("nmAllYes").onclick = () => overlay.querySelectorAll(".nm-row").forEach(r => { r.setAttribute("data-v", "yes"); paint(r); });
+  document.getElementById("nmAllNo").onclick = () => overlay.querySelectorAll(".nm-row").forEach(r => { r.setAttribute("data-v", "no"); paint(r); });
+  document.getElementById("nmCancel").onclick = () => overlay.remove();
+  document.getElementById("nmOk").onclick = () => {
+    const skip = new Set();
+    overlay.querySelectorAll(".nm-row").forEach(r => { if (r.getAttribute("data-v") === "no") skip.add(news[parseInt(r.getAttribute("data-i"), 10)].id); });
+    overlay.remove();
+    onConfirm(skip);
+  };
 }
 
 // ===== 录入当场：档次不符弹窗，列出写错的资料，直接在弹窗里改，点确定即按改对的资料保存 =====
@@ -6225,11 +6316,16 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800);
 }
 // 确认录入：只有点这个按钮，输入框里的资料才写进当天存档
+// 若含昨天没有的新资料，先弹窗确认「确定新增吗？」，点确定才真正存档
 document.getElementById("btnConfirmInput").onclick = () => {
   clearTimeout(autoSaveTimer);
-  if (!activeInput().value.trim()) { toast("请先粘贴资料"); return; }
-  const n = saveInput(true);
-  if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）");
+  const text = activeInput().value;
+  if (!text.trim()) { toast("请先粘贴资料"); return; }
+  confirmNewMaterials(text, (skip) => {
+    const n = saveInput(true, skip);
+    if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (skip.size ? "，跳过 " + skip.size + " 组新增" : ""));
+    else if (skip.size) { setInputText(""); if (mode === "num") previewNum(); toast("已跳过 " + skip.size + " 组新增资料"); }
+  });
 };
 document.getElementById("btnRefresh").onclick = () => {
   // 加时间戳强制绕过缓存，加载最新版；保留在线链接的 sharecode 参数
