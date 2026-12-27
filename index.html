@@ -576,7 +576,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .trend-fold summary::-webkit-details-marker{display:none;}
 .trend-fold summary::after{content:" ▾";font-size:11px;color:#9aa0ab;}
 .trend-fold[open] summary::after{content:" ▴";}
-/* 每日九肖错数记录：按天一行，日期 / 九肖总数 / 错数 */
+/* 每日九肖错数记录：按天一行，日期 / 九肖总数 / 错数；点标题整栏展开/收起 */
 .daily-wrong-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
 .daily-wrong-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;}
 .daily-wrong-row .dw-date{font-weight:700;color:var(--ink,#1f2329);min-width:78px;}
@@ -743,6 +743,15 @@ header{position:relative;z-index:2;}
     <div id="verifyBox"></div>
   </div>
 
+  <!-- 每日九肖错数记录：放在九肖趋势上面，点标题整栏展开/收起 -->
+  <div class="card" id="dailyWrongCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleDailyWrongFold()" title="点标题收起/展开每日错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日九肖错数记录<span id="dailyWrongArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
+    <div id="dailyWrongFold" style="display:none;">
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。</div>
+      <div id="dailyWrongBox" class="daily-wrong-list"></div>
+    </div>
+  </div>
+
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
     <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
@@ -750,11 +759,6 @@ header{position:relative;z-index:2;}
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
-    </div>
-    <div style="margin-top:14px;border-top:1px solid #f0f2f6;padding-top:10px;">
-      <div style="font-size:13px;font-weight:700;color:#1f2329">📅 每日九肖错数记录</div>
-      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。</div>
-      <div id="dailyWrongBox" class="daily-wrong-list"></div>
     </div>
   </div>
 
@@ -1911,8 +1915,11 @@ function tierName(cat) {
 function updateSavedInfo(store) {
   const el = document.getElementById("savedInfo");
   const kills = loadKills();
+  const _has9 = store.some(g => g.cat === 9);
   const _dcCard = document.getElementById("drawCard");
-  if (_dcCard) _dcCard.style.display = store.some(g => g.cat === 9) ? "" : "none";
+  if (_dcCard) _dcCard.style.display = _has9 ? "" : "none";
+  const _dwCard = document.getElementById("dailyWrongCard");
+  if (_dwCard) _dwCard.style.display = _has9 ? "" : "none";
   if (!store.length && !kills.length) { el.textContent = "已保存资料：暂无（粘贴资料会自动录入保存，可分多次追加）"; return; }
   const c = { "九肖":0, "八肖":0, "六七肖":0, "其他":0 };
   store.forEach(g => c[tierName(g.cat)]++);
@@ -4538,8 +4545,11 @@ function confirmDraw() {
 function renderDrawAll(store) {
   try { updateFeaturedCounts(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
+  const _has9 = store.some(g => g.cat === 9);
   const _dc = document.getElementById("drawCard");
-  if (_dc) _dc.style.display = store.some(g => g.cat === 9) ? "" : "none";
+  if (_dc) _dc.style.display = _has9 ? "" : "none";
+  const _dwc = document.getElementById("dailyWrongCard");
+  if (_dwc) _dwc.style.display = _has9 ? "" : "none";
   renderDrawButtons();
   renderDrawTrend(store, loadDraws());
   renderDailyWrong(store);
@@ -4559,7 +4569,8 @@ function renderDailyWrong(store) {
     if (!d) return;
     (byDay[d] = byDay[d] || {})[pickKey(g.name, 9)] = g;
   });
-  const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(a) || 0) - (fullDateTs(b) || 0));
+  // 最近日期在最上面，最原始日期在最下面
+  const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
   const archive = {};
   let html = "";
   dates.forEach(d => {
@@ -4576,6 +4587,15 @@ function renderDailyWrong(store) {
   });
   box.innerHTML = html;
   try { localStorage.setItem(AK("sx_dailyWrong"), JSON.stringify(archive)); } catch (e) {}
+}
+// 点标题整栏展开/收起每日九肖错数记录（默认收起）
+function toggleDailyWrongFold() {
+  const body = document.getElementById("dailyWrongFold");
+  const arrow = document.getElementById("dailyWrongArrow");
+  if (!body) return;
+  const show = body.style.display === "none";
+  body.style.display = show ? "" : "none";
+  if (arrow) arrow.textContent = show ? "▴" : "▾";
 }
 let drawView = "grid"; // "grid" 折行网格 | "month" 月度汇总
 function setDrawView(v) {
