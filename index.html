@@ -613,6 +613,16 @@ header{position:relative;z-index:2;}
 #sideRailL{left:0;}#sideRailR{right:0;}
 .side-rail span{writing-mode:vertical-rl;text-orientation:upright;font-size:12px;font-weight:700;letter-spacing:12px;line-height:12px;padding-top:12px;white-space:nowrap;-webkit-font-smoothing:antialiased;}
 
+/* 弹窗缩小态：收紧头部，避免标题在窄块里竖排 */
+[data-zoom="1"] > div .dc-head { padding: 8px 10px; }
+[data-zoom="1"] > div .dc-head small, [data-zoom="1"] > div .dc-head-acts { display: none; }
+[data-zoom="1"] > div .dc-head b { font-size: 13px; white-space: nowrap; }
+/* 缺料提醒缩小态：按钮不换行、字号收紧 */
+[data-zoom="1"] > div.missing-panel { padding: 10px; }
+[data-zoom="1"] > div.missing-panel button { white-space: nowrap; font-size: 11px; padding: 5px 8px; }
+/* 资料核对缩小态：隐藏长说明，问题行直接露出可改 */
+[data-zoom="1"] > div .mm-desc { display: none; }
+[data-zoom="1"] > div .mm-row { padding: 6px 8px; margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -2008,6 +2018,7 @@ function setActiveDate(full, silent) {
   document.getElementById("dateBarHint").innerHTML = "开奖结果只判这一天的九肖";
   if (!silent) { try { renderDrawAll(loadData()); renderSaved(); renderSavedList(); } catch (e) {} }
   updateMissingAlert();
+  if (!silent) { try { showMissingModal(); } catch (e) {} }
 }
 function initDateBar() {
   document.getElementById("dateToday").onclick = () => setActiveDate(fullDate(new Date()));
@@ -2401,7 +2412,20 @@ function saveInput(silent, skipIds) {
         return;
       }
       const g = parseLine(line, n2z, store.length + i);
-      if (!g) return;
+      if (!g) {
+        // 只给了名字、没给生肖（或生肖太少认不出）：存一条待修正记录，弹窗里可直接补生肖
+        const clean = cleanLine(line).replace(/[✅❌✔×✗对中\s:：,，、。]/g, "").trim();
+        if (clean) {
+          const badRec = {
+            name: clean.slice(0, 20), raw: line, zs: [], cat: 0, labelCat: null, labeled: false,
+            mismatch: true, noZs: true, missing: ZODIACS.slice(), key: "",
+            mark: "", crosses: 0, hintMark: "", hintSeq: [],
+            date: today, dateFull: todayFull, ts: ts + i, batch: batchId, recv: 1
+          };
+          store.push(badRec); added++;
+        }
+        return;
+      }
       if (skipIds && skipIds.has(g.name + "|" + g.cat)) return;
       g.date = today; g.dateFull = todayFull; g.ts = ts + i; g.batch = batchId; g.recv = 1;
       const exist = store.findIndex(s => s.name === g.name && s.cat === g.cat && s.key === g.key && sameDayKey(s.dateFull || s.date, todayFull));
@@ -2533,38 +2557,54 @@ function confirmNewMaterials(text, onConfirm) {
 }
 
 // ===== 录入当场：档次不符弹窗，列出写错的资料，直接在弹窗里改，点确定即按改对的资料保存 =====
+function badSkipKey() { return AK("sx_bad_skip_" + activeFull); }
+function getBadSkips() {
+  try { const a = JSON.parse(localStorage.getItem(badSkipKey()) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
 function openMismatchModal() {
   const n2z = buildNum2Z(loadMap());
   const store = loadData();
+  const skips = getBadSkips();
   const bad = [];
   store.forEach((g, idx) => {
-    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return; // 只提醒今天录入的档次不符
+    if (!sameDayKey(g.dateFull || g.date || "", activeFull)) return; // 只提醒今天录入的问题资料
+    if (g.raw && skips.indexOf(g.raw) >= 0) return;                 // 点过「跳过」的不再弹
     const ng = g.raw ? parseLine(g.raw, n2z, 0) : null;
-    if (ng && ng.mismatch) bad.push({ idx, g: ng });
+    if (!ng) bad.push({ idx, g: g, noZs: true });                   // 只给名字没给生肖
+    else if (ng.mismatch) bad.push({ idx, g: ng, noZs: false });    // 生肖数量不对
   });
   if (!bad.length) return;
   const prev = document.getElementById("mismatchOverlay");
   if (prev) prev.remove();
   const overlay = document.createElement("div");
   overlay.id = "mismatchOverlay";
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10005;display:flex;align-items:center;justify-content:center;padding:16px";
   let h = "<div style='background:#fff;border-radius:12px;padding:16px;width:100%;max-width:460px;max-height:85vh;overflow:auto'>" +
-    "<div style='font-weight:800;color:#c0392b;margin-bottom:6px'>⚠️ 有 " + bad.length + " 组资料档次不符</div>" +
-    "<div style='font-size:12px;color:var(--sub);margin-bottom:10px'>写的「几肖」和这行实际生肖数对不上。请直接在下面改文字（改标签或增删生肖都行），点确定即按改对的资料保存；<b>把某条清空＝删除该条资料</b>。</div>";
-  bad.forEach(({ idx, g }) => {
+    "<div style='font-weight:800;color:#c0392b;margin-bottom:6px'>⚠️ 有 " + bad.length + " 组资料需要核对</div>" +
+    "<div class='mm-desc' style='font-size:12px;color:var(--sub);margin-bottom:10px'>只给了名字没给生肖，或写的「几肖」和实际生肖数对不上。请直接在下面改文字（补生肖或改标签都行），点<b>确定</b>按改对的资料保存，点<b>跳过</b>则本次这些资料不再弹窗；<b>把某条清空＝删除该条资料</b>。</div>";
+  bad.forEach(({ idx, g, noZs }) => {
     const labelTxt = g.labelCat ? CN_NUM[g.labelCat] + "肖" : "?";
-    h += "<div style='border:1px solid #f5c6c2;background:#fff6f4;border-radius:8px;padding:8px 10px;margin-bottom:8px'>" +
-      "<div style='font-size:13px;margin-bottom:6px'><b>" + esc(g.name) + "</b>　写" + labelTxt + "，实际 " + g.cat + " 个肖（缺" + esc(g.missing.join("")) + "）</div>" +
+    const reason = noZs ? "只给了名字，没给生肖，请补上生肖"
+      : "写" + labelTxt + "，实际 " + g.cat + " 个肖（缺" + esc(g.missing.join("")) + "）";
+    h += "<div class='mm-row' style='border:1px solid #f5c6c2;background:#fff6f4;border-radius:8px;padding:8px 10px;margin-bottom:8px'>" +
+      "<div style='font-size:13px;margin-bottom:6px'><b>" + esc(g.name) + "</b>　" + reason + "</div>" +
       "<textarea class='mm-text' data-idx='" + idx + "' rows='2' style='width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:16px;line-height:1.5'>" + esc(g.raw || "") + "</textarea>" +
       "</div>";
   });
   h += "<div style='text-align:right;margin-top:10px'>" +
-    "<button class='ghost' id='mmCancel'>稍后改</button> " +
+    "<button class='ghost' id='mmCancel'>跳过</button> " +
     "<button id='mmOk'>确定</button>" +
     "</div></div>";
   overlay.innerHTML = h;
   document.body.appendChild(overlay);
-  document.getElementById("mmCancel").onclick = () => overlay.remove();
+  document.getElementById("mmCancel").onclick = () => {
+    // 跳过：记住这些原始行，之后不再弹窗
+    const s = getBadSkips();
+    bad.forEach(({ g }) => { if (g.raw && s.indexOf(g.raw) < 0) s.push(g.raw); });
+    localStorage.setItem(badSkipKey(), JSON.stringify(s));
+    overlay.remove();
+  };
   document.getElementById("mmOk").onclick = () => {
     const st = loadData();
     const n2z2 = buildNum2Z(loadMap());
@@ -2576,14 +2616,14 @@ function openMismatchModal() {
       if (!st[idx]) return;
       if (!txt) { delIdx.push(idx); return; }   // 清空＝删除这条资料
       const ng = parseLine(txt, n2z2, 0);
-      if (!ng) return;
+      if (!ng) return;                          // 仍没给生肖，保留待修正
       updates.push({ idx, ng, txt });
     });
     // 先写改对的，再按索引从大到小删除，避免索引错位
     updates.forEach(({ idx, ng, txt }) => {
       st[idx] = Object.assign({}, st[idx], {
         raw: txt, name: ng.name, zs: ng.zs, cat: ng.cat, labelCat: ng.labelCat,
-        mismatch: ng.mismatch, missing: ng.missing, key: ng.key
+        mismatch: ng.mismatch, noZs: false, missing: ng.missing, key: ng.key
       });
     });
     delIdx.sort((a, b) => b - a).forEach(i => st.splice(i, 1));
@@ -2592,8 +2632,8 @@ function openMismatchModal() {
     runStats();
     renderSavedList();
     updateMissingAlert();
-    const still = st.filter(g => sameDayKey(g.dateFull || g.date || "", activeFull) && g.raw && (() => { const ng = parseLine(g.raw, n2z2, 0); return ng && ng.mismatch; })());
-    if (still.length) toast("还有 " + still.length + " 组档次不符，可在统计结果顶部点击修改");
+    const still = st.filter(g => sameDayKey(g.dateFull || g.date || "", activeFull) && g.raw && (() => { const ng = parseLine(g.raw, n2z2, 0); return g.noZs || (ng && ng.mismatch); })());
+    if (still.length) toast("还有 " + still.length + " 组资料需要核对，可在统计结果顶部点击修改");
   };
 }
 
@@ -2623,24 +2663,60 @@ function getMissingMaterials() {
   try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
   return yesterday.filter(x => !today.has(x.id) && ignored.indexOf(x.id) < 0);
 }
-function updateMissingAlert() {
-  const box = document.getElementById("missingAlert");
-  if (!box) return;
+function missingAlertList() {
   // 今天一条资料都没给时先不提醒，避免一打开就列昨天全部名单
   const todayCount = loadData().filter(g => MISSING_TYPES[g.cat] && (g.dateFull || g.date) === activeFull).length +
                      loadKills().filter(g => MISSING_TYPES[g.cat] && (g.dateFull || g.date) === activeFull).length;
-  const list = todayCount ? getMissingMaterials() : [];
-  if (!list.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  return todayCount ? getMissingMaterials() : [];
+}
+function missingHtml(list) {
   const labels = list.map(x => esc(x.label));
-  box.innerHTML =
-    '<div style="font-weight:800;font-size:14px;color:#ad4e00;margin-bottom:6px;">⚠️ 今天的资料少了 ' + list.length + ' 条</div>' +
+  return '<div style="font-weight:800;font-size:14px;color:#ad4e00;margin-bottom:6px;">⚠️ 今天的资料少了 ' + list.length + ' 条</div>' +
     '<div style="font-size:13px;line-height:1.9;color:#874d00;margin-bottom:10px;">' + labels.join('、') + '</div>' +
     '<div style="display:flex;gap:8px;">' +
-      '<button class="small" style="background:#fa8c16;color:#fff;border:0;" onclick="goAddMissing()">去补录</button>' +
-      '<button class="small ghost" onclick="ignoreMissingToday()">今天没给</button>' +
+      '<button type="button" class="small" style="background:#fa8c16;color:#fff;border:0;" onclick="goAddMissingFromModal()">去补录</button>' +
+      '<button type="button" class="small ghost" onclick="ignoreMissingFromModal()">今天没给</button>' +
     '</div>';
-  box.style.display = "block";
 }
+function updateMissingAlert() {
+  const list = missingAlertList();
+  const box = document.getElementById("missingAlert");
+  if (box) {
+    if (!list.length) { box.style.display = "none"; box.innerHTML = ""; }
+    else { box.innerHTML = missingHtml(list); box.style.display = "block"; }
+  }
+  // 弹窗若开着，同步刷新内容；缺料清零则自动关闭
+  const modal = document.getElementById("missingModal");
+  if (modal) {
+    if (!list.length) modal.remove();
+    else {
+      const panel = modal.querySelector(".missing-panel");
+      if (panel) panel.innerHTML = missingHtml(list);
+    }
+  }
+}
+// 每次进入 APP（启动 / 切板块 / 切归属日）都弹窗提醒，除非点了「今天没给」
+function showMissingModal() {
+  const list = missingAlertList();
+  if (!list.length) { closeMissingModal(); return; }
+  if (document.getElementById("missingModal")) return; // 已弹着，不重复创建（保留缩放态）
+  const ov = document.createElement("div");
+  ov.id = "missingModal";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10010;display:flex;align-items:center;justify-content:center;padding:16px";
+  const panel = document.createElement("div");
+  panel.className = "missing-panel";
+  panel.style.cssText = "background:#fff;border-radius:12px;padding:16px;width:100%;max-width:420px;max-height:85vh;overflow:auto;border:1px solid #ffd666;border-left:5px solid #fa8c16";
+  panel.innerHTML = missingHtml(list);
+  ov.appendChild(panel);
+  document.body.appendChild(ov);
+}
+let _missingBootSkip = false; // 启动延迟弹窗尚未触发时，用户已主动处理过就不再补弹
+function closeMissingModal() {
+  const ov = document.getElementById("missingModal");
+  if (ov) { ov.remove(); _missingBootSkip = true; }
+}
+function goAddMissingFromModal() { closeMissingModal(); goAddMissing(); }
+function ignoreMissingFromModal() { closeMissingModal(); ignoreMissingToday(); }
 function goAddMissing() {
   const list = getMissingMaterials();
   const area = document.getElementById("inputZodiac");
@@ -2681,6 +2757,7 @@ function runStats() {
     if (!ng) return;
     g.cat = ng.cat; g.labelCat = ng.labelCat; g.mismatch = ng.mismatch;
     g.zs = ng.zs; g.missing = ng.missing; g.key = ng.key;
+    if (g.noZs) delete g.noZs;
   });
   saveData(store);
 
@@ -6435,6 +6512,7 @@ function renderAreaView() {
   drawSel = null;
   try { renderWrongList(fullDate(new Date())); } catch (e) {}
   try { openMismatchModal(); } catch (e) {}
+  try { showMissingModal(); } catch (e) {}
   try { dcAutoSync(); } catch (e) {}
 }
 function switchArea(area) {
@@ -6442,6 +6520,7 @@ function switchArea(area) {
   if (area === curArea) return;
   // 关闭可能残留的弹窗，避免切换后遮住新板块
   document.querySelectorAll(".dc-ov, .dc-mov").forEach(el => el.remove());
+  ["mismatchOverlay", "missingModal", "newMatOverlay"].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
   localStorage.setItem("sx_area", area);
   curArea = area;
   renderAreaView();
@@ -6493,6 +6572,84 @@ cleanShellReports();
 try { renderWrongList(fullDate(new Date())); } catch (e) {}
 // 一进 APP：若今天有档次不符的资料，立即弹出可编辑弹窗，随时可改
 try { openMismatchModal(); } catch (e) {}
+// 一进 APP：若今天少了昨天给过的资料，弹窗提醒（除非已点「今天没给」）；稍延后，避免与今日提示同时抢屏
+setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } catch (e) {} } }, 950);
+
+/* ==================== 弹出层：一键缩放 ====================
+   所有弹出的全屏遮罩窗口（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、
+   改资料、新增资料确认、档次不符、日历…）右上角自动加「缩小」按钮：
+   点一下收成右上角一小块、遮罩变透明不再挡主界面；再点「放大」还原原样。 */
+(function () {
+  function isFullOverlay(el) {
+    if (!el || el.nodeType !== 1 || !el.firstElementChild) return false;
+    const cs = getComputedStyle(el);
+    if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= window.innerWidth - 2 && r.height >= window.innerHeight - 2;
+  }
+  function attachZoom(ov) {
+    if (!isFullOverlay(ov)) return;
+    if (ov.querySelector(":scope > .zoom-fab")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "zoom-fab";
+    btn.textContent = "缩小";
+    btn.setAttribute("aria-label", "缩小弹窗");
+    btn.style.cssText = "position:fixed;top:8px;right:8px;z-index:2147483000;padding:6px 10px;border-radius:8px;border:1px solid #cfd5df;background:rgba(255,255,255,.96);color:#2f3947;font-size:12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;touch-action:manipulation;";
+    btn.onclick = function (e) { e.stopPropagation(); toggleZoom(ov); };
+    ov.appendChild(btn);
+  }
+  function toggleZoom(ov) {
+    const panel = ov.firstElementChild;
+    if (!panel || panel.classList.contains("zoom-fab")) return;
+    const btn = ov.querySelector(":scope > .zoom-fab");
+    const minimized = ov.getAttribute("data-zoom") === "1";
+    if (!minimized) {
+      ov._zoomOvStyle = ov.getAttribute("style") || "";
+      ov._zoomPanelStyle = panel.getAttribute("style") || "";
+      ov.setAttribute("data-zoom", "1");
+      ov.style.background = "transparent";
+      ov.style.pointerEvents = "none";
+      ov.style.alignItems = "flex-start";
+      ov.style.justifyContent = "flex-end";
+      ov.style.padding = "0";
+      panel.style.position = "fixed";
+      panel.style.top = "42px";
+      panel.style.right = "8px";
+      panel.style.bottom = "auto";
+      panel.style.left = "auto";
+      panel.style.width = "min(168px, 44vw)";
+      panel.style.maxWidth = "min(168px, 44vw)";
+      panel.style.maxHeight = "26vh";
+      panel.style.height = "auto";
+      panel.style.minHeight = "0";
+      panel.style.margin = "0";
+      panel.style.overflow = "auto";
+      panel.style.pointerEvents = "auto";
+      panel.style.boxShadow = "0 4px 18px rgba(0,0,0,.28)";
+      panel.style.borderRadius = "10px";
+      panel.style.transform = "none";
+      panel.style.opacity = "1";
+      if (btn) { btn.textContent = "放大"; btn.setAttribute("aria-label", "放大弹窗"); }
+    } else {
+      ov.removeAttribute("data-zoom");
+      ov.setAttribute("style", ov._zoomOvStyle || "");
+      panel.setAttribute("style", ov._zoomPanelStyle || "");
+      if (btn) { btn.textContent = "缩小"; btn.setAttribute("aria-label", "缩小弹窗"); }
+    }
+  }
+  const mo = new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        attachZoom(n);
+        if (n.querySelectorAll) n.querySelectorAll("div").forEach(attachZoom);
+      });
+    });
+  });
+  mo.observe(document.body, { childList: true });
+  Array.prototype.forEach.call(document.body.children, attachZoom);
+})();
 
 /* ==================== 弹出层：右滑关闭 ====================
    任何弹出的面板（开奖中心、查规律、查任意一天、搜索、疑问、备份、恢复、改资料…）
@@ -6533,6 +6690,7 @@ try { openMismatchModal(); } catch (e) {}
     const t = e.touches[0], tag = (e.target.tagName || "").toUpperCase();
     const o = fullscreenOverlay(e.target);
     if (!o || inHScroller(e.target, o)) return;
+    if (o.getAttribute("data-zoom") === "1" || (e.target.closest && e.target.closest(".zoom-fab"))) return;
     ov = o; panel = o.firstElementChild;
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
     dx = 0; dy = 0; active = true; aborted = false;
