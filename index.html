@@ -752,6 +752,15 @@ header{position:relative;z-index:2;}
     <div id="verifyBox"></div>
   </div>
 
+  <!-- 六个八肖追踪：放在每日九肖错数记录上面，点标题整栏展开/收起 -->
+  <div class="card" id="first8TrackCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
+    <div id="first8TrackFold" style="display:none;">
+      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色为当天开奖特码。</div>
+      <div id="first8TrackBox" class="f8-track-list"></div>
+    </div>
+  </div>
+
   <!-- 每日九肖错数记录：放在九肖趋势上面，点标题整栏展开/收起 -->
   <div class="card" id="dailyWrongCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleDailyWrongFold()" title="点标题收起/展开每日错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日九肖错数记录<span id="dailyWrongArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
@@ -768,15 +777,6 @@ header{position:relative;z-index:2;}
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
-    </div>
-  </div>
-
-  <!-- 六个八肖追踪：放在九肖对错趋势下面，点标题整栏展开/收起 -->
-  <div class="card" id="first8TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
-    <div id="first8TrackFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色为当天开奖特码。</div>
-      <div id="first8TrackBox" class="f8-track-list"></div>
     </div>
   </div>
 
