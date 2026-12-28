@@ -589,7 +589,8 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .daily-wrong-row .dw-wrong{margin-left:auto;font-weight:700;color:var(--red);}
 .daily-wrong-row .dw-wrong b{font-size:15px;}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
-.fold-h2 .fold-ttl{flex:0 0 100%;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.fold-h2 .fold-ttl{flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.fold-h2 .qbk-head{margin-left:auto;padding:5px 10px;border-radius:8px;font-size:12px;line-height:1.4;}
 .fold-h2 .fold-stat-row{flex:0 0 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .stat-pill{display:inline-flex;align-items:center;border-radius:10px;padding:2px 10px;line-height:1.5;font-size:12px;font-weight:800;white-space:nowrap;}
 .stat-pill.feat{color:#7d3c98;background:#f3e8fb;border:1px solid #d9b8f0;}
@@ -759,7 +760,7 @@ header{position:relative;z-index:2;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbk9" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrong9()" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
@@ -769,7 +770,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀一肖对错趋势（全年色块图）：只统计杀一肖；杀二肖、杀三肖各自独立到下方 -->
   <div class="card" id="killTrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('killTrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀一肖对错趋势（全年色块图）<span id="killTrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbkKill1" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrongKill(1)" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill" title="最近一期开奖点了精选的杀一肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill" title="最近一期开奖点了精选且判定为错（熄火）的杀一肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill" title="最近一期开奖录入的全部杀一肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill" title="最近一期开奖判错（熄火）的全部杀一肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="killTrendFold">
       <div class="hint" style="margin-top:8px">点某个杀一肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="killTrendBox" style="margin-top:8px;"></div>
@@ -778,7 +779,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀二肖对错趋势（全年色块图）：只统计杀二肖 -->
   <div class="card" id="kill2TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill2TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀二肖对错趋势（全年色块图）<span id="kill2TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbkKill2" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrongKill(2)" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill2" title="最近一期开奖点了精选的杀二肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill2" title="最近一期开奖点了精选且判定为错（熄火）的杀二肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill2" title="最近一期开奖录入的全部杀二肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill2" title="最近一期开奖判错（熄火）的全部杀二肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill2TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀二肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill2TrendBox" style="margin-top:8px;"></div>
@@ -787,7 +788,7 @@ header{position:relative;z-index:2;}
 
   <!-- 杀三肖对错趋势（独立，全年色块图）：模板与杀肖趋势完全一致，只统计杀三肖本身 -->
   <div class="card" id="kill3TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('kill3TrendFold')" title="点标题收起/展开色块图"><span class="fold-ttl">🔪 杀三肖对错趋势（全年色块图）<span id="kill3TrendFoldArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbkKill3" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrongKill(3)" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCountKill3" title="最近一期开奖点了精选的杀三肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCountKill3" title="最近一期开奖点了精选且判定为错（熄火）的杀三肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCountKill3" title="最近一期开奖录入的全部杀三肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrongKill3" title="最近一期开奖判错（熄火）的全部杀三肖资料条数">错 0 条</span></span></span></h2>
     <div class="trend-fold" id="kill3TrendFold">
       <div class="hint" style="margin-top:8px">点某个杀三肖名字可展开它这一年每一天的杀准/杀错明细。</div>
       <div id="kill3TrendBox" style="margin-top:8px;"></div>
@@ -1903,6 +1904,11 @@ function quickBackupWrongKill(catFilter) {
   try { runStats(); } catch(e) {}
   return added;
 }
+// 标题行右上角「一键备用」按钮：按本区「最近一期判错资料是否已全部备用」同步点亮态
+function syncQbkHead(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle("on", !!on);
+}
 // 两个趋势标题后的计数徽标：按「最近一期开奖」显示 当期点精选条数（与「精选错」同口径）。
 // 九肖只看九肖资料（cat=9），杀肖只看杀肖资料（sx_kills），两者独立；按完整身份去重，同名不同档各算一条。
 // 精选数只数真实存在资料里被点亮的键——资料删除后失效键不残留虚高；开奖判定/录入/删除后都会刷新。
@@ -2304,6 +2310,7 @@ const KILL_CARD_PREFIX = { 1: "kill", 2: "kill2", 3: "kill3" };
 function renderKillArchive(catFilter) {
   const prefix = KILL_CARD_PREFIX[catFilter];
   if (!prefix) return;
+  syncQbkHead("qbkKill" + catFilter, quickBackupWrongKillOn(catFilter));
   const card = document.getElementById(prefix + "TrackCard");
   const box = document.getElementById(prefix + "TrendBox");
   if (!card || !box) return;
@@ -2352,7 +2359,6 @@ function renderKillArchive(catFilter) {
   let html = "<div class='draw-switch'>" +
     "<button class='dw-btn" + (killView === "grid" ? " on" : "") + "' onclick='setKillView(\"grid\")'>折行网格（每天）</button>" +
     "<button class='dw-btn" + (killView === "month" ? " on" : "") + "' onclick='setKillView(\"month\")'>月度汇总（每月）</button>" +
-    "<button class='dw-btn qbk" + (quickBackupWrongKillOn(catFilter) ? " on" : "") + "' onclick='quickBackupWrongKill(" + catFilter + ")' title='一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消'>⚡ 一键备用</button>" +
     "</div>";
   // 图例
   html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>杀准（特肖没开所杀肖）</span>" +
@@ -4698,6 +4704,7 @@ function setDrawView(v) {
 function toggleMonthDetail(el) { el.classList.toggle("open"); }
 function renderDrawTrend(store, draws) {
   const box = document.getElementById("drawTrendBox");
+  syncQbkHead("qbk9", quickBackup9On());
   const jx = store.filter(g => g.cat === 9);
   if (!jx.length) { box.innerHTML = '<div class="empty" style="padding:8px 0">还没有九肖资料</div>'; return; }
   // 全部日期轴（按每组最早时间戳排序），跨全年不截断
@@ -4728,7 +4735,6 @@ function renderDrawTrend(store, draws) {
   let html = "<div class='draw-switch'>" +
     "<button class='dw-btn" + (drawView === "grid" ? " on" : "") + "' onclick='setDrawView(\"grid\")'>折行网格（每天）</button>" +
     "<button class='dw-btn" + (drawView === "month" ? " on" : "") + "' onclick='setDrawView(\"month\")'>月度汇总（每月）</button>" +
-    "<button class='dw-btn qbk" + (quickBackup9On() ? " on" : "") + "' onclick='quickBackupWrong9()' title='一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消'>⚡ 一键备用</button>" +
     "</div>";
   // 图例
   html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>对（含开奖肖）</span>" +
