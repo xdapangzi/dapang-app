@@ -163,6 +163,11 @@
   .draw-switch { display: flex; gap: 6px; margin: 2px 0 10px; }
   .dw-btn { flex: 1; padding: 7px 0; font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--sub); cursor: pointer; }
   .dw-btn.on { background: var(--red); color: #fff; border-color: var(--red); }
+  /* 一键备用快捷键：只点亮本区最近一期判错的资料，不改动其它手动操作 */
+  .dw-btn.qbk { flex: 0 0 auto; padding: 7px 12px; border-color: #e07a3f; background: #fff3ea; color: #c85a17; font-weight: 800; white-space: nowrap; }
+  .dw-btn.qbk:hover { background: #fde4d4; }
+  .dw-btn.qbk.on { background: #c85a17; border-color: #c85a17; color: #fff; box-shadow: 0 0 0 2px rgba(224,122,63,.28); }
+  .dw-btn.qbk.on:hover { background: #b04d10; }
   .mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .mcell { border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; text-align: center; font-size: 12px; cursor: pointer; }
   .mcell > b { display: block; font-size: 14px; }
@@ -1811,6 +1816,93 @@ function toggleFeaturedKill(name, cat) {
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
+// ===== 一键备用：把本区「最近一期判错（熄火）」的全部资料一次性点亮备用，再点一下全部取消 =====
+// 开关式：本区最近一期判错资料若已全部备用中（按钮点亮）→ 点一下全部取消；否则 → 点一下全部点亮。
+// 与手动备用同一规则：点亮时若同身份已精选则取消精选，保持互斥；仍可手动单独取消备用、单独点精选。
+function wrong9PickKeys() {
+  const byName = {};
+  loadData().forEach(g => { if (Number(g.cat) === 9) (byName[g.name] = byName[g.name] || {})[dayKey(g)] = g; });
+  return Object.keys(byName).filter(name => todayMissOf(byName[name], g => g.mark)).map(name => pickKey(name, 9));
+}
+function quickBackup9On() {
+  const keys = wrong9PickKeys();
+  if (!keys.length) return false;
+  const b = loadBackup9();
+  return keys.every(k => b.indexOf(k) >= 0);
+}
+function quickBackupWrong9() {
+  const keys = wrong9PickKeys();
+  if (!keys.length) return 0;
+  const b = loadBackup9(), f = loadFeatured9();
+  const allOn = keys.every(k => b.indexOf(k) >= 0);
+  if (allOn) {
+    // 再点一下：只取消这一批最近判错资料的备用，其它资料不受影响
+    keys.forEach(k => { const i = b.indexOf(k); if (i >= 0) b.splice(i, 1); });
+    localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
+    try { updateFeaturedCounts(); } catch(e) {}
+    try { renderDrawAll(loadData()); } catch(e) {}
+    try { runStats(); } catch(e) {}
+    return -keys.length;
+  }
+  let added = 0;
+  keys.forEach(k => {
+    if (b.indexOf(k) < 0) { b.push(k); added++; }
+    const fi = f.indexOf(k);
+    if (fi >= 0) f.splice(fi, 1);
+  });
+  localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
+  localStorage.setItem(AK("sx_featured9"), JSON.stringify(f));
+  try { updateFeaturedCounts(); } catch(e) {}
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { runStats(); } catch(e) {}
+  return added;
+}
+function wrongKillPickKeys(catFilter) {
+  const draws = loadDraws();
+  const markOf = g => {
+    const d = dayKey(g), win = draws[d];
+    if (win) return g.zs.indexOf(win) >= 0 ? "no" : "ok";
+    return g.mark || "";
+  };
+  const byId = {};
+  loadKills().forEach(g => { if (Number(g.cat) === catFilter) (byId[g.name + "|" + g.cat] = byId[g.name + "|" + g.cat] || {})[dayKey(g)] = g; });
+  return Object.keys(byId).filter(k => todayMissOf(byId[k], markOf));
+}
+function quickBackupWrongKillOn(catFilter) {
+  const keys = wrongKillPickKeys(catFilter);
+  if (!keys.length) return false;
+  const b = loadBackupKill();
+  return keys.every(k => b.indexOf(k) >= 0);
+}
+function quickBackupWrongKill(catFilter) {
+  const keys = wrongKillPickKeys(catFilter);
+  if (!keys.length) return 0;
+  const b = loadBackupKill(), f = loadFeaturedKill();
+  const allOn = keys.every(k => b.indexOf(k) >= 0);
+  if (allOn) {
+    // 再点一下：只取消这一批最近判错资料的备用，其它资料不受影响
+    keys.forEach(k => { const i = b.indexOf(k); if (i >= 0) b.splice(i, 1); });
+    localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
+    try { renderKillAll(); } catch(e) {}
+    try { updateFeaturedCounts(); } catch(e) {}
+    try { renderDrawAll(loadData()); } catch(e) {}
+    try { runStats(); } catch(e) {}
+    return -keys.length;
+  }
+  let added = 0;
+  keys.forEach(k => {
+    if (b.indexOf(k) < 0) { b.push(k); added++; }
+    const fi = f.indexOf(k);
+    if (fi >= 0) f.splice(fi, 1);
+  });
+  localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
+  localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(f));
+  try { renderKillAll(); } catch(e) {}
+  try { updateFeaturedCounts(); } catch(e) {}
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { runStats(); } catch(e) {}
+  return added;
+}
 // 两个趋势标题后的计数徽标：按「最近一期开奖」显示 当期点精选条数（与「精选错」同口径）。
 // 九肖只看九肖资料（cat=9），杀肖只看杀肖资料（sx_kills），两者独立；按完整身份去重，同名不同档各算一条。
 // 精选数只数真实存在资料里被点亮的键——资料删除后失效键不残留虚高；开奖判定/录入/删除后都会刷新。
@@ -2260,6 +2352,7 @@ function renderKillArchive(catFilter) {
   let html = "<div class='draw-switch'>" +
     "<button class='dw-btn" + (killView === "grid" ? " on" : "") + "' onclick='setKillView(\"grid\")'>折行网格（每天）</button>" +
     "<button class='dw-btn" + (killView === "month" ? " on" : "") + "' onclick='setKillView(\"month\")'>月度汇总（每月）</button>" +
+    "<button class='dw-btn qbk" + (quickBackupWrongKillOn(catFilter) ? " on" : "") + "' onclick='quickBackupWrongKill(" + catFilter + ")' title='一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消'>⚡ 一键备用</button>" +
     "</div>";
   // 图例
   html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>杀准（特肖没开所杀肖）</span>" +
@@ -4635,6 +4728,7 @@ function renderDrawTrend(store, draws) {
   let html = "<div class='draw-switch'>" +
     "<button class='dw-btn" + (drawView === "grid" ? " on" : "") + "' onclick='setDrawView(\"grid\")'>折行网格（每天）</button>" +
     "<button class='dw-btn" + (drawView === "month" ? " on" : "") + "' onclick='setDrawView(\"month\")'>月度汇总（每月）</button>" +
+    "<button class='dw-btn qbk" + (quickBackup9On() ? " on" : "") + "' onclick='quickBackupWrong9()' title='一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消'>⚡ 一键备用</button>" +
     "</div>";
   // 图例
   html += "<div class='draw-legend'><span><i style='background:#2e9e5b'></i>对（含开奖肖）</span>" +
