@@ -4753,13 +4753,22 @@ function renderFirst8Track(store) {
   const archive = {};
   let html = "";
   dates.forEach(d => {
-    const arr = Object.values(byDay[d]);
+    // 六个八肖里若有生肖组合完全重合的，只按去重后剩下的组统计
+    const seenSig = {};
+    const arr = [];
+    let dupN = 0;
+    Object.values(byDay[d]).forEach(g => {
+      const sig = (g.zs || []).slice().sort().join("");
+      if (seenSig[sig]) { dupN++; return; }
+      seenSig[sig] = 1;
+      arr.push(g);
+    });
     const cnt = {};
     ZODIACS.forEach(z => cnt[z] = 0);
     arr.forEach(g => (g.zs || []).forEach(z => { if (z in cnt) cnt[z]++; }));
     const win = draws[d] || "";
     const rec = recByFull[d];
-    const head = (rec && rec.i ? rec.i + "期:" : "") + arr.length + "组八肖";
+    const head = (rec && rec.i ? rec.i + "期:" : "") + arr.length + "组八肖" + (dupN ? "（重合" + dupN + "组）" : "");
     let line = head;
     let plain = head;
     const tiers = {};
@@ -4768,7 +4777,9 @@ function renderFirst8Track(store) {
       if (!zs.length) continue; // 该档位没有生肖就不写；尤其 12 肖都出现过时不写 0
       tiers[n] = zs;
       plain += "-" + n + zs.join("");
-      line += "-" + n + zs.map(z => (win === z ? "<b class='f8-win'>" + z + "</b>" : z)).join("");
+      const hasWin = zs.indexOf(win) >= 0;
+      line += "-" + (hasWin ? "<b class='f8-win'>" + n + "</b>" : n) +
+        zs.map(z => (win === z ? "<b class='f8-win'>" + z + "</b>" : z)).join("");
     }
     archive[d] = { head, tiers, win, plain, ts: Date.now() };
     html += "<div class='f8-track-row'>" + line + "</div>";
