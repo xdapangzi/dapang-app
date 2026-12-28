@@ -591,6 +591,10 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .f8-track-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
 .f8-track-row{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;line-height:1.7;word-break:break-all;letter-spacing:.2px;}
 .f8-track-row .f8-win{color:var(--red,#d32f2f);font-weight:900;font-size:15px;}
+/* 按月分页：每月一个标签，点开默认显示最新月份 */
+.month-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.month-tab{padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-size:12px;font-weight:700;line-height:1.6;cursor:pointer;}
+.month-tab.on{background:var(--red);color:#fff;border-color:var(--red);}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
 .fold-h2 .fold-ttl{flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
 .fold-h2 .qbk-head{margin-left:auto;padding:5px 10px;border-radius:8px;font-size:12px;line-height:1.4;}
@@ -756,7 +760,8 @@ header{position:relative;z-index:2;}
   <div class="card" id="first8TrackCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
     <div id="first8TrackFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色为当天开奖特码。</div>
+      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色数字与生肖为当天开奖特码所在档。按月分页，点月份切换。</div>
+      <div id="first8TrackMonths" class="month-tabs"></div>
       <div id="first8TrackBox" class="f8-track-list"></div>
     </div>
   </div>
@@ -765,7 +770,8 @@ header{position:relative;z-index:2;}
   <div class="card" id="dailyWrongCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleDailyWrongFold()" title="点标题收起/展开每日错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日九肖错数记录<span id="dailyWrongArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
     <div id="dailyWrongFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。</div>
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。按月分页，点月份切换。</div>
+      <div id="dailyWrongMonths" class="month-tabs"></div>
       <div id="dailyWrongBox" class="daily-wrong-list"></div>
     </div>
   </div>
@@ -4668,15 +4674,40 @@ function renderDrawAll(store) {
   renderDailyWrong(store);
   renderFirst8Track(store);
 }
+// ===== 按月分页（每日九肖错数记录 / 六个八肖追踪共用）：每月自动生成一页，默认最新月 =====
+let dailyWrongMonth = "";
+let first8TrackMonth = "";
+function monthKeyOf(d) {
+  const m = /(\d{4})年(\d{1,2})月/.exec(d || "");
+  return m ? m[1] + "-" + String(+m[2]).padStart(2, "0") : "";
+}
+function monthLabelOf(k, months) {
+  const multiYear = months.some(x => x.split("-")[0] !== months[0].split("-")[0]);
+  const y = k.split("-")[0], mo = +k.split("-")[1];
+  return multiYear ? y + "年" + mo + "月" : mo + "月";
+}
+function renderMonthTabs(barId, months, curKey, onPick) {
+  const bar = document.getElementById(barId);
+  const cur = months.indexOf(curKey) >= 0 ? curKey : months[0];
+  if (!bar) return cur;
+  bar.innerHTML = months.map(m =>
+    "<button class='month-tab" + (m === cur ? " on" : "") + "' data-m='" + m + "'>" + monthLabelOf(m, months) + "</button>"
+  ).join("");
+  bar.querySelectorAll(".month-tab").forEach(b => {
+    b.onclick = () => onPick(b.getAttribute("data-m"));
+  });
+  return cur;
+}
 // 每日九肖错数记录：按归属日期每天一条，统计当天九肖总组数与判错组数。
 // 口径：九肖只看 cat=9，排除「历史战绩」手写补档(hintSeed，无生肖、非当天给的资料)，
 // 按完整身份 pickKey(name,9) 去重，g.mark==="no" 记错（当天资料对应当天开奖判定）。
 // 结果按日期存档到 sx_dailyWrong，开奖判定/录入/删除后随 renderDrawAll 自动刷新。
 function renderDailyWrong(store) {
   const box = document.getElementById("dailyWrongBox");
+  const bar = document.getElementById("dailyWrongMonths");
   if (!box) return;
   const jx = (store || loadData()).filter(g => Number(g.cat) === 9 && !g.hintSeed);
-  if (!jx.length) { box.innerHTML = ""; return; }
+  if (!jx.length) { box.innerHTML = ""; if (bar) bar.innerHTML = ""; return; }
   const byDay = {};
   jx.forEach(g => {
     const d = dayKey(g);
@@ -4685,6 +4716,11 @@ function renderDailyWrong(store) {
   });
   // 最近日期在最上面，最原始日期在最下面
   const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
+  const months = [];
+  dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
+  dailyWrongMonth = renderMonthTabs("dailyWrongMonths", months, dailyWrongMonth, k => {
+    dailyWrongMonth = k; renderDailyWrong(store);
+  });
   const archive = {};
   let html = "";
   dates.forEach(d => {
@@ -4692,6 +4728,7 @@ function renderDailyWrong(store) {
     const total = arr.length;
     const wrong = arr.filter(g => g.mark === "no").length;
     archive[d] = { total, wrong, ts: Date.now() };
+    if (monthKeyOf(d) !== dailyWrongMonth) return;
     const dd = (d.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || d;
     html += "<div class='daily-wrong-row'>" +
       "<span class='dw-date'>" + esc(dd) + "</span>" +
@@ -4729,6 +4766,7 @@ function f8GetDrawRecs() {
 function renderFirst8Track(store) {
   const card = document.getElementById("first8TrackCard");
   const box = document.getElementById("first8TrackBox");
+  const bar = document.getElementById("first8TrackMonths");
   if (!box) return;
   const strip = nm => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
   const match = nm => {
@@ -4745,8 +4783,13 @@ function renderFirst8Track(store) {
     if (!slot[r]) slot[r] = g;   // 一名一组，与「第一批八肖」统计一致
   });
   const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
-  if (!dates.length) { box.innerHTML = ""; if (card) card.style.display = "none"; return; }
+  if (!dates.length) { box.innerHTML = ""; if (bar) bar.innerHTML = ""; if (card) card.style.display = "none"; return; }
   if (card) card.style.display = "";
+  const months = [];
+  dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
+  first8TrackMonth = renderMonthTabs("first8TrackMonths", months, first8TrackMonth, k => {
+    first8TrackMonth = k; renderFirst8Track(store);
+  });
   const draws = loadDraws();
   const recByFull = {};
   f8GetDrawRecs().forEach(r => { if (r && r.d) recByFull[isoToFull(r.d)] = r; });
@@ -4782,6 +4825,7 @@ function renderFirst8Track(store) {
         zs.map(z => (win === z ? "<b class='f8-win'>" + z + "</b>" : z)).join("");
     }
     archive[d] = { head, tiers, win, plain, ts: Date.now() };
+    if (monthKeyOf(d) !== first8TrackMonth) return;
     html += "<div class='f8-track-row'>" + line + "</div>";
   });
   box.innerHTML = html;
