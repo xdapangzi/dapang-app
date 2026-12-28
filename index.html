@@ -588,6 +588,9 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .daily-wrong-row .dw-total{color:var(--sub);}
 .daily-wrong-row .dw-wrong{margin-left:auto;font-weight:700;color:var(--red);}
 .daily-wrong-row .dw-wrong b{font-size:15px;}
+.f8-track-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.f8-track-row{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;line-height:1.7;word-break:break-all;letter-spacing:.2px;}
+.f8-track-row .f8-win{color:var(--red,#d32f2f);font-weight:900;font-size:15px;}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
 .fold-h2 .fold-ttl{flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
 .fold-h2 .qbk-head{margin-left:auto;padding:5px 10px;border-radius:8px;font-size:12px;line-height:1.4;}
@@ -765,6 +768,15 @@ header{position:relative;z-index:2;}
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
       <div id="drawTrendBox" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 六个八肖追踪：放在九肖对错趋势下面，点标题整栏展开/收起 -->
+  <div class="card" id="first8TrackCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
+    <div id="first8TrackFold" style="display:none;">
+      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色为当天开奖特码。</div>
+      <div id="first8TrackBox" class="f8-track-list"></div>
     </div>
   </div>
 
@@ -2018,6 +2030,8 @@ function updateSavedInfo(store) {
   if (_dcCard) _dcCard.style.display = _has9 ? "" : "none";
   const _dwCard = document.getElementById("dailyWrongCard");
   if (_dwCard) _dwCard.style.display = _has9 ? "" : "none";
+  const _f8Card = document.getElementById("first8TrackCard");
+  if (_f8Card) _f8Card.style.display = store.some(g => Number(g.cat) === 8) ? "" : "none";
   if (!store.length && !kills.length) { el.textContent = "已保存资料：暂无（粘贴资料会自动录入保存，可分多次追加）"; return; }
   const c = { "九肖":0, "八肖":0, "六七肖":0, "其他":0 };
   store.forEach(g => c[tierName(g.cat)]++);
@@ -4652,6 +4666,7 @@ function renderDrawAll(store) {
   renderDrawButtons();
   renderDrawTrend(store, loadDraws());
   renderDailyWrong(store);
+  renderFirst8Track(store);
 }
 // 每日九肖错数记录：按归属日期每天一条，统计当天九肖总组数与判错组数。
 // 口径：九肖只看 cat=9，排除「历史战绩」手写补档(hintSeed，无生肖、非当天给的资料)，
@@ -4691,6 +4706,80 @@ function renderDailyWrong(store) {
 function toggleDailyWrongFold() {
   const body = document.getElementById("dailyWrongFold");
   const arrow = document.getElementById("dailyWrongArrow");
+  if (!body) return;
+  const show = body.style.display === "none";
+  body.style.display = show ? "" : "none";
+  if (arrow) arrow.textContent = show ? "▴" : "▾";
+}
+
+// ===== 六个八肖追踪：第一批固定 6 名（492单/刘俊/李强/周超/杨浩/萧睿），每天一条 =====
+// 格式：362期:6组八肖-6鼠龙羊-5狗-4鸡猴猪-3牛虎兔-2蛇马-1-0-
+// 数字＝出现次数，后面列该次数的生肖；没有生肖的档位留空；当天开奖特码标红。
+let f8DrawRecs = null;
+function f8GetDrawRecs() {
+  if (Array.isArray(f8DrawRecs) && f8DrawRecs.length) return f8DrawRecs;
+  if (Array.isArray(drawLog) && drawLog.length) return (f8DrawRecs = drawLog);
+  if (Array.isArray(RULE_LOG && RULE_LOG.mo) && RULE_LOG.mo.length) return (f8DrawRecs = RULE_LOG.mo);
+  fetch("draws.json", { cache: "no-store" }).then(r => r.json()).then(a => {
+    f8DrawRecs = a;
+    try { renderFirst8Track(loadData()); } catch (e) {}
+  }).catch(() => {});
+  return [];
+}
+function renderFirst8Track(store) {
+  const card = document.getElementById("first8TrackCard");
+  const box = document.getElementById("first8TrackBox");
+  if (!box) return;
+  const strip = nm => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
+  const match = nm => {
+    const base = strip(nm);
+    return BATCH_FIRST.find(n => base === n || (base.indexOf(n) === 0 && n.length >= 2) || (n.indexOf(base) === 0 && base.length >= 2));
+  };
+  const byDay = {};
+  (store || loadData()).forEach(g => {
+    if (Number(g.cat) !== 8) return;
+    const r = match(g.name);
+    const d = dayKey(g);
+    if (!r || !d) return;
+    const slot = (byDay[d] = byDay[d] || {});
+    if (!slot[r]) slot[r] = g;   // 一名一组，与「第一批八肖」统计一致
+  });
+  const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
+  if (!dates.length) { box.innerHTML = ""; if (card) card.style.display = "none"; return; }
+  if (card) card.style.display = "";
+  const draws = loadDraws();
+  const recByFull = {};
+  f8GetDrawRecs().forEach(r => { if (r && r.d) recByFull[isoToFull(r.d)] = r; });
+  const archive = {};
+  let html = "";
+  dates.forEach(d => {
+    const arr = Object.values(byDay[d]);
+    const cnt = {};
+    ZODIACS.forEach(z => cnt[z] = 0);
+    arr.forEach(g => (g.zs || []).forEach(z => { if (z in cnt) cnt[z]++; }));
+    const win = draws[d] || "";
+    const rec = recByFull[d];
+    const head = (rec && rec.i ? rec.i + "期:" : "") + arr.length + "组八肖";
+    let line = head;
+    let plain = head;
+    const tiers = {};
+    for (let n = 6; n >= 0; n--) {
+      const zs = ZODIACS.filter(z => cnt[z] === n);
+      if (!zs.length) continue; // 该档位没有生肖就不写；尤其 12 肖都出现过时不写 0
+      tiers[n] = zs;
+      plain += "-" + n + zs.join("");
+      line += "-" + n + zs.map(z => (win === z ? "<b class='f8-win'>" + z + "</b>" : z)).join("");
+    }
+    archive[d] = { head, tiers, win, plain, ts: Date.now() };
+    html += "<div class='f8-track-row'>" + line + "</div>";
+  });
+  box.innerHTML = html;
+  try { localStorage.setItem(AK("sx_first8Track"), JSON.stringify(archive)); } catch (e) {}
+}
+// 点标题整栏展开/收起六个八肖追踪（默认收起）
+function toggleFirst8TrackFold() {
+  const body = document.getElementById("first8TrackFold");
+  const arrow = document.getElementById("first8TrackArrow");
   if (!body) return;
   const show = body.style.display === "none";
   body.style.display = show ? "" : "none";
