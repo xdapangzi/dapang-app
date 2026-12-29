@@ -584,7 +584,9 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 /* 每日九肖错数记录：按天一行，日期 / 九肖总数 / 错数；点标题整栏展开/收起 */
 .daily-wrong-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
 .daily-wrong-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;}
-.daily-wrong-row .dw-date{font-weight:700;color:var(--ink,#1f2329);min-width:78px;}
+.daily-wrong-row .dw-date{font-weight:700;color:var(--ink,#1f2329);white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.daily-wrong-row .dw-period{color:var(--sub);font-weight:700;}
+.f8-track-row .f8-date{font-weight:700;color:var(--ink,#1f2329);margin-right:6px;}
 .daily-wrong-row .dw-total{color:var(--sub);}
 .daily-wrong-row .dw-wrong{margin-left:auto;font-weight:700;color:var(--red);}
 .daily-wrong-row .dw-wrong b{font-size:15px;}
@@ -4721,6 +4723,8 @@ function renderDailyWrong(store) {
   dailyWrongMonth = renderMonthTabs("dailyWrongMonths", months, dailyWrongMonth, k => {
     dailyWrongMonth = k; renderDailyWrong(store);
   });
+  const recByFull = {};
+  f8GetDrawRecs().forEach(r => { if (r && r.d) recByFull[isoToFull(r.d)] = r; });
   const archive = {};
   let html = "";
   dates.forEach(d => {
@@ -4729,9 +4733,10 @@ function renderDailyWrong(store) {
     const wrong = arr.filter(g => g.mark === "no").length;
     archive[d] = { total, wrong, ts: Date.now() };
     if (monthKeyOf(d) !== dailyWrongMonth) return;
-    const dd = (d.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || d;
+    const rec = recByFull[d];
+    const period = rec && rec.i ? rec.i + "期" : "";
     html += "<div class='daily-wrong-row'>" +
-      "<span class='dw-date'>" + esc(dd) + "</span>" +
+      "<span class='dw-date'>" + esc(d) + (period ? "<span class='dw-period'>" + esc(period) + "</span>" : "") + "</span>" +
       "<span class='dw-total'>九肖 <b>" + total + "</b> 组</span>" +
       "<span class='dw-wrong'>错 <b>" + wrong + "</b> 个</span>" +
       "</div>";
@@ -4760,6 +4765,7 @@ function f8GetDrawRecs() {
   fetch("draws.json", { cache: "no-store" }).then(r => r.json()).then(a => {
     f8DrawRecs = a;
     try { renderFirst8Track(loadData()); } catch (e) {}
+    try { renderDailyWrong(loadData()); } catch (e) {}
   }).catch(() => {});
   return [];
 }
@@ -4812,8 +4818,8 @@ function renderFirst8Track(store) {
     const win = draws[d] || "";
     const rec = recByFull[d];
     const head = (rec && rec.i ? rec.i + "期:" : "") + arr.length + "组八肖" + (dupN ? "（重合" + dupN + "组）" : "");
-    let line = head;
-    let plain = head;
+    let line = "<span class='f8-date'>" + esc(d) + "</span> " + head;
+    let plain = d + " " + head;
     const tiers = {};
     for (let n = 6; n >= 0; n--) {
       const zs = ZODIACS.filter(z => cnt[z] === n);
