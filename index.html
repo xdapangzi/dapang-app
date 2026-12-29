@@ -590,11 +590,26 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .daily-wrong-row .dw-total{color:var(--sub);}
 .daily-wrong-row .dw-wrong{margin-left:auto;font-weight:700;color:var(--red);}
 .daily-wrong-row .dw-wrong b{font-size:12px;}
+#first8TrackCard{padding-left:10px;padding-right:10px;}
 .f8-track-list{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--line);}
-.f8-track-row{padding:1px 2px;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.2;white-space:nowrap;overflow-x:auto;letter-spacing:-.6px;}
+.f8-track-row{display:flex;align-items:baseline;padding:1px 2px;border:none;border-bottom:1px solid #eef0f4;border-radius:0;background:transparent;font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;letter-spacing:0;}
+.f8-track-row:nth-child(even){background:#fafbfc;}
 .f8-track-row::-webkit-scrollbar{display:none;}
-.f8-track-row .f8-win{color:var(--red,#d32f2f);font-weight:900;font-size:12px;}
-.f8-track-row.f8-tight,.f8-track-row.f8-tight .f8-win{font-size:10.5px;letter-spacing:-.6px;}
+.f8-track-row .f8-date{flex:0 0 58px;min-width:0;overflow:hidden;font-weight:800;color:var(--ink,#1f2329);}
+.f8-track-row .f8-period{flex:0 0 40px;min-width:0;overflow:hidden;color:#788294;font-weight:700;}
+.f8-track-row .f8-tiers{flex:1 1 auto;min-width:0;overflow:hidden;}
+.f8-track-row .f8-meta{flex:0 0 auto;margin-left:4px;color:#788294;font-weight:700;}
+.f8-track-row .f8-dup{color:#b06a00;font-weight:700;margin-left:2px;font-size:12px;}
+.f8-track-row .f8-sep{color:#c2c8d4;margin:0 .5px;}
+.f8-track-row .f8-tier{color:#596272;font-weight:800;}
+.f8-track-row .f8-win{color:var(--red,#d32f2f);font-weight:900;font-size:13px;}
+.f8-track-row.f8-tight,.f8-track-row.f8-tight .f8-win{font-size:12px;letter-spacing:-.2px;}
+@media (max-width:410px){
+  .f8-track-row .f8-date{flex-basis:52px;font-size:12px;}
+  .f8-track-row .f8-period{flex-basis:36px;font-size:12px;}
+  .f8-track-row .f8-meta{margin-left:3px;font-size:12px;}
+  .f8-track-row .f8-dup{font-size:11px;margin-left:3px;}
+}
 /* 按月分页：每月一个标签，点开默认显示最新月份 */
 .fold-h2 .month-cal-btn{margin-left:auto;padding:4px 10px;border:1.5px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;line-height:1.5;}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
@@ -762,7 +777,7 @@ header{position:relative;z-index:2;}
   <div class="card" id="first8TrackCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="first8TrackCalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openFirst8MonthPick()" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
     <div id="first8TrackFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色数字与生肖为当天开奖特码所在档。点标题右侧日历选年月。</div>
+      <div class="hint" style="margin-top:4px">按归属日期每天一条：12 生肖按出现次数从 6 到 0 分档，右侧标注去重后组数（「重1」为重合 1 组）；红色数字与生肖为当天特码所在档。点右侧日历选年月。</div>
       <div id="first8TrackBox" class="f8-track-list"></div>
     </div>
   </div>
@@ -4874,9 +4889,12 @@ function renderFirst8Track(store) {
     arr.forEach(g => (g.zs || []).forEach(z => { if (z in cnt) cnt[z]++; }));
     const win = draws[d] || "";
     const rec = recByFull[d];
-    const head = (rec && rec.i ? rec.i + "期:" : "") + arr.length + "组八肖" + (dupN ? "（重合" + dupN + "组）" : "");
+    const period = rec && rec.i ? rec.i + "期" : "";
+    const head = (period ? period + " " : "") + arr.length + "组" + (dupN ? "重" + dupN : "");
     const dd = (d.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || d;
-    let line = "<span class='f8-date'>" + esc(dd) + "</span> " + head;
+    let line = "<span class='f8-date'>" + esc(dd) + "</span>" +
+      "<span class='f8-period'>" + esc(period) + "</span>" +
+      "<span class='f8-tiers'>";
     let plain = dd + " " + head;
     const tiers = {};
     for (let n = 6; n >= 0; n--) {
@@ -4885,9 +4903,12 @@ function renderFirst8Track(store) {
       tiers[n] = zs;
       plain += "-" + n + zs.join("");
       const hasWin = zs.indexOf(win) >= 0;
-      line += "-" + (hasWin ? "<b class='f8-win'>" + n + "</b>" : n) +
+      line += "<span class='f8-sep'>-</span>" +
+        (hasWin ? "<b class='f8-win'>" + n + "</b>" : "<span class='f8-tier'>" + n + "</span>") +
         zs.map(z => (win === z ? "<b class='f8-win'>" + z + "</b>" : z)).join("");
     }
+    line += "</span><span class='f8-meta'>" + arr.length + "组" +
+      (dupN ? "<span class='f8-dup'>重" + dupN + "</span>" : "") + "</span>";
     archive[d] = { head, tiers, win, plain, ts: Date.now() };
     if (monthKeyOf(d) !== first8TrackMonth) return;
     html += "<div class='f8-track-row'>" + line + "</div>";
@@ -4901,7 +4922,8 @@ function f8ApplyTight() {
   const box = document.getElementById("first8TrackBox");
   if (!box || box.offsetParent === null) return;
   Array.prototype.forEach.call(box.querySelectorAll(".f8-track-row"), el => {
-    el.classList.toggle("f8-tight", el.scrollWidth > el.clientWidth);
+    const tiers = el.querySelector(".f8-tiers");
+    el.classList.toggle("f8-tight", !!tiers && tiers.scrollWidth > tiers.clientWidth + 1);
   });
 }
 // 点标题整栏展开/收起六个八肖追踪（默认收起）
