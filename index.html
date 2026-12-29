@@ -594,9 +594,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .f8-track-row{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13px;line-height:1.7;word-break:break-all;letter-spacing:.2px;}
 .f8-track-row .f8-win{color:var(--red,#d32f2f);font-weight:900;font-size:15px;}
 /* 按月分页：每月一个标签，点开默认显示最新月份 */
-.month-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
-.month-tab{padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--sub);font-size:12px;font-weight:700;line-height:1.6;cursor:pointer;}
-.month-tab.on{background:var(--red);color:#fff;border-color:var(--red);}
+.fold-h2 .month-cal-btn{margin-left:auto;padding:4px 10px;border:1.5px solid #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;line-height:1.5;}
 .fold-h2{cursor:pointer;user-select:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;}
 .fold-h2 .fold-ttl{flex:0 0 auto;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
 .fold-h2 .qbk-head{margin-left:auto;padding:5px 10px;border-radius:8px;font-size:12px;line-height:1.4;}
@@ -760,20 +758,18 @@ header{position:relative;z-index:2;}
 
   <!-- 六个八肖追踪：放在每日九肖错数记录上面，点标题整栏展开/收起 -->
   <div class="card" id="first8TrackCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
+    <h2 class="fold-h2" onclick="toggleFirst8TrackFold()" title="点标题收起/展开六个八肖追踪"><span class="fold-ttl" style="font-size:13px">📊 六个八肖追踪<span id="first8TrackArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="first8TrackCalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openFirst8MonthPick()" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
     <div id="first8TrackFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色数字与生肖为当天开奖特码所在档。按月分页，点月份切换。</div>
-      <div id="first8TrackMonths" class="month-tabs"></div>
+      <div class="hint" style="margin-top:4px">按归属日期每天一条：6 组八肖里 12 生肖各出现几次，按次数从 6 到 0 分档；红色数字与生肖为当天开奖特码所在档。点标题右侧日历选年月。</div>
       <div id="first8TrackBox" class="f8-track-list"></div>
     </div>
   </div>
 
   <!-- 每日九肖错数记录：放在九肖趋势上面，点标题整栏展开/收起 -->
   <div class="card" id="dailyWrongCard" style="display:none;">
-    <h2 class="fold-h2" onclick="toggleDailyWrongFold()" title="点标题收起/展开每日错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日九肖错数记录<span id="dailyWrongArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span></h2>
+    <h2 class="fold-h2" onclick="toggleDailyWrongFold()" title="点标题收起/展开每日错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日九肖错数记录<span id="dailyWrongArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="dailyWrongCalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openDailyWrongMonthPick()" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
     <div id="dailyWrongFold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。按月分页，点月份切换。</div>
-      <div id="dailyWrongMonths" class="month-tabs"></div>
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天九肖总组数、判错个数；开奖判定后自动更新。点标题右侧日历选年月。</div>
       <div id="dailyWrongBox" class="daily-wrong-list"></div>
     </div>
   </div>
@@ -4683,22 +4679,82 @@ function monthKeyOf(d) {
   const m = /(\d{4})年(\d{1,2})月/.exec(d || "");
   return m ? m[1] + "-" + String(+m[2]).padStart(2, "0") : "";
 }
-function monthLabelOf(k, months) {
-  const multiYear = months.some(x => x.split("-")[0] !== months[0].split("-")[0]);
+function monthLabelOf(k) {
   const y = k.split("-")[0], mo = +k.split("-")[1];
-  return multiYear ? y + "年" + mo + "月" : mo + "月";
+  return y + "年" + mo + "月";
 }
-function renderMonthTabs(barId, months, curKey, onPick) {
-  const bar = document.getElementById(barId);
+// 标题右侧日历按钮：显示当前选中年月，点开日历弹窗选年月
+function renderMonthCalBtn(btnId, months, curKey, onPick) {
+  const btn = document.getElementById(btnId);
   const cur = months.indexOf(curKey) >= 0 ? curKey : months[0];
-  if (!bar) return cur;
-  bar.innerHTML = months.map(m =>
-    "<button class='month-tab" + (m === cur ? " on" : "") + "' data-m='" + m + "'>" + monthLabelOf(m, months) + "</button>"
-  ).join("");
-  bar.querySelectorAll(".month-tab").forEach(b => {
-    b.onclick = () => onPick(b.getAttribute("data-m"));
-  });
+  if (btn) {
+    if (!months.length) { btn.style.display = "none"; return cur; }
+    btn.style.display = "inline-flex";
+    btn.textContent = "📅 " + monthLabelOf(cur);
+    btn.onclick = e => { e.stopPropagation(); openMonthCalPick(cur, months, onPick); };
+  }
   return cur;
+}
+// 仿「换日期」风格的年月日历弹窗：‹ › 翻年，点月份选整月，✓ 确认
+function openMonthCalPick(curKey, months, onPick) {
+  const prev = document.getElementById("monthCalOv");
+  if (prev) prev.remove();
+  const avail = {};
+  months.forEach(m => avail[m] = 1);
+  const years = months.map(m => +m.split("-")[0]);
+  const minY = Math.min.apply(null, years), maxY = Math.max.apply(null, years);
+  let sel = curKey;
+  let viewY = +(curKey || months[0]).split("-")[0];
+  const ov = document.createElement("div");
+  ov.id = "monthCalOv";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px";
+  ov.innerHTML =
+    "<div id='monthCalCard' style='background:#fff;border-radius:18px;padding:18px 16px 16px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.25)'>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:14px'>" +
+        "<div id='monthCalTitle' style='font-weight:800;font-size:17px;color:#1f2329'></div>" +
+        "<div style='display:flex;gap:10px'>" +
+          "<button id='monthCalPrev' style='width:34px;height:34px;border:none;border-radius:50%;background:#f4f5f7;color:#3478f6;font-size:17px;font-weight:800;cursor:pointer'>‹</button>" +
+          "<button id='monthCalNext' style='width:34px;height:34px;border:none;border-radius:50%;background:#f4f5f7;color:#3478f6;font-size:17px;font-weight:800;cursor:pointer'>›</button>" +
+        "</div>" +
+      "</div>" +
+      "<div id='monthCalGrid' style='display:grid;grid-template-columns:repeat(4,1fr);gap:8px'></div>" +
+      "<div style='display:flex;align-items:center;justify-content:space-between;margin-top:16px'>" +
+        "<button id='monthCalReset' style='padding:10px 22px;border:1px solid #e6e9f1;border-radius:999px;background:#fff;color:#333;font-size:15px;font-weight:700;cursor:pointer'>还原</button>" +
+        "<button id='monthCalOk' style='width:48px;height:48px;border:none;border-radius:50%;background:#3478f6;color:#fff;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(52,120,246,.35)'>✓</button>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+  const render = () => {
+    document.getElementById("monthCalTitle").textContent = viewY + "年 ›";
+    document.getElementById("monthCalPrev").disabled = viewY <= minY;
+    document.getElementById("monthCalNext").disabled = viewY >= maxY;
+    document.getElementById("monthCalPrev").style.opacity = viewY <= minY ? ".35" : "1";
+    document.getElementById("monthCalNext").style.opacity = viewY >= maxY ? ".35" : "1";
+    let g = "";
+    for (let m = 1; m <= 12; m++) {
+      const k = viewY + "-" + String(m).padStart(2, "0");
+      const has = !!avail[k];
+      const on = k === sel;
+      g += "<button data-m='" + k + "' " + (has ? "" : "disabled") + " style='padding:12px 0;border:none;border-radius:12px;background:" +
+        (on ? "#3478f6" : (has ? "#f4f5f7" : "#fafbfc")) + ";color:" +
+        (on ? "#fff" : (has ? "#1f2329" : "#c8cdd6")) + ";font-size:15px;font-weight:" + (on ? "800" : "600") +
+        ";cursor:" + (has ? "pointer" : "default") + "'>" + m + "月" + (has ? "" : "") + "</button>";
+    }
+    document.getElementById("monthCalGrid").innerHTML = g;
+    document.querySelectorAll("#monthCalGrid button:not([disabled])").forEach(b => b.onclick = () => {
+      sel = b.getAttribute("data-m");
+      render();
+    });
+  };
+  render();
+  document.getElementById("monthCalPrev").onclick = () => { if (viewY > minY) { viewY--; render(); } };
+  document.getElementById("monthCalNext").onclick = () => { if (viewY < maxY) { viewY++; render(); } };
+  document.getElementById("monthCalReset").onclick = () => { sel = months[0]; viewY = +months[0].split("-")[0]; render(); };
+  document.getElementById("monthCalOk").onclick = () => {
+    ov.remove();
+    if (onPick && sel) onPick(sel);
+  };
 }
 // 每日九肖错数记录：按归属日期每天一条，统计当天九肖总组数与判错组数。
 // 口径：九肖只看 cat=9，排除「历史战绩」手写补档(hintSeed，无生肖、非当天给的资料)，
@@ -4706,10 +4762,9 @@ function renderMonthTabs(barId, months, curKey, onPick) {
 // 结果按日期存档到 sx_dailyWrong，开奖判定/录入/删除后随 renderDrawAll 自动刷新。
 function renderDailyWrong(store) {
   const box = document.getElementById("dailyWrongBox");
-  const bar = document.getElementById("dailyWrongMonths");
   if (!box) return;
   const jx = (store || loadData()).filter(g => Number(g.cat) === 9 && !g.hintSeed);
-  if (!jx.length) { box.innerHTML = ""; if (bar) bar.innerHTML = ""; return; }
+  if (!jx.length) { box.innerHTML = ""; const b = document.getElementById("dailyWrongCalBtn"); if (b) b.style.display = "none"; return; }
   const byDay = {};
   jx.forEach(g => {
     const d = dayKey(g);
@@ -4720,7 +4775,7 @@ function renderDailyWrong(store) {
   const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
   const months = [];
   dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
-  dailyWrongMonth = renderMonthTabs("dailyWrongMonths", months, dailyWrongMonth, k => {
+  dailyWrongMonth = renderMonthCalBtn("dailyWrongCalBtn", months, dailyWrongMonth, k => {
     dailyWrongMonth = k; renderDailyWrong(store);
   });
   const recByFull = {};
@@ -4772,7 +4827,6 @@ function f8GetDrawRecs() {
 function renderFirst8Track(store) {
   const card = document.getElementById("first8TrackCard");
   const box = document.getElementById("first8TrackBox");
-  const bar = document.getElementById("first8TrackMonths");
   if (!box) return;
   const strip = nm => String(nm || "").replace(/(九|八|七|六|五|四|三|二|一)?肖$/g, "").trim();
   const match = nm => {
@@ -4789,11 +4843,11 @@ function renderFirst8Track(store) {
     if (!slot[r]) slot[r] = g;   // 一名一组，与「第一批八肖」统计一致
   });
   const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
-  if (!dates.length) { box.innerHTML = ""; if (bar) bar.innerHTML = ""; if (card) card.style.display = "none"; return; }
+  if (!dates.length) { box.innerHTML = ""; const b = document.getElementById("first8TrackCalBtn"); if (b) b.style.display = "none"; if (card) card.style.display = "none"; return; }
   if (card) card.style.display = "";
   const months = [];
   dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
-  first8TrackMonth = renderMonthTabs("first8TrackMonths", months, first8TrackMonth, k => {
+  first8TrackMonth = renderMonthCalBtn("first8TrackCalBtn", months, first8TrackMonth, k => {
     first8TrackMonth = k; renderFirst8Track(store);
   });
   const draws = loadDraws();
