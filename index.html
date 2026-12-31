@@ -2605,17 +2605,27 @@ function saveInput(silent, skipIds) {
       if ((g.cat === 9 || g.cat === 10 || g.cat === 11) && !g.mark) newGroups.push(g);
     });
   });
-  const filled = backfillAfterInput(store, newGroups);
-  const filledKills = backfillKillsAfterInput(newKills, kills);
-  if (added || addedKills || seededJX || dupNames.length || filled || filledKills) {
+  if (added || addedKills || seededJX || dupNames.length) {
+    // 先存盘并清空输入框，再单独容错跑回填：回填异常不会中断资料入库
     saveData(store);
-    if (addedKills || filledKills || killChanged) saveKills(kills);
+    if (addedKills || killChanged) saveKills(kills);
     setInputText("");
     if (mode === "num") previewNum();
-    if (filled || filledKills) toast("已按开奖记录补上 " + (filled + filledKills) + " 组资料的对错符号");
-    else if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
-    else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
-    else if (!silent) toast("已自动录入保存 " + (added + addedKills) + " 组资料（未统计）");
+    try {
+      const filled = backfillAfterInput(store, newGroups);
+      const filledKills = backfillKillsAfterInput(newKills, kills);
+      if (filled || filledKills) {
+        saveData(store);
+        if (filledKills) saveKills(kills);
+        toast("已按开奖记录补上 " + (filled + filledKills) + " 组资料的对错符号");
+      } else if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
+      else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
+      else if (!silent) toast("已自动录入保存 " + (added + addedKills) + " 组资料（未统计）");
+    } catch (err) {
+      if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
+      else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
+      else if (!silent) toast("已自动录入保存 " + (added + addedKills) + " 组资料（未统计）");
+    }
   }
   updateSavedInfo(store);
   renderSavedList();
@@ -6826,9 +6836,12 @@ document.getElementById("btnConfirmInput").onclick = () => {
   const text = activeInput().value;
   if (!text.trim()) { toast("请先粘贴资料"); return; }
   confirmNewMaterials(text, (skip) => {
-    const n = saveInput(true, skip);
-    if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (skip.size ? "，跳过 " + skip.size + " 组新增" : ""));
-    else if (skip.size) { setInputText(""); if (mode === "num") previewNum(); toast("已跳过 " + skip.size + " 组新增资料"); }
+    try {
+      const n = saveInput(true, skip);
+      if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (skip.size ? "，跳过 " + skip.size + " 组新增" : ""));
+      else if (skip.size) { setInputText(""); if (mode === "num") previewNum(); toast("已跳过 " + skip.size + " 组新增资料"); }
+      else toast("没有可录入的资料，请检查格式");
+    } catch (e) { toast("录入出错：" + (e && e.message ? e.message : "未知错误")); }
   });
 };
 document.getElementById("btnRefresh").onclick = () => {
