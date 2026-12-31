@@ -864,8 +864,14 @@ var LS = (function () {
   var OF_KEY = "__dp_overflow";
   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k != null) mem[k] = localStorage.getItem(k); } } catch (e) {}
   try { var of = JSON.parse(mem[OF_KEY] || "[]"); if (Array.isArray(of)) of.forEach(function (k) { overflow[k] = true; }); } catch (e) {}
-  var db = null, ready = false, readyResolve;
+  var db = null, ready = false, readyResolve, persisted = null;
   var readyPromise = new Promise(function (res) { readyResolve = res; });
+  // 申请持久化存储：尽量防止浏览器在空间紧张/长期不使用时自动淘汰本站数据；静默执行，不弹窗、不改界面
+  if (navigator.storage && navigator.storage.persist) {
+    try {
+      navigator.storage.persist().then(function (ok) { persisted = !!ok; }, function () { persisted = false; });
+    } catch (e) { persisted = false; }
+  }
   function open() {
     return new Promise(function (resolve) {
       if (!window.indexedDB) { resolve(false); return; }
@@ -916,6 +922,7 @@ var LS = (function () {
   });
   return {
     get idbReady() { return ready; },
+    get persisted() { return persisted; },
     ready: readyPromise,
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
     setItem: function (k, v) {
@@ -943,12 +950,21 @@ var LS = (function () {
     get length() { return Object.keys(mem).length; }
   };
 })();
-LS.ready.then(function () {
+function injectAppCode() {
   var src = document.getElementById("appCode");
+  if (!src) return;
   var el = document.createElement("script");
   el.textContent = src.textContent;
   src.remove();
   document.body.appendChild(el);
+}
+LS.ready.then(function () {
+  // 不支持 IndexedDB 时 ready 会在 HTML 解析完成前就 resolve，需等 DOM 就绪再注入业务代码
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectAppCode, { once: true });
+  } else {
+    injectAppCode();
+  }
 });
 </script>
 <script type="text/plain" id="appCode">
