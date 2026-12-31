@@ -2725,24 +2725,13 @@ function confirmNewMaterials(text, onConfirm) {
   document.getElementById("nmAllNo").onclick = () => overlay.querySelectorAll(".nm-row").forEach(r => { r.setAttribute("data-v", "no"); paint(r); });
   document.getElementById("nmCancel").onclick = () => overlay.remove();
   document.getElementById("nmOk").onclick = () => {
+    // 只记下选 No 的那几条身份，不重建剩余文本：其余行原样交给录入函数逐行解析
     const skip = new Set();
-    const dropCells = {};
     overlay.querySelectorAll(".nm-row").forEach(r => {
-      if (r.getAttribute("data-v") === "no") {
-        const x = news[parseInt(r.getAttribute("data-i"), 10)];
-        skip.add(x.id);
-        dropCells[x.bi + "|" + x.li] = true;
-      }
+      if (r.getAttribute("data-v") === "no") skip.add(news[parseInt(r.getAttribute("data-i"), 10)].id);
     });
-    // 只删掉选 No 的那一行；其余行原样保留，直接送去存档
-    const dropN = Object.keys(dropCells).length;
-    const rest = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
-      .map((b, bi) => b.split(/\n+/).map(s => s.trim()).filter(Boolean)
-        .filter((_, li) => !dropCells[bi + "|" + li]).join("\n"))
-      .filter(Boolean).join("\n\n");
-    setInputText(rest);
     overlay.remove();
-    onConfirm(skip, dropN, rest);
+    onConfirm(skip, skip.size);
   };
 }
 
@@ -6854,11 +6843,11 @@ document.getElementById("btnConfirmInput").onclick = () => {
   clearTimeout(autoSaveTimer);
   const text = activeInput().value;
   if (!text.trim()) { toast("请先粘贴资料"); return; }
-  confirmNewMaterials(text, (skip, excluded, rest) => {
-    const n = saveInput(true, undefined, rest);
+  confirmNewMaterials(text, (skip, excluded) => {
+    const n = saveInput(true, skip);
     const dup = _lastSaveDup;
     if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (dup ? "，另有 " + dup + " 组重复发送" : "") + (excluded ? "，已排除 " + excluded + " 组不新增" : ""));
-    else if (excluded) toast("已排除 " + excluded + " 组不新增" + (dup ? "；其余 " + dup + " 组今天已存过" : "；其余资料未能识别，已保留在输入框"));
+    else if (excluded && dup) toast("已排除 " + excluded + " 组不新增；其余 " + dup + " 组今天已存过");
     else if (dup) toast("本次 " + dup + " 组今天都已存过，未重复新增");
     else toast("未识别到有效资料，已保留在输入框");
   });
