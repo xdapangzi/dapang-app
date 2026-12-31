@@ -2499,8 +2499,8 @@ function renderKillArchive(catFilter) {
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
 // skipIds：可选，完整身份 name|cat 的集合，命中则跳过该行（用于新增资料确认时选 No 的项）
 let _lastSaveDup = 0;   // 上一次 saveInput 中「重复发送、未新增」的组数，用于确认录入后的提示
-function saveInput(silent, skipIds) {
-  const text = activeInput().value;
+function saveInput(silent, skipIds, forceText) {
+  const text = forceText !== undefined ? forceText : activeInput().value;
   if (!text.trim()) { if (!silent) toast("请先粘贴资料"); return 0; }
   const n2z = buildNum2Z(loadMap());
   const store = loadData();
@@ -2683,7 +2683,7 @@ function newMaterialLabel(x) {
 function confirmNewMaterials(text, onConfirm) {
   let news = [];
   try { news = collectNewMaterials(text); } catch (e) {}
-  if (!news.length) { onConfirm(new Set(), 0); return; }
+  if (!news.length) { onConfirm(new Set(), 0, text); return; }
   const prev = document.getElementById("newMatOverlay");
   if (prev) prev.remove();
   const overlay = document.createElement("div");
@@ -2734,17 +2734,15 @@ function confirmNewMaterials(text, onConfirm) {
         dropCells[x.bi + "|" + x.li] = true;
       }
     });
-    // 只排除选 No 的那一行；其余行原样写回输入框，全部录入
+    // 只删掉选 No 的那一行；其余行原样保留，直接送去存档
     const dropN = Object.keys(dropCells).length;
-    if (dropN) {
-      const rest = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
-        .map((b, bi) => b.split(/\n+/).map(s => s.trim()).filter(Boolean)
-          .filter((_, li) => !dropCells[bi + "|" + li]).join("\n"))
-        .filter(Boolean).join("\n\n");
-      setInputText(rest);
-    }
+    const rest = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+      .map((b, bi) => b.split(/\n+/).map(s => s.trim()).filter(Boolean)
+        .filter((_, li) => !dropCells[bi + "|" + li]).join("\n"))
+      .filter(Boolean).join("\n\n");
+    setInputText(rest);
     overlay.remove();
-    onConfirm(skip, dropN);
+    onConfirm(skip, dropN, rest);
   };
 }
 
@@ -6856,12 +6854,13 @@ document.getElementById("btnConfirmInput").onclick = () => {
   clearTimeout(autoSaveTimer);
   const text = activeInput().value;
   if (!text.trim()) { toast("请先粘贴资料"); return; }
-  confirmNewMaterials(text, (skip, excluded) => {
-    const n = saveInput(true, skip);
+  confirmNewMaterials(text, (skip, excluded, rest) => {
+    const n = saveInput(true, undefined, rest);
     const dup = _lastSaveDup;
     if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (dup ? "，另有 " + dup + " 组重复发送" : "") + (excluded ? "，已排除 " + excluded + " 组不新增" : ""));
-    else if (excluded) { setInputText(""); if (mode === "num") previewNum(); toast("已排除 " + excluded + " 组不新增" + (dup ? "；其余 " + dup + " 组今天已存过，未重复新增" : "；其余无新资料")); }
+    else if (excluded) toast("已排除 " + excluded + " 组不新增" + (dup ? "；其余 " + dup + " 组今天已存过" : "；其余资料未能识别，已保留在输入框"));
     else if (dup) toast("本次 " + dup + " 组今天都已存过，未重复新增");
+    else toast("未识别到有效资料，已保留在输入框");
   });
 };
 document.getElementById("btnRefresh").onclick = () => {
