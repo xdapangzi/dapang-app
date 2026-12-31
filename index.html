@@ -255,6 +255,20 @@
     background: rgba(0,0,0,.8); color: #fff; font-size: 13px;
     padding: 8px 18px; border-radius: 20px; display: none; z-index: 99;
   }
+  /* 故障提示：不自动消失，点右上角 × 才关闭，方便看清和截图 */
+  .toast-err {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.9); color: #fff; font-size: 14px; line-height: 1.6;
+    padding: 14px 14px 14px 18px; border-radius: 12px; display: none;
+    z-index: 100000; max-width: 86vw; width: max-content;
+    box-shadow: 0 10px 32px rgba(0,0,0,.4);
+  }
+  .toast-err .te-body { display: flex; align-items: flex-start; gap: 14px; }
+  .toast-err .te-x {
+    flex: none; background: #fff; color: #111; border: 0; border-radius: 50%;
+    width: 26px; height: 26px; font-size: 18px; line-height: 24px; padding: 0;
+    cursor: pointer; font-weight: 800;
+  }
   /* ===== 开奖中心（开奖 + 开奖记录 合并） ===== */
   .dc-ov { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 9998; display: flex; align-items: flex-end; justify-content: center; }
   @media (min-width: 600px) { .dc-ov { align-items: center; padding: 16px; } }
@@ -854,6 +868,7 @@ header{position:relative;z-index:2;}
 
 </div>
 <div class="toast" id="toast"></div>
+<div class="toast-err" id="toastErr"><div class="te-body"><span id="toastErrMsg"></span><button class="te-x" id="toastErrX" type="button" aria-label="关闭故障提示">×</button></div></div>
 
 <script>
 /* ---------- 大容量本地存储：IndexedDB 主存 + localStorage 影子副本；同步内存镜像让原有同步代码零改动 ---------- */
@@ -3829,7 +3844,7 @@ function renderResult(groups) {
       if (!lastResultText) { toast("请先统计"); return; }
       (navigator.clipboard ? navigator.clipboard.writeText(lastResultText) : Promise.reject())
         .then(() => toast("已复制整个统计结果，去微信粘贴即可"))
-        .catch(() => toast("复制失败，请长按结果手动全选复制"));
+        .catch(() => toastErr("复制失败，请长按结果手动全选复制"));
     };
   });
   totalsEl.querySelectorAll("[data-copysrc]").forEach(el => {
@@ -5634,7 +5649,7 @@ function copyWrongList() {
   if (!lastWrongText) { toast("当天还没有判错的九肖"); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(lastWrongText) : Promise.reject())
     .then(() => toast("已复制 " + rows_count() + " 组错肖"))
-    .catch(() => toast("复制失败，请手动选择文本复制"));
+    .catch(() => toastErr("复制失败，请手动选择文本复制"));
 }
 function rows_count() {
   try { return wrongListOfDay(fullDate(new Date())).length; } catch (e) { return "若干"; }
@@ -5666,7 +5681,7 @@ function wrongTextOfDay(day) {
 function copyAnyText(t, msg) {
   if (!t) { toast("没有可复制的内容"); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
-    .then(() => toast(msg)).catch(() => toast("复制失败，请手动选择文本复制"));
+    .then(() => toast(msg)).catch(() => toastErr("复制失败，请手动选择文本复制"));
 }
 function openDayQueryModal() {
   const dates = allDataDates();
@@ -6150,7 +6165,7 @@ function openBackupModal() {
   let token;
   try {
     token = BAK_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-  } catch(e) { toast("备份生成失败：" + e.message); return; }
+  } catch(e) { toastErr("备份生成失败：" + e.message); return; }
   const ov = document.createElement("div");
   ov.id = "bakOverlay";
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
@@ -6171,7 +6186,7 @@ function openBackupModal() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(ta.value).then(() => { toast("已复制，去微信收藏或备忘录粘贴保存"); done = true; }).catch(() => {});
     }
-    setTimeout(() => { if (!done) { try { document.execCommand("copy"); toast("已复制"); } catch(e){ toast("请长按文本框手动全选复制"); } } }, 120);
+    setTimeout(() => { if (!done) { try { document.execCommand("copy"); toast("已复制"); } catch(e){ toastErr("请长按文本框手动全选复制"); } } }, 120);
   };
 }
 function parseBackup(text) {
@@ -6335,7 +6350,7 @@ function openQuestionModal() {
       const tmp = document.createElement("textarea");
       tmp.value = pack; document.body.appendChild(tmp); tmp.select();
       try { document.execCommand("copy"); toast("已复制，切到助手对话框粘贴发送"); }
-      catch(e) { toast("复制失败，请手动截图发给助手"); }
+      catch(e) { toastErr("复制失败，请手动截图发给助手"); }
       tmp.remove();
     } }, 120);
   };
@@ -6965,6 +6980,15 @@ function toast(msg) {
   t.textContent = msg; t.style.display = "block";
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800);
 }
+// 故障提示：常驻不自动消失，点 × 才关闭
+function toastErr(msg) {
+  const box = document.getElementById("toastErr");
+  document.getElementById("toastErrMsg").textContent = msg;
+  box.style.display = "block";
+}
+document.getElementById("toastErrX").onclick = () => {
+  document.getElementById("toastErr").style.display = "none";
+};
 // 确认录入：只有点这个按钮，输入框里的资料才写进当天存档
 // 若含昨天没有的新资料，先弹窗确认「确定新增吗？」，点确定才真正存档
 document.getElementById("btnConfirmInput").onclick = () => {
@@ -6977,7 +7001,7 @@ document.getElementById("btnConfirmInput").onclick = () => {
       if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (skip.size ? "，跳过 " + skip.size + " 组新增" : ""));
       else if (skip.size) { setInputText(""); if (mode === "num") previewNum(); toast("已跳过 " + skip.size + " 组新增资料"); }
       else toast("没有可录入的资料，请检查格式");
-    } catch (e) { toast("录入出错：" + (e && e.message ? e.message : "未知错误")); }
+    } catch (e) { toastErr("录入出错：" + (e && e.message ? e.message : "未知错误")); }
   });
 };
 document.getElementById("btnRefresh").onclick = () => {
