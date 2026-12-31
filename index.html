@@ -856,11 +856,106 @@ header{position:relative;z-index:2;}
 <div class="toast" id="toast"></div>
 
 <script>
-
+/* ---------- 大容量本地存储：IndexedDB 主存 + localStorage 影子副本；同步内存镜像让原有同步代码零改动 ---------- */
+var LS = (function () {
+  // 同步内存镜像：原有同步代码零改动。localStorage 永远是第一权威（兼容旧图标里的旧版代码），
+  // 一旦 localStorage 配额不足，写入溢出到 IndexedDB，并在 __dp_overflow 里登记哪些键以 IDB 为准。
+  var mem = Object.create(null), overflow = Object.create(null);
+  var OF_KEY = "__dp_overflow";
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k != null) mem[k] = localStorage.getItem(k); } } catch (e) {}
+  try { var of = JSON.parse(mem[OF_KEY] || "[]"); if (Array.isArray(of)) of.forEach(function (k) { overflow[k] = true; }); } catch (e) {}
+  var db = null, ready = false, readyResolve;
+  var readyPromise = new Promise(function (res) { readyResolve = res; });
+  function open() {
+    return new Promise(function (resolve) {
+      if (!window.indexedDB) { resolve(false); return; }
+      var req;
+      try { req = indexedDB.open("dapang_kv", 1); } catch (e) { resolve(false); return; }
+      req.onupgradeneeded = function () { var d = req.result; if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); };
+      req.onsuccess = function () { db = req.result; resolve(true); };
+      req.onerror = function () { resolve(false); };
+      req.onblocked = function () { resolve(false); };
+    });
+  }
+  function idbGet(k, cb) {
+    if (!db) { cb(null); return; }
+    try {
+      var g = db.transaction("kv", "readonly").objectStore("kv").get(k);
+      g.onsuccess = function () { cb(g.result === undefined ? null : g.result); };
+      g.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+  function idbPut(k, v) {
+    if (!db) return;
+    try { db.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) {}
+  }
+  function idbDel(k) {
+    if (!db) return;
+    try { db.transaction("kv", "readwrite").objectStore("kv").delete(k); } catch (e) {}
+  }
+  function saveOverflow() {
+    var v = JSON.stringify(Object.keys(overflow));
+    try { localStorage.setItem(OF_KEY, v); } catch (e) {}
+    idbPut(OF_KEY, v);
+  }
+  open().then(function (ok) {
+    if (!ok) { readyResolve(false); return; }
+    ready = true;
+    idbGet(OF_KEY, function (flag) {
+      if (flag) { try { var a = JSON.parse(flag); if (Array.isArray(a)) a.forEach(function (k) { overflow[k] = true; }); } catch (e) {} }
+      var ks = Object.keys(overflow);
+      if (!ks.length) { readyResolve(true); return; }
+      var pending = ks.length;
+      ks.forEach(function (k) {
+        idbGet(k, function (v) {
+          if (v !== null) mem[k] = v;
+          if (--pending === 0) readyResolve(true);
+        });
+      });
+    });
+  });
+  return {
+    get idbReady() { return ready; },
+    ready: readyPromise,
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+    setItem: function (k, v) {
+      v = String(v); mem[k] = v;
+      if (k === OF_KEY) return;
+      try {
+        localStorage.setItem(k, v);
+        // localStorage 能放下：同步清掉溢出标记，IDB 也顺手同步一份
+        if (overflow[k]) { delete overflow[k]; saveOverflow(); }
+        idbPut(k, v);
+      } catch (e) {
+        // localStorage 已满：写入 IndexedDB，并登记该键以 IDB 为准
+        overflow[k] = true;
+        idbPut(k, v);
+        saveOverflow();
+      }
+    },
+    removeItem: function (k) {
+      delete mem[k];
+      if (overflow[k]) { delete overflow[k]; saveOverflow(); }
+      idbDel(k);
+      try { localStorage.removeItem(k); } catch (e) {}
+    },
+    key: function (i) { return Object.keys(mem)[i] || null; },
+    get length() { return Object.keys(mem).length; }
+  };
+})();
+LS.ready.then(function () {
+  var src = document.getElementById("appCode");
+  var el = document.createElement("script");
+  el.textContent = src.textContent;
+  src.remove();
+  document.body.appendChild(el);
+});
+</script>
+<script type="text/plain" id="appCode">
 /* ---------- 本地存储压缩：手机 localStorage 配额有限，压缩存档可一条不删地腾出空间 ---------- */
 var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();"function"==typeof define&&define.amd?define(function(){return LZString}):"undefined"!=typeof module&&null!=module?module.exports=LZString:"undefined"!=typeof angular&&null!=angular&&angular.module("LZString",[]).factory("LZString",function(){return LZString});
 function lsGet(key) {
-  const s = localStorage.getItem(key);
+  const s = LS.getItem(key);
   if (!s) return null;
   if (s.slice(0, 2) === "1:") {
     try { return LZString.decompressFromUTF16(s.slice(2)); } catch (e) { return null; }
@@ -872,16 +967,16 @@ function lsGet(key) {
 function lsSet(key, raw) {
   let packed;
   try { packed = "1:" + LZString.compressToUTF16(raw); } catch (e) { packed = raw; }
-  try { localStorage.setItem(key, packed); return true; }
+  try { LS.setItem(key, packed); return true; }
   catch (e) {
     // 配额不足：移除未压缩旧键后再写压缩版；失败则还原旧值
     let old = null;
-    try { old = localStorage.getItem(key); localStorage.removeItem(key); localStorage.setItem(key, packed); return true; }
-    catch (e2) { try { if (old !== null) localStorage.setItem(key, old); } catch (e3) {} return false; }
+    try { old = LS.getItem(key); LS.removeItem(key); LS.setItem(key, packed); return true; }
+    catch (e2) { try { if (old !== null) LS.setItem(key, old); } catch (e3) {} return false; }
   }
 }
 /* ===== 板块：澳门 / 香港，两套资料完全独立；顶部「开奖」弹窗的澳门/香港/新广三份开奖记录照旧共用 ===== */
-let curArea = localStorage.getItem("sx_area") === "hk" ? "hk" : "mo";
+let curArea = LS.getItem("sx_area") === "hk" ? "hk" : "mo";
 // 板块 key 映射：澳门沿用原有 key（老数据零迁移），香港统一加 hk_ 前缀
 function AK(base) { return curArea === "hk" ? "hk_" + base : base; }
 function areaDrawFile() { return curArea === "hk" ? "draws_hk.json" : "draws.json"; }
@@ -889,9 +984,9 @@ function areaRuleSrc() { return curArea === "hk" ? "hk" : "mo"; }
 // 遍历当前板块的真实 localStorage key，避免串到另一板块
 function areaRealKeys() {
   const out = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k) continue;
+  for (let i = 0; i < LS.length; i++) {
+    const k = LS.key(i);
+    if (!k || k.indexOf("__dp_") === 0) continue;
     if (curArea === "hk") { if (k.indexOf("hk_") === 0) out.push(k); }
     else { if (k.indexOf("hk_") !== 0) out.push(k); }
   }
@@ -1045,21 +1140,21 @@ const FAV_DEFAULT = [
 ];
 function loadFavs() {
   try {
-    const v = JSON.parse(localStorage.getItem(AK("sx_favs")));
+    const v = JSON.parse(LS.getItem(AK("sx_favs")));
     if (Array.isArray(v)) return v;
   } catch (e) {}
   return FAV_DEFAULT.map(x => ({ name: x.name, url: x.url }));
 }
-function saveFavs(list) { localStorage.setItem(AK("sx_favs"), JSON.stringify(list)); }
+function saveFavs(list) { LS.setItem(AK("sx_favs"), JSON.stringify(list)); }
 // 文件档：一层归类，存在 sx_fav_folders；网站条目的 folder 字段＝文件档 id，空＝未归类（顶层）
 function loadFavFolders() {
   try {
-    const v = JSON.parse(localStorage.getItem(AK("sx_fav_folders")));
+    const v = JSON.parse(LS.getItem(AK("sx_fav_folders")));
     if (Array.isArray(v)) return v;
   } catch (e) {}
   return [];
 }
-function saveFavFolders(list) { localStorage.setItem(AK("sx_fav_folders"), JSON.stringify(list)); }
+function saveFavFolders(list) { LS.setItem(AK("sx_fav_folders"), JSON.stringify(list)); }
 function folderOf(s) { return s && s.folder ? String(s.folder) : ""; }
 let favCurFolder = null; // 当前打开的文件档 id；null＝顶层
 function openFolderEdit(id) {
@@ -1743,7 +1838,7 @@ const JX_SEED={"2026年11月30日":["2308|马蛇龙兔虎牛鼠猪羊|ok|0","230
 function seedJX() {
   try {
     const flag = "sx_seed_jx_1130_1201";
-    if (localStorage.getItem(flag)) return;
+    if (LS.getItem(flag)) return;
     const store = loadData();
     const adds = [];
     Object.keys(JX_SEED).forEach(full => {
@@ -1766,7 +1861,7 @@ function seedJX() {
     if (!dr["2026年11月30日"]) { dr["2026年11月30日"] = "羊"; ch = true; }
     if (!dr["2026年12月1日"]) { dr["2026年12月1日"] = "鸡"; ch = true; }
     if (ch) saveDraws(dr);
-    localStorage.setItem(flag, "1");
+    LS.setItem(flag, "1");
   } catch (e) {}
 }
 /* ---------- 统计 ---------- */
@@ -1783,7 +1878,7 @@ function saveKills(d) { lsSet(AK("sx_kills"), JSON.stringify(d)); }
 // 前缀相同但档次不同（六/七/八/九肖、杀一/二/三肖）视为不同资料，绝不互相连带。
 const pickKey = (name, cat) => String(name) + "|" + cat;
 // ===== 九肖追踪「备用键」：点亮的完整资料不进入任何统计，但开奖判定/追踪/颜色块全部照常 =====
-function loadBackup9() { try { return JSON.parse(localStorage.getItem(AK("sx_backup9")) || "[]"); } catch(e) { return []; } }
+function loadBackup9() { try { return JSON.parse(LS.getItem(AK("sx_backup9")) || "[]"); } catch(e) { return []; } }
 function isBackup9(name, cat) { return loadBackup9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackup9(name, cat) {
   const b = loadBackup9(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1792,9 +1887,9 @@ function toggleBackup9(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
     const f = loadFeatured9(), fi = f.indexOf(k);
-    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem(AK("sx_featured9"), JSON.stringify(f)); }
+    if (fi >= 0) { f.splice(fi, 1); LS.setItem(AK("sx_featured9"), JSON.stringify(f)); }
   }
-  localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
+  LS.setItem(AK("sx_backup9"), JSON.stringify(b));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
@@ -1807,7 +1902,7 @@ function excludeBackup9(list) {
 }
 // ===== 九肖「精选键」：与备用/杀肖完全独立，单独存档 sx_featured9 =====
 // 点亮的完整资料打包成一组，在趋势顶部单独合并统计；不影响其它档次各自统计。
-function loadFeatured9() { try { return JSON.parse(localStorage.getItem(AK("sx_featured9")) || "[]"); } catch(e) { return []; } }
+function loadFeatured9() { try { return JSON.parse(LS.getItem(AK("sx_featured9")) || "[]"); } catch(e) { return []; } }
 function isFeatured9(name, cat) { return loadFeatured9().indexOf(pickKey(name, cat)) >= 0; }
 function toggleFeatured9(name, cat) {
   const b = loadFeatured9(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1816,16 +1911,16 @@ function toggleFeatured9(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
     const bk = loadBackup9(), bi = bk.indexOf(k);
-    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem(AK("sx_backup9"), JSON.stringify(bk)); }
+    if (bi >= 0) { bk.splice(bi, 1); LS.setItem(AK("sx_backup9"), JSON.stringify(bk)); }
   }
-  localStorage.setItem(AK("sx_featured9"), JSON.stringify(b));
+  LS.setItem(AK("sx_featured9"), JSON.stringify(b));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
 }
 // ===== 杀肖追踪「备用键」：与九肖备用完全独立、互不影响（单独存档 sx_backup_kill）=====
 // 点亮的完整资料只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
-function loadBackupKill() { try { return JSON.parse(localStorage.getItem(AK("sx_backup_kill")) || "[]"); } catch(e) { return []; } }
+function loadBackupKill() { try { return JSON.parse(LS.getItem(AK("sx_backup_kill")) || "[]"); } catch(e) { return []; } }
 function isBackupKill(name, cat) { return loadBackupKill().indexOf(pickKey(name, cat)) >= 0; }
 function toggleBackupKill(name, cat) {
   const b = loadBackupKill(), k = pickKey(name, cat), i = b.indexOf(k);
@@ -1834,9 +1929,9 @@ function toggleBackupKill(name, cat) {
     b.push(k);
     // 精选与备用互斥：点亮备用时自动取消同一完整身份的精选
     const f = loadFeaturedKill(), fi = f.indexOf(k);
-    if (fi >= 0) { f.splice(fi, 1); localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(f)); }
+    if (fi >= 0) { f.splice(fi, 1); LS.setItem(AK("sx_featured_kill"), JSON.stringify(f)); }
   }
-  localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
+  LS.setItem(AK("sx_backup_kill"), JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
@@ -1855,7 +1950,7 @@ function excludeBackupKill(list) {
 // 精选严格按完整名字（名字|档次）精确匹配：点亮哪个完整名字就只统计哪个，没点亮绝不纳入。
 // 存档项形如 "风云|3"，不再兼容旧纯名字项。
 const featKillKey = (name, cat) => String(name) + "|" + cat;
-function loadFeaturedKill() { try { return JSON.parse(localStorage.getItem(AK("sx_featured_kill")) || "[]"); } catch(e) { return []; } }
+function loadFeaturedKill() { try { return JSON.parse(LS.getItem(AK("sx_featured_kill")) || "[]"); } catch(e) { return []; } }
 function isFeaturedKill(name, cat) {
   return loadFeaturedKill().indexOf(featKillKey(name, cat)) >= 0;   // 只认完整名字（名字|档次）
 }
@@ -1867,9 +1962,9 @@ function toggleFeaturedKill(name, cat) {
     b.push(exact);
     // 精选与备用互斥：点亮精选时自动取消同一完整身份的备用
     const bk = loadBackupKill(), bi = bk.indexOf(exact);
-    if (bi >= 0) { bk.splice(bi, 1); localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(bk)); }
+    if (bi >= 0) { bk.splice(bi, 1); LS.setItem(AK("sx_backup_kill"), JSON.stringify(bk)); }
   }
-  localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(b));
+  LS.setItem(AK("sx_featured_kill"), JSON.stringify(b));
   // 杀肖三栏立即重渲染，保证点亮/备用即时生效
   try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
@@ -1898,7 +1993,7 @@ function quickBackupWrong9() {
   if (allOn) {
     // 再点一下：只取消这一批最近判错资料的备用，其它资料不受影响
     keys.forEach(k => { const i = b.indexOf(k); if (i >= 0) b.splice(i, 1); });
-    localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
+    LS.setItem(AK("sx_backup9"), JSON.stringify(b));
     try { updateFeaturedCounts(); } catch(e) {}
     try { renderDrawAll(loadData()); } catch(e) {}
     try { runStats(); } catch(e) {}
@@ -1910,8 +2005,8 @@ function quickBackupWrong9() {
     const fi = f.indexOf(k);
     if (fi >= 0) f.splice(fi, 1);
   });
-  localStorage.setItem(AK("sx_backup9"), JSON.stringify(b));
-  localStorage.setItem(AK("sx_featured9"), JSON.stringify(f));
+  LS.setItem(AK("sx_backup9"), JSON.stringify(b));
+  LS.setItem(AK("sx_featured9"), JSON.stringify(f));
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
@@ -1942,7 +2037,7 @@ function quickBackupWrongKill(catFilter) {
   if (allOn) {
     // 再点一下：只取消这一批最近判错资料的备用，其它资料不受影响
     keys.forEach(k => { const i = b.indexOf(k); if (i >= 0) b.splice(i, 1); });
-    localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
+    LS.setItem(AK("sx_backup_kill"), JSON.stringify(b));
     try { renderKillAll(); } catch(e) {}
     try { updateFeaturedCounts(); } catch(e) {}
     try { renderDrawAll(loadData()); } catch(e) {}
@@ -1955,8 +2050,8 @@ function quickBackupWrongKill(catFilter) {
     const fi = f.indexOf(k);
     if (fi >= 0) f.splice(fi, 1);
   });
-  localStorage.setItem(AK("sx_backup_kill"), JSON.stringify(b));
-  localStorage.setItem(AK("sx_featured_kill"), JSON.stringify(f));
+  LS.setItem(AK("sx_backup_kill"), JSON.stringify(b));
+  LS.setItem(AK("sx_featured_kill"), JSON.stringify(f));
   try { renderKillAll(); } catch(e) {}
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
@@ -2245,11 +2340,11 @@ function setStatScope(scope) {
   document.getElementById("scopeHint").textContent = hint;
 }
 // 今日开奖记录：{ "2026年12月1日": "羊" }，每天一条
-function loadDraws() { try { return JSON.parse(localStorage.getItem(AK("sx_draws")) || "{}"); } catch(e) { return {}; } }
+function loadDraws() { try { return JSON.parse(LS.getItem(AK("sx_draws")) || "{}"); } catch(e) { return {}; } }
 // 手动补录的完整 7 码记录：{ "2026年12月2日": {i:0,d:"2026-12-02",n:[...],z:[...],s:"鸡",sn:22,manual:true} }
-function loadManDraws() { try { return JSON.parse(localStorage.getItem(AK("sx_manualDraws")) || "{}"); } catch(e) { return {}; } }
-function saveManDraws(d) { localStorage.setItem(AK("sx_manualDraws"), JSON.stringify(d)); }
-function saveDraws(d) { localStorage.setItem(AK("sx_draws"), JSON.stringify(d)); }
+function loadManDraws() { try { return JSON.parse(LS.getItem(AK("sx_manualDraws")) || "{}"); } catch(e) { return {}; } }
+function saveManDraws(d) { LS.setItem(AK("sx_manualDraws"), JSON.stringify(d)); }
+function saveDraws(d) { LS.setItem(AK("sx_draws"), JSON.stringify(d)); }
 
 /* ---------- 录入即回填：从趋势图开奖记录补 ✅/❌ ----------
    口径：按名字各判各天。
@@ -2755,7 +2850,7 @@ function confirmNewMaterials(text, onConfirm) {
 // ===== 录入当场：档次不符弹窗，列出写错的资料，直接在弹窗里改，点确定即按改对的资料保存 =====
 function badSkipKey() { return AK("sx_bad_skip_" + activeFull); }
 function getBadSkips() {
-  try { const a = JSON.parse(localStorage.getItem(badSkipKey()) || "[]"); return Array.isArray(a) ? a : []; }
+  try { const a = JSON.parse(LS.getItem(badSkipKey()) || "[]"); return Array.isArray(a) ? a : []; }
   catch (e) { return []; }
 }
 function openMismatchModal() {
@@ -2798,7 +2893,7 @@ function openMismatchModal() {
     // 跳过：记住这些原始行，之后不再弹窗
     const s = getBadSkips();
     bad.forEach(({ g }) => { if (g.raw && s.indexOf(g.raw) < 0) s.push(g.raw); });
-    localStorage.setItem(badSkipKey(), JSON.stringify(s));
+    LS.setItem(badSkipKey(), JSON.stringify(s));
     overlay.remove();
   };
   document.getElementById("mmOk").onclick = () => {
@@ -2856,7 +2951,7 @@ function getMissingMaterials() {
   const today = new Set(missingMaterialCandidates(store, kills, activeFull).map(x => x.id));
   const key = AK("sx_missing_ignored_" + activeFull);
   let ignored = [];
-  try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+  try { ignored = JSON.parse(LS.getItem(key) || "[]"); } catch (e) {}
   return yesterday.filter(x => !today.has(x.id) && ignored.indexOf(x.id) < 0);
 }
 function missingAlertList() {
@@ -2927,9 +3022,9 @@ function goAddMissing() {
 function ignoreMissingToday() {
   const key = AK("sx_missing_ignored_" + activeFull);
   let ignored = [];
-  try { ignored = JSON.parse(localStorage.getItem(key) || "[]"); } catch (e) {}
+  try { ignored = JSON.parse(LS.getItem(key) || "[]"); } catch (e) {}
   getMissingMaterials().forEach(x => { if (ignored.indexOf(x.id) < 0) ignored.push(x.id); });
-  localStorage.setItem(key, JSON.stringify(ignored));
+  LS.setItem(key, JSON.stringify(ignored));
   updateMissingAlert();
 }
 
@@ -3796,11 +3891,11 @@ function renderResult(groups) {
   // auto=夜间定时自动存档；手动点统计时为 false
   try {
     if (groups.length) {   // 没有资料的那天不存空壳档，避免弹窗里出现空日子
-      const reports = JSON.parse(localStorage.getItem(AK("sx_reports")) || "{}");
+      const reports = JSON.parse(LS.getItem(AK("sx_reports")) || "{}");
       const key = scopeTargetFull();
       const hhmm = String(new Date().getHours()).padStart(2, "0") + ":" + String(new Date().getMinutes()).padStart(2, "0");
       reports[key] = { text: textOut, ts: Date.now(), auto: !!nightlyRunning, at: nightlyRunning ? hhmm : "" };
-      localStorage.setItem(AK("sx_reports"), JSON.stringify(reports));
+      LS.setItem(AK("sx_reports"), JSON.stringify(reports));
     }
   } catch (e) {}
 
@@ -4385,7 +4480,7 @@ function hitFestHtml() {
 function ruleRender() {
   const body = document.getElementById("ruleBody");
   if (!body) return;
-  const noticeOn = localStorage.getItem("sx_notice_on") !== "0";
+  const noticeOn = LS.getItem("sx_notice_on") !== "0";
   let h = hitFestHtml() + "<div class='rule-src'><button data-s='mo' class='" + (ruleSrc === "mo" ? "on" : "") + "'>澳门</button>" +
     "<button data-s='hk' class='" + (ruleSrc === "hk" ? "on" : "") + "'>香港</button></div>";
 
@@ -4443,9 +4538,9 @@ function ruleRender() {
   });
   const nb = document.getElementById("ruleNoticeBtn");
   if (nb) nb.onclick = () => {
-    const on = localStorage.getItem("sx_notice_on") !== "0";
-    localStorage.setItem("sx_notice_on", on ? "0" : "1");
-    if (!on) localStorage.removeItem("sx_notice_seen");
+    const on = LS.getItem("sx_notice_on") !== "0";
+    LS.setItem("sx_notice_on", on ? "0" : "1");
+    if (!on) LS.removeItem("sx_notice_seen");
     ruleRender();
   };
 }
@@ -4468,7 +4563,7 @@ async function openRuleModal() {
 /* 今日提示：每天打开时按历史给一条 */
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 async function showDayNotice() {
-  if (localStorage.getItem("sx_notice_on") === "0") return;
+  if (LS.getItem("sx_notice_on") === "0") return;
   const today = isoToday();
   if (document.getElementById("dayTip")) return;
   const rules = await loadRules();
@@ -4509,7 +4604,7 @@ async function showDayNotice() {
     if (!got) return;
     (got.w === 1 ? hits : softs).push(got);
   });
-  if (!hits.length && !softs.length) { localStorage.removeItem(AK("sx_tip_today")); return; }
+  if (!hits.length && !softs.length) { LS.removeItem(AK("sx_tip_today")); return; }
 
   let h = "<div class='daytip' id='dayTip'><div class='dh'><span class='dot'></span>今日提醒" +
     (fs ? "<span class='fs'>" + fs + (FEST_LUNAR[fs] && FEST_LUNAR[fs] !== "节气" ? " · " + FEST_LUNAR[fs] : "") + "</span>" : "") +
@@ -4545,7 +4640,7 @@ async function showDayNotice() {
   const hd = document.querySelector("header");
   if (!hd) return;
   hd.insertAdjacentHTML("afterend", h);
-  localStorage.setItem(AK("sx_tip_today"), JSON.stringify({
+  LS.setItem(AK("sx_tip_today"), JSON.stringify({
     d: today, items: hits.concat(softs).map(x => ({ lb: x.lb, z: x.z, w: x.w }))
   }));
   document.getElementById("dtGo").onclick = () => openRuleModal();
@@ -4555,7 +4650,7 @@ async function showDayNotice() {
 
 /* 9:40 之后：今天已开什么、提醒的生肖中没中 */
 async function showDayResult() {
-  if (localStorage.getItem("sx_notice_on") === "0") return;
+  if (LS.getItem("sx_notice_on") === "0") return;
   const today = isoToday();
   if (document.getElementById("dayTip") || document.getElementById("dayRes")) return;
   const mo = await ruleLog("mo");
@@ -4573,7 +4668,7 @@ async function showDayResult() {
   if (!draws.length) return;
 
   let tip = null;
-  try { tip = JSON.parse(localStorage.getItem(AK("sx_tip_today")) || "null"); } catch (e) { tip = null; }
+  try { tip = JSON.parse(LS.getItem(AK("sx_tip_today")) || "null"); } catch (e) { tip = null; }
   if (!tip || tip.d !== today) tip = null;
 
   let h = "<div class='daytip dres' id='dayRes'><div class='dh'><span class='dot g'></span>今天已开" +
@@ -4850,7 +4945,7 @@ function renderDailyWrong(store) {
       "</div>";
   });
   box.innerHTML = html;
-  try { localStorage.setItem(AK("sx_dailyWrong"), JSON.stringify(archive)); } catch (e) {}
+  try { LS.setItem(AK("sx_dailyWrong"), JSON.stringify(archive)); } catch (e) {}
 }
 // 点标题整栏展开/收起每日九肖错数记录（默认收起）
 function toggleDailyWrongFold() {
@@ -4950,7 +5045,7 @@ function renderFirst8Track(store) {
   });
   box.innerHTML = html;
   f8ApplyTight();
-  try { localStorage.setItem(AK("sx_first8Track"), JSON.stringify(archive)); } catch (e) {}
+  try { LS.setItem(AK("sx_first8Track"), JSON.stringify(archive)); } catch (e) {}
 }
 // 个别超长行（如带重合标注）自动收紧一档，保证单行完整显示不折行
 function f8ApplyTight() {
@@ -5215,7 +5310,7 @@ function showMiss(store) {
   // 自动更新对错：没该肖且带✅ → 转❌；已带❌ → 再加一个❌（同一生肖每天只更新一次）
   const today = fmtDate(new Date());
   let upd = {};
-  try { upd = JSON.parse(localStorage.getItem(AK("sx_missupd")) || "{}"); } catch(e) {}
+  try { upd = JSON.parse(LS.getItem(AK("sx_missupd")) || "{}"); } catch(e) {}
   const changes = [];
   if (!(upd.date === today && upd.z === missSel)) {
     lacking.forEach(g => {
@@ -5229,7 +5324,7 @@ function showMiss(store) {
     });
     if (changes.length) {
       saveData(store);
-      localStorage.setItem(AK("sx_missupd"), JSON.stringify({ date: today, z: missSel }));
+      LS.setItem(AK("sx_missupd"), JSON.stringify({ date: today, z: missSel }));
       toast("已自动更新对错：" + changes.join("；"));
       runStats(); // 重新渲染全部统计与走势
       return;
@@ -5531,7 +5626,7 @@ function rows_count() {
 
 // ===== 按日期查任意一天：统计资料 + 错九肖，常驻显眼，一键复制 =====
 let dayQSel = null;
-function loadReports() { try { return JSON.parse(localStorage.getItem(AK("sx_reports")) || "{}"); } catch (e) { return {}; } }
+function loadReports() { try { return JSON.parse(LS.getItem(AK("sx_reports")) || "{}"); } catch (e) { return {}; } }
 function allDataDates() {
   const set = {};
   loadData().forEach(g => { const d = dayKey(g); if (d) set[d] = 1; });
@@ -5720,7 +5815,7 @@ function nightlyAutoArchive() {
     if (mins < 23 * 60 + 30) return;              // 未到 23:30，不触发
     const key = fullDate(d);
     let marks = {};
-    try { marks = JSON.parse(localStorage.getItem(AK("sx_nightly")) || "{}"); } catch (e) {}
+    try { marks = JSON.parse(LS.getItem(AK("sx_nightly")) || "{}"); } catch (e) {}
     if (marks[key]) return;                        // 当天已自动存过，避免重复
     const store = loadData();
     if (!store.length) return;                     // 没有任何资料，不存
@@ -5731,7 +5826,7 @@ function nightlyAutoArchive() {
     nightlyRunning = true;
     try { runStats(); } finally { nightlyRunning = false; statScope = prevScope; }
     marks[key] = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    localStorage.setItem(AK("sx_nightly"), JSON.stringify(marks));
+    LS.setItem(AK("sx_nightly"), JSON.stringify(marks));
   } catch (e) {}
 }
 function startNightlyWatcher() {
@@ -5800,7 +5895,7 @@ function cleanShellReports() {
     Object.keys(reports).forEach(d => {
       if (!store.some(g => sameDayKey(dayKey(g), d))) { delete reports[d]; changed = true; }
     });
-    if (changed) localStorage.setItem(AK("sx_reports"), JSON.stringify(reports));
+    if (changed) LS.setItem(AK("sx_reports"), JSON.stringify(reports));
   } catch (e) {}
 }
 
@@ -5824,7 +5919,7 @@ function renameScan(oldName, catMode, cat) {
   const keyStores = ["sx_featured9", "sx_backup9", "sx_featured_kill", "sx_backup_kill"];
   keyStores.forEach(k => {
     let arr = [];
-    try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+    try { arr = JSON.parse(LS.getItem(k) || "[]"); } catch (e) {}
     arr.forEach(x => {
       const p = String(x).split("|");
       if (p[0] === oldName && (catMode === "all" || String(p[1]) === String(cat))) hit.keys++;
@@ -5834,7 +5929,7 @@ function renameScan(oldName, catMode, cat) {
   for (const k of areaRealKeys()) {
     if (k.indexOf(AK("sx_missing_ignored_")) !== 0) continue;
     let arr = [];
-    try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+    try { arr = JSON.parse(LS.getItem(k) || "[]"); } catch (e) {}
     arr.forEach(x => {
       const p = String(x).split("|");
       if (p[0] === oldName && (catMode === "all" || String(p[1]) === String(cat))) hit.keys++;
@@ -5871,27 +5966,27 @@ function renameApply(oldName, newName, catMode, cat) {
   // 2) 精选/备用数组：oldName|cat -> newName|cat
   ["sx_featured9", "sx_backup9", "sx_featured_kill", "sx_backup_kill"].forEach(k => {
     let arr = [];
-    try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+    try { arr = JSON.parse(LS.getItem(k) || "[]"); } catch (e) {}
     let changed = false;
     arr = arr.map(x => {
       const p = String(x).split("|");
       if (p[0] === oldName && (catMode === "all" || String(p[1]) === String(cat))) { changed = true; return newName + "|" + p.slice(1).join("|"); }
       return x;
     });
-    if (changed) localStorage.setItem(k, JSON.stringify(arr));
+    if (changed) LS.setItem(k, JSON.stringify(arr));
   });
   // 3) 缺资料忽略动态键
   for (const k of areaRealKeys()) {
     if (k.indexOf(AK("sx_missing_ignored_")) !== 0) continue;
     let arr = [];
-    try { arr = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+    try { arr = JSON.parse(LS.getItem(k) || "[]"); } catch (e) {}
     let changed = false;
     arr = arr.map(x => {
       const p = String(x).split("|");
       if (p[0] === oldName && (catMode === "all" || String(p[1]) === String(cat))) { changed = true; return newName + "|" + p.slice(1).join("|"); }
       return x;
     });
-    if (changed) localStorage.setItem(k, JSON.stringify(arr));
+    if (changed) LS.setItem(k, JSON.stringify(arr));
   }
   const hit = renameScan(newName, catMode, cat);
   return { rows: hit.rows };
@@ -5977,17 +6072,17 @@ function openRenameModal(preName, preCat) {
   document.getElementById("rnCat").onchange = preview;
   // 若上次改过名，显示撤销按钮
   try {
-    if (localStorage.getItem(AK("sx_rename_undo"))) document.getElementById("rnUndo").style.display = "block";
+    if (LS.getItem(AK("sx_rename_undo"))) document.getElementById("rnUndo").style.display = "block";
   } catch (e) {}
   document.getElementById("rnUndo").onclick = () => {
     let snap = null;
-    try { snap = JSON.parse(localStorage.getItem(AK("sx_rename_undo")) || "null"); } catch (e) {}
+    try { snap = JSON.parse(LS.getItem(AK("sx_rename_undo")) || "null"); } catch (e) {}
     if (!snap || !snap.keys) { toast("没有可撤销的改名"); return; }
     if (!confirm("撤销上一次改名，把名字恢复成「" + (snap.oldName || "旧名") + "」？")) return;
     Object.keys(snap.keys).forEach(k => {
       try { lsSet(k, snap.keys[k]); } catch (e) {}
     });
-    localStorage.removeItem(AK("sx_rename_undo"));
+    LS.removeItem(AK("sx_rename_undo"));
     toast("已撤销改名，名字恢复为 " + (snap.oldName || "旧名"));
     try { renderDrawAll(loadData()); } catch (e) {}
     try { runStats(); } catch (e) {}
@@ -6013,7 +6108,7 @@ function openRenameModal(preName, preCat) {
       }
     }
     const res = renameApply(oldN, newN, mode, cat);
-    try { localStorage.setItem(AK("sx_rename_undo"), JSON.stringify({ oldName: oldN, newName: newN, keys: keys, at: Date.now() })); } catch (e) {}
+    try { LS.setItem(AK("sx_rename_undo"), JSON.stringify({ oldName: oldN, newName: newN, keys: keys, at: Date.now() })); } catch (e) {}
     toast("改名完成：" + res.rows + " 条历史资料已改为 " + newN);
     try { renderDrawAll(loadData()); } catch (e) {}
     try { runStats(); } catch (e) {}
@@ -6033,7 +6128,7 @@ function openBackupModal() {
     kills: loadKills(),
     draws: loadDraws(),
     mandraws: loadManDraws(),
-    missupd: (() => { try { return JSON.parse(localStorage.getItem(AK("sx_missupd")) || "{}"); } catch(e){ return {}; } })(),
+    missupd: (() => { try { return JSON.parse(LS.getItem(AK("sx_missupd")) || "{}"); } catch(e){ return {}; } })(),
     exportAt: new Date().toLocaleString("zh-CN")
   };
   let token;
@@ -6077,7 +6172,7 @@ function doRestoreApply(obj) {
   saveKills(obj.kills || []);
   saveDraws(obj.draws || {});
   saveManDraws(obj.mandraws || {});
-  try { localStorage.setItem(AK("sx_missupd"), JSON.stringify(obj.missupd || {})); } catch(e){}
+  try { LS.setItem(AK("sx_missupd"), JSON.stringify(obj.missupd || {})); } catch(e){}
   setInputText("");
   missSel = null; drawSel = null;
   const store = loadData();
@@ -6118,8 +6213,8 @@ function openRestoreModal() {
 }
 
 /* ---------- 💬 有疑问（疑问清单 / 一键重算 / 复制发给AI助手） ---------- */
-function loadQuestions() { try { return JSON.parse(localStorage.getItem(AK("sx_questions")) || "[]"); } catch(e){ return []; } }
-function saveQuestions(qs) { try { localStorage.setItem(AK("sx_questions"), JSON.stringify(qs)); } catch(e){} }
+function loadQuestions() { try { return JSON.parse(LS.getItem(AK("sx_questions")) || "[]"); } catch(e){ return []; } }
+function saveQuestions(qs) { try { LS.setItem(AK("sx_questions"), JSON.stringify(qs)); } catch(e){} }
 // 从疑问文字里定位相关资料（按资料名字匹配，全库搜索、跨日期）
 function findGroupsByText(txt, store) {
   const t = String(txt || "");
@@ -6939,8 +7034,8 @@ document.getElementById("btnWipe").onclick = () => {  saveData([]);
   document.getElementById("missCard").style.display = "none";
   missSel = null;
   drawSel = null;
-  localStorage.removeItem(AK("sx_draws"));
-  localStorage.removeItem(AK("sx_manualDraws"));
+  LS.removeItem(AK("sx_draws"));
+  LS.removeItem(AK("sx_manualDraws"));
   Array.from(document.getElementById("drawZbtns").children).forEach(b => b.classList.remove("sel"));
   document.getElementById("drawTrendBox").innerHTML = "";
   updateSavedInfo([]);
@@ -6986,7 +7081,7 @@ function switchArea(area) {
   // 关闭可能残留的弹窗，避免切换后遮住新板块
   document.querySelectorAll(".dc-ov, .dc-mov").forEach(el => el.remove());
   ["mismatchOverlay", "missingModal", "newMatOverlay"].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
-  localStorage.setItem("sx_area", area);
+  LS.setItem("sx_area", area);
   curArea = area;
   renderAreaView();
   autoJudgeAfterInput();
@@ -7294,5 +7389,6 @@ setTimeout(function () { if (!_missingBootSkip) { try { showMissingModal(); } ca
   });
 })();
 </script>
+
 </body>
 </html>
