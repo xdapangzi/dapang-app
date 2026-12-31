@@ -705,6 +705,7 @@ header{position:relative;z-index:2;}
       <div class="slogan-bar"><i class="sp sp1">✦</i><i class="sp sp2">✦</i><span>六合彩界来了一位天才。</span></div>
       <textarea id="inputZodiac" placeholder="例如：&#10;汉奸九肖猪狗鼠牛虎蛇龙鸡猴✅&#10;492九肖鼠虎牛猪鸡龙马狗蛇✅&#10;315八肖02,11,20,29,38,47,06,15❌"></textarea>
       <button id="btnConfirmInput" class="btn-confirm">✅ 确认录入（点这里才存档）</button>
+      <button id="btnRestoreRejected" type="button" style="display:none;margin-top:8px;width:100%;padding:7px 10px;border:1px dashed #d4a017;border-radius:8px;background:#fff8e8;color:#8a6500;font-size:12px;font-weight:700;cursor:pointer">↩ 恢复已排除的新增</button>
       <div id="missingAlert" style="display:none;margin-top:12px;padding:12px 14px;border:1px solid #ffd666;border-left:5px solid #fa8c16;border-radius:10px;background:#fffbe6;"></div>
     </div>
 
@@ -2498,6 +2499,7 @@ function renderKillArchive(catFilter) {
 
 // ===== 录入（只保存，不统计；杀肖自动分流到独立资料库）=====
 // skipIds：可选，完整身份 name|cat 的集合，命中则跳过该行（用于新增资料确认时选 No 的项）
+let _lastSaveDup = 0;   // 上一次 saveInput 中「重复发送、未新增」的组数，用于确认录入后的提示
 function saveInput(silent, skipIds) {
   const text = activeInput().value;
   if (!text.trim()) { if (!silent) toast("请先粘贴资料"); return 0; }
@@ -2506,6 +2508,7 @@ function saveInput(silent, skipIds) {
   const kills = loadKills();
   let added = 0, addedKills = 0, seededJX = 0;
   let killChanged = false;
+  _lastSaveDup = 0;
   const today = activeShort();
   const todayFull = activeFull;
   const ts = Date.now();
@@ -2605,15 +2608,25 @@ function saveInput(silent, skipIds) {
       if ((g.cat === 9 || g.cat === 10 || g.cat === 11) && !g.mark) newGroups.push(g);
     });
   });
-  const filled = backfillAfterInput(store, newGroups);
-  const filledKills = backfillKillsAfterInput(newKills, kills);
-  if (added || addedKills || seededJX || dupNames.length || filled || filledKills) {
-    saveData(store);
-    if (addedKills || filledKills || killChanged) saveKills(kills);
+  // 先把本次录入的核心结果落盘、清空输入框；开奖回填/历史补档等下游逻辑单独容错，
+  // 避免任何一处异常导致「整批资料都没存进去、输入框还留着」的静默失败。
+  let filled = 0, filledKills = 0;
+  if (added || addedKills || seededJX || dupNames.length) {
+    try {
+      saveData(store);
+      if (addedKills || killChanged) saveKills(kills);
+    } catch (e) {
+      toast("存档失败：浏览器存储空间不足，请清理后再试");
+      return 0;
+    }
     setInputText("");
     if (mode === "num") previewNum();
-    if (filled || filledKills) toast("已按开奖记录补上 " + (filled + filledKills) + " 组资料的对错符号");
-    else if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
+    try { filled = backfillAfterInput(store, newGroups); } catch (e) {}
+    try { filledKills = backfillKillsAfterInput(newKills, kills); } catch (e) {}
+    if (filled || filledKills) {
+      try { saveData(store); saveKills(kills); } catch (e) {}
+      toast("已按开奖记录补上 " + (filled + filledKills) + " 组资料的对错符号");
+    } else if (seededJX) toast("已按手写勾叉补上 " + seededJX + " 天九肖历史档案");
     else if (dupNames.length) toast("⚠️ 已录入：" + dupNames.join("；"));
     else if (!silent) toast("已自动录入保存 " + (added + addedKills) + " 组资料（未统计）");
   }
@@ -2623,16 +2636,24 @@ function saveInput(silent, skipIds) {
   updateMissingAlert();
   // 录入当场：若有档次不符，立即弹窗列出并允许直接在弹窗里改，点确定即相符
   try { openMismatchModal(); } catch (e) {}
+  _lastSaveDup = dupNames.length;
   return added + addedKills;
 }
 
 // ===== 新增资料确认：昨天没有、今天新给的资料，弹窗问「确定新增吗？」 =====
 // 与「昨天有、今天没给」提醒配套：那边防漏，这边防多录/误录新名字。
 // 按完整身份 name|cat 比对前一天（上一期归属日）已存档的资料，命中即视为「昨天没有的新资料」。
+// 当天点过「No 不新增」的记入排除表：之后不再反复弹窗，也不会被偷偷录入；需要时可点「恢复已排除」。
+function newMatRejectKey() { return AK("sx_newmat_reject_" + activeFull); }
+function getNewMatRejects() {
+  try { const a = JSON.parse(localStorage.getItem(newMatRejectKey()) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
 function collectNewMaterials(text) {
   const n2z = buildNum2Z(loadMap());
   const store = loadData(), kills = loadKills();
   const prev = fullDate(new Date(dateFromFull(activeFull).getTime() - 864e5));
+  const rejectedIds = new Set(getNewMatRejects());
   const knownIds = new Set();
   const addKnown = g => {
     const d = g.dateFull || g.date || "";
@@ -2641,22 +2662,22 @@ function collectNewMaterials(text) {
   };
   store.forEach(addKnown); kills.forEach(addKnown);
   const out = [], seen = new Set();
-  const add = g => {
+  const add = (g, bi, li) => {
     // 只对「九肖、十肖、十一肖、杀一肖、杀二肖、杀三肖」弹新增确认；八肖/杀四肖等其它档位直接录入不打扰
     const isKill = g.kind === "kill";
     if (isKill ? !(g.cat >= 1 && g.cat <= 3) : !(g.cat === 9 || g.cat === 10 || g.cat === 11)) return;
     const id = g.name + "|" + g.cat;
-    if (knownIds.has(id) || seen.has(id)) return;
+    if (knownIds.has(id) || rejectedIds.has(id) || seen.has(id)) return;
     seen.add(id);
-    out.push({ id: id, name: g.name, cat: g.cat, kind: isKill ? "kill" : "" });
+    out.push({ id: id, name: g.name, cat: g.cat, kind: isKill ? "kill" : "", bi: bi, li: li });
   };
   const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
-  blocks.forEach(block => {
+  blocks.forEach((block, bi) => {
     block.split(/\n+/).map(s => s.trim()).filter(Boolean).forEach((line, i) => {
       const kg = parseKillLine(line, i);
-      if (kg) { add(kg); return; }
+      if (kg) { add(kg, bi, i); return; }
       const g = parseLine(line, n2z, i);
-      if (g) add(g);
+      if (g) add(g, bi, i);
     });
   });
   return out;
@@ -2668,7 +2689,10 @@ function newMaterialLabel(x) {
 function confirmNewMaterials(text, onConfirm) {
   let news = [];
   try { news = collectNewMaterials(text); } catch (e) {}
-  if (!news.length) { onConfirm(new Set()); return; }
+  const skipBase = new Set(getNewMatRejects());
+  if (!news.length) { onConfirm(skipBase, 0); return; }
+  const blocks0 = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  const totalLines = blocks0.reduce((s, b) => s + b.split(/\n+/).map(x => x.trim()).filter(Boolean).length, 0);
   const prev = document.getElementById("newMatOverlay");
   if (prev) prev.remove();
   const overlay = document.createElement("div");
@@ -2682,6 +2706,11 @@ function confirmNewMaterials(text, onConfirm) {
     const yes = row.getAttribute("data-v") !== "no";
     row.querySelector(".nm-y").style.cssText = yes ? Y_ON : Y_OFF;
     row.querySelector(".nm-n").style.cssText = yes ? N_OFF : N_ON;
+    const ok = document.getElementById("nmOk");
+    if (ok) {
+      const noN = overlay.querySelectorAll('.nm-row[data-v="no"]').length;
+      ok.textContent = "确定录入（其余 " + Math.max(0, totalLines - noN) + " 行）";
+    }
   };
   const rows = news.map((x, i) =>
     "<div class='nm-row' data-i='" + i + "' data-v='yes' style='display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef0f2'>" +
@@ -2694,11 +2723,12 @@ function confirmNewMaterials(text, onConfirm) {
       "<div style='font-weight:800;font-size:15px;color:#1b7a4b;margin-bottom:6px'>＋ 发现 " + news.length + " 组新增资料（昨天没有）</div>" +
       "<div style='font-size:12px;color:var(--sub);margin-bottom:8px'>下面这些是今天新增加的，请逐条确认：<b>Yes＝新增录入，No＝跳过不录</b>。</div>" +
       "<div style='margin-bottom:8px'><button type='button' id='nmAllYes' style='background:none;border:0;color:#1b7a4b;font-size:12px;font-weight:700;padding:0 8px 0 0;cursor:pointer'>全部 Yes</button>" +
-      "<button type='button' id='nmAllNo' style='background:none;border:0;color:#c0392b;font-size:12px;font-weight:700;padding:0;cursor:pointer'>全部 No</button></div>" +
+      "<button type='button' id='nmAllNo' style='background:none;border:0;color:#c0392b;font-size:12px;font-weight:700;padding:0;cursor:pointer'>全部 No</button>" +
+      (skipBase.size ? "<button type='button' id='nmRestore' style='background:none;border:0;color:#8a6500;font-size:12px;font-weight:700;padding:0;margin-left:12px;cursor:pointer'>恢复已排除 " + skipBase.size + " 条</button>" : "") + "</div>" +
       "<div id='nmList' style='max-height:46vh;overflow:auto;margin-bottom:12px'>" + rows + "</div>" +
       "<div style='text-align:right'>" +
-        "<button class='ghost' id='nmCancel'>取消本次录入</button> " +
-        "<button id='nmOk'>确定录入</button>" +
+        "<button class='ghost' id='nmCancel' style='opacity:.75'>先不录</button> " +
+        "<button id='nmOk'>确定录入（其余 " + totalLines + " 行）</button>" +
       "</div>" +
     "</div>";
   document.body.appendChild(overlay);
@@ -2708,12 +2738,38 @@ function confirmNewMaterials(text, onConfirm) {
   });
   document.getElementById("nmAllYes").onclick = () => overlay.querySelectorAll(".nm-row").forEach(r => { r.setAttribute("data-v", "yes"); paint(r); });
   document.getElementById("nmAllNo").onclick = () => overlay.querySelectorAll(".nm-row").forEach(r => { r.setAttribute("data-v", "no"); paint(r); });
+  const nmRestore = document.getElementById("nmRestore");
+  if (nmRestore) nmRestore.onclick = () => {
+    try { localStorage.removeItem(newMatRejectKey()); } catch (e) {}
+    overlay.remove();
+    confirmNewMaterials(text, onConfirm);
+  };
   document.getElementById("nmCancel").onclick = () => overlay.remove();
   document.getElementById("nmOk").onclick = () => {
-    const skip = new Set();
-    overlay.querySelectorAll(".nm-row").forEach(r => { if (r.getAttribute("data-v") === "no") skip.add(news[parseInt(r.getAttribute("data-i"), 10)].id); });
+    const skip = new Set(skipBase);
+    const rej = getNewMatRejects();
+    const dropCells = {};
+    overlay.querySelectorAll(".nm-row").forEach(r => {
+      if (r.getAttribute("data-v") === "no") {
+        const x = news[parseInt(r.getAttribute("data-i"), 10)];
+        skip.add(x.id);
+        if (rej.indexOf(x.id) < 0) rej.push(x.id);
+        dropCells[x.bi + "|" + x.li] = true;
+      }
+    });
+    // 物理删除选 No 的原始行，其余行原样写回输入框：排除这一条，其余全部录入
+    const dropN = Object.keys(dropCells).length;
+    if (dropN) {
+      const rest = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+        .map((b, bi) => b.split(/\n+/).map(s => s.trim()).filter(Boolean)
+          .filter((_, li) => !dropCells[bi + "|" + li]).join("\n"))
+        .filter(Boolean).join("\n\n");
+      setInputText(rest);
+    }
+    try { localStorage.setItem(newMatRejectKey(), JSON.stringify(rej)); } catch (e) {}
+    try { updateRejectedRestoreBtn(); } catch (e) {}
     overlay.remove();
-    onConfirm(skip);
+    onConfirm(skip, dropN);
   };
 }
 
@@ -2839,7 +2895,15 @@ function missingHtml(list) {
       '<button type="button" class="small ghost" onclick="ignoreMissingFromModal()">今天没给</button>' +
     '</div>';
 }
+function updateRejectedRestoreBtn() {
+  const b = document.getElementById("btnRestoreRejected");
+  if (!b) return;
+  const n = getNewMatRejects().length;
+  b.style.display = n ? "" : "none";
+  if (n) b.textContent = "↩ 恢复已排除的 " + n + " 组新增";
+}
 function updateMissingAlert() {
+  try { updateRejectedRestoreBtn(); } catch (e) {}
   const list = missingAlertList();
   const box = document.getElementById("missingAlert");
   const modal = document.getElementById("missingModal");
@@ -6817,7 +6881,7 @@ async function autoJudgeAfterInput() {
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.style.display = "block";
-  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 1800);
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3500);
 }
 // 确认录入：只有点这个按钮，输入框里的资料才写进当天存档
 // 若含昨天没有的新资料，先弹窗确认「确定新增吗？」，点确定才真正存档
@@ -6825,11 +6889,22 @@ document.getElementById("btnConfirmInput").onclick = () => {
   clearTimeout(autoSaveTimer);
   const text = activeInput().value;
   if (!text.trim()) { toast("请先粘贴资料"); return; }
-  confirmNewMaterials(text, (skip) => {
+  confirmNewMaterials(text, (skip, excluded) => {
     const n = saveInput(true, skip);
-    if (n > 0) toast("已确认录入 " + n + " 组资料（已存档）" + (skip.size ? "，跳过 " + skip.size + " 组新增" : ""));
-    else if (skip.size) { setInputText(""); if (mode === "num") previewNum(); toast("已跳过 " + skip.size + " 组新增资料"); }
+    const dup = _lastSaveDup;
+    let miss = 0;
+    try { miss = missingAlertList().length; } catch (e) {}
+    const tail = (excluded ? "，已排除 " + excluded + " 组不新增" : "") +
+      (dup ? "，另有 " + dup + " 组今天已存过" : "") +
+      (miss ? "，还缺 " + miss + " 条" : "，缺料已清零");
+    if (n > 0) toast("已确认录入 " + n + " 组资料" + tail);
+    else { setInputText(""); if (mode === "num") previewNum(); toast("本次无新资料录入" + tail); }
   });
+};
+document.getElementById("btnRestoreRejected").onclick = () => {
+  try { localStorage.removeItem(newMatRejectKey()); } catch (e) {}
+  try { updateRejectedRestoreBtn(); } catch (e) {}
+  toast("已恢复排除，再点「确认录入」可重新选择");
 };
 document.getElementById("btnRefresh").onclick = () => {
   // 加时间戳强制绕过缓存，加载最新版；保留在线链接的 sharecode 参数
