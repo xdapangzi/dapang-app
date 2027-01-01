@@ -2056,8 +2056,10 @@ function renderTemp9Float() {
   ZODIACS.forEach(z => { cnt[z] = 0; });
   rows.forEach(g => { new Set(g.zs).forEach(z => { if (cnt[z] !== undefined) cnt[z]++; }); });
   const sorted = ZODIACS.slice().sort((a, b) => cnt[b] - cnt[a] || ZODIACS.indexOf(a) - ZODIACS.indexOf(b));
-  // 一句话结果：12 生肖按出现次数从多到少，如「鼠3、虎3、马3、鸡3、猪3、牛2…龙0」
-  const sentence = rows.length ? sorted.map(z => z + cnt[z]).join("、") : "";
+  // 一句话结果：先说当天统计了几组临时九肖，再按出现次数从多到少列 12 生肖
+  const sentence = rows.length
+    ? "当天临时九肖共" + rows.length + "组：" + sorted.map(z => z + cnt[z]).join("、")
+    : "";
   box.querySelector(".t9f-body").innerHTML = sentence
     ? "<div class='t9f-sentence'>" + esc(sentence) + "</div>"
     : "<div class='t9f-empty'>当天暂无点亮临时的九肖资料</div>";
