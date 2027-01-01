@@ -109,6 +109,8 @@
   #drawZbtns button.sel, #modalZbtns button.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
   /* 全年色块趋势图 */
   .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
+  /* 趋势里最近连错2期的资料卡：淡玫红背景，与备用的淡橙背景色相明显不同，一眼可分 */
+  .draw-card.cross2 { border-color: #e0455f; background: #ffc4d1; }
   /* 趋势里打了精选的资料卡：稍深的紫背景，与精选徽标同色系；不用红色，避免与「杀错」红块混淆 */
   .draw-card.feat { border-color: #b17fd6; background: #e9d3f7; }
   /* 趋势里点了备用的资料卡：背景与「★备用中」点亮色一致 */
@@ -2590,6 +2592,9 @@ function renderKillArchive(catFilter) {
     // 连准5期：名字自动发光（最近5个已判定期全杀准）
     const _hot5 = hotStreak5(dayMap, dates, markOf);
     const _todayMiss = todayMissOf(dayMap, markOf);
+    // 最近连错2期以上（最近2个已判定期全为杀错）：资料卡淡玫红背景
+    const _r2 = recentRate(dayMap, dates, markOf, 2);
+    const _cross2 = _r2.n >= 2 && _r2.no >= 2;
     let bodyHtml = "";
     if (killView === "month") {
       const byMonth = {};
@@ -2628,7 +2633,7 @@ function renderKillArchive(catFilter) {
       const blks = rows.map(d => killBlkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
-    html += "<div class='draw-card" + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + (isBackupKill(id.name, id.cat) ? " backup" : "") + "'>" +
+    html += "<div class='draw-card" + (_cross2 ? " cross2" : "") + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + (isBackupKill(id.name, id.cat) ? " backup" : "") + "'>" +
       "<div class='draw-card-head'><span class='draw-name" + (_hot5 ? " hot5-name" : "") + "' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (_todayMiss ? "<span class='today-miss-badge' title='今天判定为失准（火已熄火）'><svg class='tm-fire' viewBox='0 0 28 28'><g class='tm-smoke'><path d='M13 8 C11.5 5.5 14.5 4 13 1.5' fill='none' stroke='#8496ab' stroke-width='1.9' stroke-linecap='round'/><path d='M17.5 8.5 C16.3 6.5 18.5 5 17.5 3' fill='none' stroke='#a6b4c5' stroke-width='1.5' stroke-linecap='round'/></g><path d='M14 9 C17 12 19.5 14.5 19.5 18.2 C19.5 21.4 17 24 14 24 C11 24 8.5 21.4 8.5 18.2 C8.5 15.8 10.2 13.8 11 12 C11.4 13.6 12.7 13.5 12.8 12 C12.9 10.8 13.5 9.8 14 9 Z' fill='#b9c5d3' stroke='#8797a9' stroke-width='1'/><path class='tm-ember' d='M14 16.5 C15.3 18 16 19.3 16 20.6 C16 22 15.1 23 14 23 C12.9 23 12 22 12 20.6 C12 19.3 12.7 18 14 16.5 Z' fill='#e57373'/><ellipse cx='14' cy='24.8' rx='7' ry='1.6' fill='#c5d0dc'/></svg>熄火</span>" : (_hot5 ? "<span class='hot5-badge'><span class='hot5-fire'>🔥</span>5连准</span>" : "")) + labelOf(id) + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackupKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackupKill(id.name, id.cat) ? "点此取消备用，恢复计入统计" : "点亮后此档次杀肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackupKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isBackupKill(id.name, id.cat) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeaturedKill(id.name, id.cat) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeaturedKill(id.name, id.cat) ? "点此取消精选" : "点亮后此档次杀肖加入精选合计，与精选九肖一起统计，同名其它档次不受影响") + "' onclick=\"toggleFeaturedKill('" + esc(String(id.name).replace(/'/g, "\\'")) + "'," + id.cat + ")\">" + (isFeaturedKill(id.name, id.cat) ? "★精选中" : "☆精选") + "</span>" +
@@ -5184,6 +5189,9 @@ function renderDrawTrend(store, draws) {
     // 连准5期：名字自动发光（最近5个已判定期全对）
     const _hot5 = hotStreak5(dayMap, dates, g => g.mark);
     const _todayMiss = todayMissOf(dayMap, g => g.mark);
+    // 最近连错2期以上（最近2个已判定期全为错）：资料卡淡玫红背景
+    const _r2 = recentRate(dayMap, dates, g => g.mark, 2);
+    const _cross2 = _r2.n >= 2 && _r2.no >= 2;
     let bodyHtml = "";
 
     if (drawView === "month") {
@@ -5230,7 +5238,7 @@ function renderDrawTrend(store, draws) {
     const last2 = dates.slice(-2);
     const folded = last2.length === 2 && last2.every(d => !dayMap[d]);
     const arrow = "<span class='draw-fold-arrow' onclick='toggleDrawFold(this)'>" + (folded ? "▶" : "▼") + "</span>";
-    html += "<div class='draw-card" + (folded ? " folded" : "") + (isFeatured9(name, 9) ? " feat" : "") + (isBackup9(name, 9) ? " backup" : "") + "'>" +
+    html += "<div class='draw-card" + (folded ? " folded" : "") + (_cross2 ? " cross2" : "") + (isFeatured9(name, 9) ? " feat" : "") + (isBackup9(name, 9) ? " backup" : "") + "'>" +
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name" + (_hot5 ? " hot5-name" : "") + "' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_todayMiss ? "<span class='today-miss-badge' title='今天判定为失准（火已熄火）'><svg class='tm-fire' viewBox='0 0 28 28'><g class='tm-smoke'><path d='M13 8 C11.5 5.5 14.5 4 13 1.5' fill='none' stroke='#8496ab' stroke-width='1.9' stroke-linecap='round'/><path d='M17.5 8.5 C16.3 6.5 18.5 5 17.5 3' fill='none' stroke='#a6b4c5' stroke-width='1.5' stroke-linecap='round'/></g><path d='M14 9 C17 12 19.5 14.5 19.5 18.2 C19.5 21.4 17 24 14 24 C11 24 8.5 21.4 8.5 18.2 C8.5 15.8 10.2 13.8 11 12 C11.4 13.6 12.7 13.5 12.8 12 C12.9 10.8 13.5 9.8 14 9 Z' fill='#b9c5d3' stroke='#8797a9' stroke-width='1'/><path class='tm-ember' d='M14 16.5 C15.3 18 16 19.3 16 20.6 C16 22 15.1 23 14 23 C12.9 23 12 22 12 20.6 C12 19.3 12.7 18 14 16.5 Z' fill='#e57373'/><ellipse cx='14' cy='24.8' rx='7' ry='1.6' fill='#c5d0dc'/></svg>熄火</span>" : (_hot5 ? "<span class='hot5-badge'><span class='hot5-fire'>🔥</span>5连准</span>" : "")) + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
