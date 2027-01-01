@@ -159,6 +159,27 @@
   .draw-star { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
   .draw-star:hover { border-color:#7d3c98; color:#7d3c98; }
   .draw-star.on { background:#7d3c98; border-color:#7d3c98; color:#fff; font-weight:700; }
+  .draw-temp { font-size:11px; cursor:pointer; white-space:nowrap; border:1px solid #d9d9d9; border-radius:5px; padding:2px 6px; user-select:none; color:#999; background:#fff; }
+  .draw-temp:hover { border-color:#0e8f9e; color:#0e8f9e; }
+  .draw-temp.on { background:#0e8f9e; border-color:#0e8f9e; color:#fff; font-weight:700; }
+  /* 九肖「临时选用」浮动统计小窗：可拖动、×关闭，不影响主界面 */
+  #temp9Float { position:fixed; right:14px; bottom:16px; z-index:10025; width:280px; max-width:92vw;
+    background:#fff; border:2px solid #0e8f9e; border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.22);
+    font-size:13px; color:var(--text); overflow:hidden; display:none; }
+  #temp9Float .t9f-head { display:flex; align-items:center; gap:6px; padding:8px 10px; background:#e3f6f8;
+    color:#0a6b76; font-weight:800; font-size:13px; cursor:move; user-select:none; touch-action:none; }
+  #temp9Float .t9f-x { margin-left:auto; cursor:pointer; font-size:16px; font-weight:800; line-height:1;
+    padding:0 3px; color:#0a6b76; user-select:none; touch-action:manipulation; }
+  #temp9Float .t9f-x:hover { color:#c0392b; }
+  #temp9Float .t9f-body { padding:10px 10px 8px; max-height:56vh; overflow:auto; }
+  #temp9Float .t9f-sentence { font-size:14px; font-weight:800; line-height:1.8; color:#0a6b76;
+    user-select:text; -webkit-user-select:text; word-break:break-all; }
+  #temp9Float .t9f-empty { font-size:12px; color:var(--sub); padding:6px 0; }
+  #temp9Float .t9f-foot { padding:0 10px 10px; }
+  #temp9Float .t9f-copy { width:100%; border:none; border-radius:7px; padding:7px 0;
+    background:#0e8f9e; color:#fff; font-size:12px; font-weight:800; cursor:pointer; touch-action:manipulation; }
+  #temp9Float .t9f-copy:hover { background:#0a6b76; }
+  #temp9Float .t9f-copy:disabled { background:#b9c6c9; cursor:default; }
   .trend-collapse-all { display:inline-block; font-size:12px; cursor:pointer; border:1px solid var(--line); border-radius:6px; padding:4px 14px; color:var(--sub); background:var(--card); user-select:none; }
   .trend-collapse-all:hover { border-color:var(--blue); color:var(--blue); }
   .draw-date { font-size: 9px; color: var(--sub); margin-top: 3px; white-space: nowrap; line-height: 1.1; }
@@ -1952,6 +1973,98 @@ function toggleFeatured9(name, cat) {
   try { updateFeaturedCounts(); } catch(e) {}
   try { renderDrawAll(loadData()); } catch(e) {}
   try { runStats(); } catch(e) {}
+}
+// ===== 九肖「临时选用键」：与备用/精选完全独立、可共存，仅存在内存、不写任何存档 =====
+// 刷新/重开 APP 即自动清空，不进正式统计、不进备份、不影响判定与追踪；只用于浮动小窗临时统计。
+const _temp9Mem = { mo: [], hk: [] };
+function loadTemp9() { return (_temp9Mem[curArea] || []).slice(); }
+function isTemp9(name, cat) { return loadTemp9().indexOf(pickKey(name, cat)) >= 0; }
+let _temp9FloatClosed = false;
+function toggleTemp9(name, cat) {
+  const t = _temp9Mem[curArea] || (_temp9Mem[curArea] = []);
+  const k = pickKey(name, cat), i = t.indexOf(k);
+  if (i >= 0) t.splice(i, 1);
+  else t.push(k);
+  _temp9FloatClosed = false;
+  try { renderDrawAll(loadData()); } catch(e) {}
+  try { renderTemp9Float(); } catch(e) {}
+}
+// 浮动小窗：统计「当天」被点亮临时的九肖，12 生肖按出现次数从多到少，直接用一句话显示
+function renderTemp9Float() {
+  let box = document.getElementById("temp9Float");
+  const keys = loadTemp9();
+  if (!keys.length || _temp9FloatClosed) { if (box) box.style.display = "none"; return; }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "temp9Float";
+    box.innerHTML = "<div class='t9f-head'><span>🕒 临时九肖统计</span><span class='t9f-x' id='temp9FloatX' title='关闭小窗（不取消临时点亮）'>×</span></div><div class='t9f-body'></div><div class='t9f-foot'><button class='t9f-copy' id='temp9CopyBtn'>📋 一键复制统计结果</button></div>";
+    document.body.appendChild(box);
+    document.getElementById("temp9FloatX").onclick = function () { _temp9FloatClosed = true; box.style.display = "none"; };
+    document.getElementById("temp9CopyBtn").onclick = function () {
+      const txt = box._copyText || "";
+      if (!txt) { toast("当天暂无可复制的临时统计"); return; }
+      let done = false;
+      const fallback = () => {
+        const ta = document.createElement("textarea");
+        ta.value = txt; ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try { document.execCommand("copy"); done = true; } catch(e) {}
+        ta.remove();
+        if (done) toast("已复制临时统计"); else toastErr("复制失败，请手动长按小窗文字复制");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => { done = true; toast("已复制临时统计"); }).catch(fallback);
+      } else fallback();
+    };
+    // 拖动：按住标题栏移动小窗，松手后保持位置
+    (function (el) {
+      const head = el.querySelector(".t9f-head");
+      let dragging = false, offX = 0, offY = 0;
+      const move = e => {
+        if (!dragging) return;
+        const px = e.touches ? e.touches[0].clientX : e.clientX;
+        const py = e.touches ? e.touches[0].clientY : e.clientY;
+        el.style.left = Math.max(0, Math.min(window.innerWidth - el.offsetWidth, px - offX)) + "px";
+        el.style.top = Math.max(0, Math.min(window.innerHeight - el.offsetHeight, py - offY)) + "px";
+        el.style.right = "auto"; el.style.bottom = "auto";
+        e.preventDefault();
+      };
+      const start = e => {
+        if (e.target.id === "temp9FloatX") return;
+        const px = e.touches ? e.touches[0].clientX : e.clientX;
+        const py = e.touches ? e.touches[0].clientY : e.clientY;
+        const r = el.getBoundingClientRect();
+        offX = px - r.left; offY = py - r.top;
+        dragging = true;
+        el.style.left = r.left + "px"; el.style.top = r.top + "px";
+        el.style.right = "auto"; el.style.bottom = "auto";
+        e.preventDefault();
+      };
+      const end = () => { dragging = false; };
+      head.addEventListener("mousedown", start);
+      head.addEventListener("touchstart", start, { passive: false });
+      document.addEventListener("mousemove", move);
+      document.addEventListener("touchmove", move, { passive: false });
+      document.addEventListener("mouseup", end);
+      document.addEventListener("touchend", end);
+    })(box);
+  }
+  const today = fullDate(new Date());
+  const rows = loadData().filter(g => g && g.cat === 9 && Array.isArray(g.zs) && g.zs.length &&
+    keys.indexOf(pickKey(g.name, g.cat)) >= 0 && sameDayKey(dayKey(g), today));
+  const cnt = {};
+  ZODIACS.forEach(z => { cnt[z] = 0; });
+  rows.forEach(g => { new Set(g.zs).forEach(z => { if (cnt[z] !== undefined) cnt[z]++; }); });
+  const sorted = ZODIACS.slice().sort((a, b) => cnt[b] - cnt[a] || ZODIACS.indexOf(a) - ZODIACS.indexOf(b));
+  // 一句话结果：12 生肖按出现次数从多到少，如「鼠3、虎3、马3、鸡3、猪3、牛2…龙0」
+  const sentence = rows.length ? sorted.map(z => z + cnt[z]).join("、") : "";
+  box.querySelector(".t9f-body").innerHTML = sentence
+    ? "<div class='t9f-sentence'>" + esc(sentence) + "</div>"
+    : "<div class='t9f-empty'>当天暂无点亮临时的九肖资料</div>";
+  box._copyText = sentence;
+  const cpBtn = document.getElementById("temp9CopyBtn");
+  if (cpBtn) cpBtn.disabled = !rows.length;
+  box.style.display = "block";
 }
 // ===== 杀肖追踪「备用键」：与九肖备用完全独立、互不影响（单独存档 sx_backup_kill）=====
 // 点亮的完整资料只从杀肖统计里剔除，不进入九肖名单；九肖点亮也不影响杀肖。
@@ -4847,6 +4960,7 @@ function confirmDraw() {
 }
 function renderDrawAll(store) {
   try { updateFeaturedCounts(); } catch(e) {}
+  try { renderTemp9Float(); } catch(e) {}
   // 没有九肖资料时整卡不占位置（有资料才出现）
   const _has9 = store.some(g => g.cat === 9);
   const _dc = document.getElementById("drawCard");
@@ -5246,6 +5360,7 @@ function renderDrawTrend(store, draws) {
       "<div class='draw-card-head'>" + arrow + "<span class='draw-name" + (_hot5 ? " hot5-name" : "") + "' title='点名字改名（只改这一档，其它档次不动）' onclick=\"quickRename('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (_todayMiss ? "<span class='today-miss-badge' title='今天判定为失准（火已熄火）'><svg class='tm-fire' viewBox='0 0 28 28'><g class='tm-smoke'><path d='M13 8 C11.5 5.5 14.5 4 13 1.5' fill='none' stroke='#8496ab' stroke-width='1.9' stroke-linecap='round'/><path d='M17.5 8.5 C16.3 6.5 18.5 5 17.5 3' fill='none' stroke='#a6b4c5' stroke-width='1.5' stroke-linecap='round'/></g><path d='M14 9 C17 12 19.5 14.5 19.5 18.2 C19.5 21.4 17 24 14 24 C11 24 8.5 21.4 8.5 18.2 C8.5 15.8 10.2 13.8 11 12 C11.4 13.6 12.7 13.5 12.8 12 C12.9 10.8 13.5 9.8 14 9 Z' fill='#b9c5d3' stroke='#8797a9' stroke-width='1'/><path class='tm-ember' d='M14 16.5 C15.3 18 16 19.3 16 20.6 C16 22 15.1 23 14 23 C12.9 23 12 22 12 20.6 C12 19.3 12.7 18 14 16.5 Z' fill='#e57373'/><ellipse cx='14' cy='24.8' rx='7' ry='1.6' fill='#c5d0dc'/></svg>熄火</span>" : (_hot5 ? "<span class='hot5-badge'><span class='hot5-fire'>🔥</span>5连准</span>" : "")) + name + "<span class='rn-detail' onclick=\"event.stopPropagation();toggleDrawDetail(this)\" title='看每天明细' style='font-size:11px;color:#1a56db;margin-left:7px;font-weight:400'>明细</span></span>" + rateHtml +
       "<span class='draw-backup" + (isBackup9(name, 9) ? " on" : "") + "' style='margin-left:auto' title='" + (isBackup9(name, 9) ? "点此取消备用，恢复计入统计" : "点亮后此九肖不计入任何统计，仍照常判定追踪") + "' onclick=\"toggleBackup9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isBackup9(name, 9) ? "★备用中" : "☆备用") + "</span>" +
       "<span class='draw-star" + (isFeatured9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isFeatured9(name, 9) ? "点此取消精选" : "点亮后此九肖加入顶部精选组合计，与其他统计互不冲突") + "' onclick=\"toggleFeatured9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isFeatured9(name, 9) ? "★精选中" : "☆精选") + "</span>" +
+      "<span class='draw-temp" + (isTemp9(name, 9) ? " on" : "") + "' style='margin-left:6px' title='" + (isTemp9(name, 9) ? "点此取消临时选用" : "点亮后在浮动小窗临时统计当天这条九肖的生肖次数，与备用/精选可共存") + "' onclick=\"toggleTemp9('" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">" + (isTemp9(name, 9) ? "★临时中" : "☆临时") + "</span>" +
       "<span class='draw-del' style='margin-left:8px' title='删除该名字全部资料' onclick=\"confirmDelTrend('jx','" + esc(String(name).replace(/'/g, "\\'")) + "',9)\">✕删除</span>" + "</div>" +
       "<div class='draw-fold-body'" + (folded ? " style='display:none'" : "") + ">" + bodyHtml + "</div>";
     // 明细（两视图共用）
