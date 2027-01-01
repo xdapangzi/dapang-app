@@ -2575,7 +2575,8 @@ function renderKillArchive(catFilter) {
     }
     const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
     let label = d;
-    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
+    // 日期标签只显示「月/日」，跨年也不加年份前缀，保持色块紧凑
+    if (mm) label = (mm[2] * 1) + "/" + (mm[3] * 1);
     return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
   }
   shown.forEach(id => {
@@ -5171,7 +5172,8 @@ function renderDrawTrend(store, draws) {
     // 日期标签：月/日；跨年时带上年份后两位
     const mm = d.match(/(\d+)年(\d+)月(\d+)日/);
     let label = d;
-    if (mm) label = (crossYear ? mm[1].slice(-2) + "/" : "") + (mm[2] * 1) + "/" + (mm[3] * 1);
+    // 日期标签只显示「月/日」，跨年也不加年份前缀，保持色块紧凑
+    if (mm) label = (mm[2] * 1) + "/" + (mm[3] * 1);
     return "<span class='draw-blk-cell' title='" + tip + "'><span class='draw-blk " + cls + "'></span><span class='draw-date'>" + label + "</span></span>";
   }
   names.forEach(name => {
