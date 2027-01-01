@@ -109,8 +109,10 @@
   #drawZbtns button.sel, #modalZbtns button.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
   /* 全年色块趋势图 */
   .draw-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
-  /* 趋势里最近连错2期的资料卡：淡玫红背景，与备用的淡橙背景色相明显不同，一眼可分 */
-  .draw-card.cross2 { border-color: #e0455f; background: #ffc4d1; }
+  /* 趋势里最近连错2期的资料卡：明显天蓝底，与黑字/蓝字、备用淡橙、精选淡紫都拉开色差 */
+  .draw-card.cross2 { border-color: #1a6fd4; background: #b3d9ff; }
+  /* 连错卡内的蓝色小字压深，避免与蓝色背景同色系看不清 */
+  .draw-card.cross2 .rn-detail, .draw-card.cross2 .draw-name:hover { color: #0b2e63 !important; }
   /* 趋势里打了精选的资料卡：稍深的紫背景，与精选徽标同色系；不用红色，避免与「杀错」红块混淆 */
   .draw-card.feat { border-color: #b17fd6; background: #e9d3f7; }
   /* 趋势里点了备用的资料卡：背景与「★备用中」点亮色一致 */
