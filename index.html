@@ -633,14 +633,19 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .daily-wrong-row .dw-wrong b{font-size:12px;}
 /* 每日杀一/杀二错数记录：各自独立卡片，按天一行，日期＋总组数/错数/精选组数/精选错数 */
 .daily-kill-list{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--line);}
-.daily-kill-row{display:flex;align-items:center;gap:6px;padding:2px 3px;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.3;white-space:nowrap;}
+.daily-kill-row{padding:3px 3px;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.35;}
 .daily-kill-row:nth-child(even){background:#fafbfc;}
+.daily-kill-row .dk-line{display:flex;align-items:center;gap:6px;white-space:nowrap;}
 .daily-kill-row .dk-date{font-weight:800;color:var(--ink,#1f2329);white-space:nowrap;}
 .daily-kill-row .dk-period{color:var(--sub);font-weight:700;margin-left:3px;}
 .daily-kill-row .dk-total{color:var(--sub);}
 .daily-kill-row .dk-wrong{color:var(--red);font-weight:800;}
 .daily-kill-row .dk-fav{color:#7d3c98;font-weight:800;}
 .daily-kill-row .dk-fw{color:var(--red);font-weight:800;}
+.daily-kill-row .dk-h5line{margin-top:2px;padding-left:2px;}
+.daily-kill-row .dk-h5{color:#e65100;font-weight:800;display:inline-flex;align-items:center;gap:2px;}
+.daily-kill-row .dk-h5 svg{display:inline-block;vertical-align:middle;}
+.daily-kill-row .dk-h5w{color:var(--red);font-weight:800;}
 #first8TrackCard{padding-left:10px;padding-right:10px;}
 .f8-track-list{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--line);}
 .f8-track-row{display:flex;align-items:baseline;padding:1px 2px;border:none;border-bottom:1px solid #eef0f4;border-radius:0;background:transparent;font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;letter-spacing:0;}
@@ -840,7 +845,7 @@ header{position:relative;z-index:2;}
   <div class="card" id="dailyKill1WrongCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleDailyKillFold(1)" title="点标题收起/展开每日杀一肖错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日杀一肖错数记录<span id="dailyKill1Arrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="dailyKill1CalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openDailyKillMonthPick(1)" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
     <div id="dailyKill1Fold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀一肖总组数、判错个数，以及精选组数、精选错数；开奖判定后自动更新。点标题右侧日历选年月。</div>
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀一肖总组数/错数、精选组数/精选错数；第二行是当天开奖前已五连准及以上的组数、以及其中当天判错组数。点标题右侧日历选年月。</div>
       <div id="dailyKill1Box" class="daily-kill-list"></div>
     </div>
   </div>
@@ -849,7 +854,7 @@ header{position:relative;z-index:2;}
   <div class="card" id="dailyKill2WrongCard" style="display:none;">
     <h2 class="fold-h2" onclick="toggleDailyKillFold(2)" title="点标题收起/展开每日杀二肖错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日杀二肖错数记录<span id="dailyKill2Arrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="dailyKill2CalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openDailyKillMonthPick(2)" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
     <div id="dailyKill2Fold" style="display:none;">
-      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀二肖总组数、判错个数，以及精选组数、精选错数；开奖判定后自动更新。点标题右侧日历选年月。</div>
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀二肖总组数/错数、精选组数/精选错数；第二行是当天开奖前已五连准及以上的组数、以及其中当天判错组数。点标题右侧日历选年月。</div>
       <div id="dailyKill2Box" class="daily-kill-list"></div>
     </div>
   </div>
@@ -5213,6 +5218,35 @@ function renderDailyKillWrong(catFilter) {
       slot[id] = { wrong: mark === "no", fav: favSet.indexOf(id) >= 0 };
     });
     const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
+    // 五连准及以上：截至当天开奖前（不含当天）最近 5 个已判定期全杀准的身份，
+    // 统计当天这类身份共多少组、其中当天判错多少组（口径与趋势卡「🔥5连准」一致）。
+    const ascDates = dates.slice().reverse();
+    const byId = {};
+    ck.forEach(g => {
+      const d = dayKey(g); if (!d) return;
+      (byId[featKillKey(g.name, g.cat)] = byId[featKillKey(g.name, g.cat)] || {})[d] = g;
+    });
+    const markOf = g => { const d = dayKey(g), win = draws[d]; return win ? (g.zs.indexOf(win) >= 0 ? "no" : "ok") : (g.mark || ""); };
+    const h5ByDay = {};
+    ascDates.forEach((d, idx) => {
+      let qual = 0, wrong = 0;
+      Object.keys(byId).forEach(id => {
+        const past = [];
+        for (let j = 0; j < idx; j++) {
+          const g = byId[id][ascDates[j]];
+          if (!g) continue;
+          const m = markOf(g);
+          if (m === "ok" || m === "no") past.push(m);
+        }
+        const g = byId[id][d];
+        if (!g) return;                    // 当天没给资料的不算「当天五连准」
+        if (past.length >= 5 && past.slice(-5).every(m => m === "ok")) {
+          qual++;
+          if (markOf(g) === "no") wrong++; // 当天对错按当天开奖记录判
+        }
+      });
+      h5ByDay[d] = { qual, wrong };
+    });
     const months = [];
     dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
     dailyKillMonth[cat] = renderMonthCalBtn("dailyKill" + cat + "CalBtn", months, dailyKillMonth[cat], k => {
@@ -5227,12 +5261,19 @@ function renderDailyKillWrong(catFilter) {
       const arr = Object.values(byDay[d]);
       const total = arr.length, wrong = arr.filter(x => x.wrong).length;
       const favArr = arr.filter(x => x.fav), favWrong = favArr.filter(x => x.wrong).length;
+      const h5 = h5ByDay[d] || { qual: 0, wrong: 0 };
       html += "<div class='daily-kill-row'>" +
-        "<span class='dk-date'>" + esc(dd) + (period ? "<span class='dk-period'>" + esc(period) + "</span>" : "") + "</span>" +
-        "<span class='dk-total'>杀" + (cat === 1 ? "一" : "二") + " <b>" + total + "</b> 组</span>" +
-        "<span class='dk-wrong'>错 <b>" + wrong + "</b> 个</span>" +
-        "<span class='dk-fav'>精选 <b>" + favArr.length + "</b> 组</span>" +
-        "<span class='dk-fw'>错 <b>" + favWrong + "</b> 个</span>" +
+        "<div class='dk-line'>" +
+          "<span class='dk-date'>" + esc(dd) + (period ? "<span class='dk-period'>" + esc(period) + "</span>" : "") + "</span>" +
+          "<span class='dk-total'>杀" + (cat === 1 ? "一" : "二") + " <b>" + total + "</b> 组</span>" +
+          "<span class='dk-wrong'>错 <b>" + wrong + "</b> 个</span>" +
+          "<span class='dk-fav'>精选 <b>" + favArr.length + "</b> 组</span>" +
+          "<span class='dk-fw'>错 <b>" + favWrong + "</b> 个</span>" +
+        "</div>" +
+        "<div class='dk-line dk-h5line'>" +
+          "<span class='dk-h5'>5" + HOT5_UP_SVG + " 准 <b>" + h5.qual + "</b> 组</span>" +
+          "<span class='dk-h5w'>错 <b>" + h5.wrong + "</b> 组</span>" +
+        "</div>" +
         "</div>";
     });
     box.innerHTML = html;
