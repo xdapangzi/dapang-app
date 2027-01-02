@@ -631,6 +631,16 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .daily-wrong-row .dw-total{color:var(--sub);}
 .daily-wrong-row .dw-wrong{margin-left:auto;font-weight:700;color:var(--red);}
 .daily-wrong-row .dw-wrong b{font-size:12px;}
+/* 每日杀一/杀二错数记录：各自独立卡片，按天一行，日期＋总组数/错数/精选组数/精选错数 */
+.daily-kill-list{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--line);}
+.daily-kill-row{display:flex;align-items:center;gap:6px;padding:2px 3px;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:12px;line-height:1.3;white-space:nowrap;}
+.daily-kill-row:nth-child(even){background:#fafbfc;}
+.daily-kill-row .dk-date{font-weight:800;color:var(--ink,#1f2329);white-space:nowrap;}
+.daily-kill-row .dk-period{color:var(--sub);font-weight:700;margin-left:3px;}
+.daily-kill-row .dk-total{color:var(--sub);}
+.daily-kill-row .dk-wrong{color:var(--red);font-weight:800;}
+.daily-kill-row .dk-fav{color:#7d3c98;font-weight:800;}
+.daily-kill-row .dk-fw{color:var(--red);font-weight:800;}
 #first8TrackCard{padding-left:10px;padding-right:10px;}
 .f8-track-list{display:flex;flex-direction:column;gap:0;margin-top:4px;border-top:1px solid var(--line);}
 .f8-track-row{display:flex;align-items:baseline;padding:1px 2px;border:none;border-bottom:1px solid #eef0f4;border-radius:0;background:transparent;font-size:13px;line-height:1.4;white-space:nowrap;overflow:hidden;letter-spacing:0;}
@@ -823,6 +833,24 @@ header{position:relative;z-index:2;}
     <div id="first8TrackFold" style="display:none;">
       <div class="hint" style="margin-top:4px">按归属日期每天一条：12 生肖按出现次数从 6 到 0 分档，右侧标注去重后组数（「重1」为重合 1 组）；红色数字与生肖为当天特码所在档。点右侧日历选年月。</div>
       <div id="first8TrackBox" class="f8-track-list"></div>
+    </div>
+  </div>
+
+  <!-- 每日杀一肖错数记录：独立卡片，放在六个八肖追踪与每日九肖错数记录中间 -->
+  <div class="card" id="dailyKill1WrongCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleDailyKillFold(1)" title="点标题收起/展开每日杀一肖错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日杀一肖错数记录<span id="dailyKill1Arrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="dailyKill1CalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openDailyKillMonthPick(1)" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
+    <div id="dailyKill1Fold" style="display:none;">
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀一肖总组数、判错个数，以及精选组数、精选错数；开奖判定后自动更新。点标题右侧日历选年月。</div>
+      <div id="dailyKill1Box" class="daily-kill-list"></div>
+    </div>
+  </div>
+
+  <!-- 每日杀二肖错数记录：独立卡片，放在每日杀一肖错数记录与每日九肖错数记录中间 -->
+  <div class="card" id="dailyKill2WrongCard" style="display:none;">
+    <h2 class="fold-h2" onclick="toggleDailyKillFold(2)" title="点标题收起/展开每日杀二肖错数记录"><span class="fold-ttl" style="font-size:13px">📅 每日杀二肖错数记录<span id="dailyKill2Arrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▾</span></span><button id="dailyKill2CalBtn" type="button" class="month-cal-btn" style="display:none" onclick="event.stopPropagation();openDailyKillMonthPick(2)" title="点日历选年月，显示该月全部记录">📅 选月份</button></h2>
+    <div id="dailyKill2Fold" style="display:none;">
+      <div class="hint" style="margin-top:4px">按归属日期每天记一条：当天杀二肖总组数、判错个数，以及精选组数、精选错数；开奖判定后自动更新。点标题右侧日历选年月。</div>
+      <div id="dailyKill2Box" class="daily-kill-list"></div>
     </div>
   </div>
 
@@ -2640,6 +2668,7 @@ function renderKillAll() {
   renderKillArchive(1);
   renderKillArchive(2);
   renderKillArchive(3);
+  try { renderDailyKillWrong(); } catch(e) {}
 }
 function renderKill2Archive() { renderKillArchive(2); }
 function renderKill3Archive() { renderKillArchive(3); }
@@ -5152,6 +5181,75 @@ function toggleDailyWrongFold() {
   const show = body.style.display === "none";
   body.style.display = show ? "" : "none";
   if (arrow) arrow.textContent = show ? "▴" : "▾";
+}
+// 每日杀一肖、每日杀二肖错数记录：两张独立卡片，各按归属日期每天一条，
+// 分别列出该档的总组数/错数、精选组数/精选错数。
+// 口径与杀肖趋势栏一致：排除手写战绩补档(hintSeed)，按完整身份 name|cat 去重；
+// 有开奖按特肖反判（杀的肖开出＝错），否则用已存 mark；精选按 sx_featured_kill 精确匹配。
+let dailyKillMonth = { 1: "", 2: "" };
+function renderDailyKillWrong(catFilter) {
+  const cats = catFilter ? [catFilter] : [1, 2];
+  const kills = loadKills().filter(g => (Number(g.cat) === 1 || Number(g.cat) === 2) && !g.hintSeed);
+  const draws = loadDraws();
+  const favSet = loadFeaturedKill();
+  const recByFull = {};
+  f8GetDrawRecs().forEach(r => { if (r && r.d) recByFull[isoToFull(r.d)] = r; });
+  cats.forEach(cat => {
+    const box = document.getElementById("dailyKill" + cat + "Box");
+    if (!box) return;
+    const ck = kills.filter(g => Number(g.cat) === cat);
+    const card = document.getElementById("dailyKill" + cat + "WrongCard");
+    if (card) card.style.display = ck.length ? "" : "none";
+    const calBtn = document.getElementById("dailyKill" + cat + "CalBtn");
+    if (!ck.length) { box.innerHTML = ""; if (calBtn) calBtn.style.display = "none"; return; }
+    const byDay = {};
+    ck.forEach(g => {
+      const d = dayKey(g); if (!d) return;
+      const id = featKillKey(g.name, g.cat);
+      const slot = byDay[d] = byDay[d] || {};
+      if (slot[id]) return;                 // 同身份同天只算 1 组
+      const win = draws[d];
+      const mark = win ? (g.zs.indexOf(win) >= 0 ? "no" : "ok") : (g.mark || "");
+      slot[id] = { wrong: mark === "no", fav: favSet.indexOf(id) >= 0 };
+    });
+    const dates = Object.keys(byDay).sort((a, b) => (fullDateTs(b) || 0) - (fullDateTs(a) || 0));
+    const months = [];
+    dates.forEach(d => { const mk = monthKeyOf(d); if (mk && months.indexOf(mk) < 0) months.push(mk); });
+    dailyKillMonth[cat] = renderMonthCalBtn("dailyKill" + cat + "CalBtn", months, dailyKillMonth[cat], k => {
+      dailyKillMonth[cat] = k; renderDailyKillWrong(cat);
+    });
+    let html = "";
+    dates.forEach(d => {
+      if (monthKeyOf(d) !== dailyKillMonth[cat]) return;
+      const rec = recByFull[d];
+      const period = rec && rec.i ? rec.i + "期" : "";
+      const dd = (d.match(/(\d{1,2})月(\d{1,2})日/) || [])[0] || d;
+      const arr = Object.values(byDay[d]);
+      const total = arr.length, wrong = arr.filter(x => x.wrong).length;
+      const favArr = arr.filter(x => x.fav), favWrong = favArr.filter(x => x.wrong).length;
+      html += "<div class='daily-kill-row'>" +
+        "<span class='dk-date'>" + esc(dd) + (period ? "<span class='dk-period'>" + esc(period) + "</span>" : "") + "</span>" +
+        "<span class='dk-total'>杀" + (cat === 1 ? "一" : "二") + " <b>" + total + "</b> 组</span>" +
+        "<span class='dk-wrong'>错 <b>" + wrong + "</b> 个</span>" +
+        "<span class='dk-fav'>精选 <b>" + favArr.length + "</b> 组</span>" +
+        "<span class='dk-fw'>错 <b>" + favWrong + "</b> 个</span>" +
+        "</div>";
+    });
+    box.innerHTML = html;
+  });
+}
+// 点标题整栏展开/收起对应档次的每日错数记录（默认收起）
+function toggleDailyKillFold(cat) {
+  const body = document.getElementById("dailyKill" + cat + "Fold");
+  const arrow = document.getElementById("dailyKill" + cat + "Arrow");
+  if (!body) return;
+  const show = body.style.display === "none";
+  body.style.display = show ? "" : "none";
+  if (arrow) arrow.textContent = show ? "▴" : "▾";
+}
+function openDailyKillMonthPick(cat) {
+  const btn = document.getElementById("dailyKill" + cat + "CalBtn");
+  if (btn && typeof btn.onclick === "function") btn.onclick({ stopPropagation: function () {} });
 }
 
 // ===== 六个八肖追踪：第一批固定 6 名（492单/刘俊/李强/周超/杨浩/萧睿），每天一条 =====
