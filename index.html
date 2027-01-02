@@ -2392,6 +2392,12 @@ function recentRate(dayMap, dates, markFn, n) {
   const ok = last.filter(d => markFn(dayMap[d]) === "ok").length;
   return { ok: ok, no: last.length - ok, n: last.length, rate: last.length ? Math.round(ok / last.length * 100) : null };
 }
+// 趋势色块日期范围：从该身份首次有资料那天起，一直排到全局日期轴最后一天。
+// 中间或尾部没给资料的日期照样占位（灰空白格），一期没给就留一个空白，两期就留两个。
+function spanDates(dates, dayMap) {
+  const first = dates.findIndex(d => dayMap[d]);
+  return first < 0 ? [] : dates.slice(first);
+}
 // 最近一期开奖日（一期的起点）：从这一期开奖日到下一期开奖日之前都算同一期。
 // 取本地已确认开奖记录里日期最大的一天；若还没有任何开奖记录，则回退到 activeFull。
 function latestPeriodDay() {
@@ -2738,7 +2744,7 @@ function renderKillArchive(catFilter) {
         const yrs = monthKeys.map(k => k.match(/^(\d+)年/)[1]);
         const label = (yrs[0] !== yrs[yrs.length - 1] ? key.match(/^(\d+)年/)[1].slice(-2) + "年" : "") + key.replace(/^\d+年/, "");
         const tipM = key + "：杀准 " + mok + " ÷ (杀准 " + mok + " ＋ 杀错 " + mno + ") = " + (mrate === null ? "暂无判定" : mrate + "%");
-        const dayBlks = ds.map(d => killBlkOf(d, dayMap, draws)).join("");
+        const dayBlks = spanDates(dates, dayMap).filter(d => d.indexOf(key) === 0).map(d => killBlkOf(d, dayMap, draws)).join("");
         cells += "<div class='mcell' style='background:" + bg + "' onclick='toggleMonthDetail(this)' title='" + tipM + "'>" +
           "<b style='color:" + col + "'>" + label + " " + (mrate === null ? "—" : mrate + "%") + "</b>" +
           "<small>准" + mok + "错" + mno + "</small>" +
@@ -2747,8 +2753,8 @@ function renderKillArchive(catFilter) {
       });
       bodyHtml = "<div class='mgrid'>" + cells + "</div>";
     } else {
-      // 只显示这个资料真正给过的日期；没资料的空白格不再占位，补录后自动出现
-      const blks = rows.map(d => killBlkOf(d, dayMap, draws)).join("");
+      // 没给资料的日期照样留灰空白格：一期没给一个空白，两期没给两个空白，补录后自动变回色块
+      const blks = spanDates(dates, dayMap).map(d => killBlkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
     html += "<div class='draw-card" + (_cross2 ? " cross2" : "") + (isFeaturedKill(id.name, id.cat) ? " feat" : "") + (isBackupKill(id.name, id.cat) ? " backup" : "") + "'>" +
@@ -5339,7 +5345,7 @@ function renderDrawTrend(store, draws) {
         const yrs = monthKeys.map(k => k.match(/^(\d+)年/)[1]);
         const label = (yrs[0] !== yrs[yrs.length - 1] ? key.match(/^(\d+)年/)[1].slice(-2) + "年" : "") + key.replace(/^\d+年/, "");
         const tipM = key + "：对 " + mok + " ÷ (对 " + mok + " ＋ 错 " + mno + ") = " + (mrate === null ? "暂无判定" : mrate + "%");
-        const dayBlks = ds.map(d => blkOf(d, dayMap, draws)).join("");
+        const dayBlks = spanDates(dates, dayMap).filter(d => d.indexOf(key) === 0).map(d => blkOf(d, dayMap, draws)).join("");
         cells += "<div class='mcell' style='background:" + bg + "' onclick='toggleMonthDetail(this)' title='" + tipM + "'>" +
           "<b style='color:" + col + "'>" + label + " " + (mrate === null ? "—" : mrate + "%") + "</b>" +
           "<small>对" + mok + "错" + mno + "</small>" +
@@ -5349,8 +5355,8 @@ function renderDrawTrend(store, draws) {
       bodyHtml = "<div class='mgrid'>" + cells + "</div>";
     } else {
       // ===== 折行网格：每天一格，自动换行 =====
-      // 只显示这个资料真正给过的日期；没资料的空白格不再占位，补录后自动出现
-      const blks = rows.map(d => blkOf(d, dayMap, draws)).join("");
+      // 没给资料的日期照样留灰空白格：一期没给一个空白，两期没给两个空白，补录后自动变回色块
+      const blks = spanDates(dates, dayMap).map(d => blkOf(d, dayMap, draws)).join("");
       bodyHtml = "<div class='draw-blks'>" + blks + "</div>";
     }
 
