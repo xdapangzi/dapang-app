@@ -662,6 +662,7 @@ header{display:flex;align-items:center;justify-content:space-between;text-align:
 .stat-pill.total{color:#3d5a80;background:#eef3f9;border:1px solid #cddbe9;font-size:11.5px;font-weight:700;}
 .stat-pill .comma{color:#9aa0ab;margin:0 2px;font-weight:600;}
 .stat-pill .wrong{color:#d32f2f;font-weight:900;}
+.stat-pill .dedupcnt{color:#6b2d8a;font-weight:900;}
 .stat-pill .hot5cnt{color:#e65100;font-weight:900;display:inline-flex;align-items:center;gap:2px;}
 .stat-pill .hot5cnt svg{vertical-align:-1px;flex:none;}
 .stat-pill.total .wrong{color:#c62828;}
@@ -836,7 +837,7 @@ header{position:relative;z-index:2;}
 
   <!-- 九肖对错趋势（全年色块图）：开奖操作在顶部「🎯 开奖」弹窗 -->
   <div class="card" id="drawCard">
-    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbk9" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrong9()" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="hot5cnt" id="hot5FavCount9" title="本栏点了精选且最近连续5期及以上全准（含5连准、6连准…）的九肖资料条数，未开奖不计">5<svg viewBox='0 0 22 14' width='18' height='12' aria-hidden='true'><path d='M1 11 L7 7 L12 9 L19 2' fill='none' stroke='#e65100' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M14 2 L19 2 L19 7' fill='none' stroke='#e65100' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/></svg> 准 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
+    <h2 class="fold-h2" onclick="toggleTrendFold('drawTrendCard')" title="点标题收起/展开色块图"><span class="fold-ttl">📈 九肖对错趋势（全年色块图）<span id="drawTrendCardArrow" style="font-size:12px;color:#9aa0ab;font-weight:400">▴</span></span><button id="qbk9" class="dw-btn qbk qbk-head" onclick="event.stopPropagation();quickBackupWrong9()" title="一键备用：点一下点亮本栏最近一期判错资料，再点一下全部取消">⚡ 一键备用</button><span class="fold-stat-row"><span class="stat-pill feat"><span class="stat-date"></span><span id="favCount9" title="最近一期开奖点了精选的九肖资料条数">精选资料 0 条</span><span class="comma">，</span><span class="dedupcnt" id="dedupCount9" title="最近一期开奖点了精选的九肖资料按生肖组合去重后的条数（完全重复与生肖重合只算一组）">去重后 0 条</span><span class="comma">，</span><span class="hot5cnt" id="hot5FavCount9" title="本栏点了精选且最近连续5期及以上全准（含5连准、6连准…）的九肖资料条数，未开奖不计">5<svg viewBox='0 0 22 14' width='18' height='12' aria-hidden='true'><path d='M1 11 L7 7 L12 9 L19 2' fill='none' stroke='#e65100' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/><path d='M14 2 L19 2 L19 7' fill='none' stroke='#e65100' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/></svg> 准 0 条</span><span class="comma">，</span><span class="wrong" id="wrongCount9" title="最近一期开奖点了精选且判定为错（熄火）的九肖资料条数">错 0 条</span></span><span class="stat-pill total"><span class="stat-date"></span><span id="totalCount9" title="最近一期开奖录入的全部九肖资料条数">总资料 0 条</span><span class="comma">，</span><span class="wrong" id="totalWrong9" title="最近一期开奖判错（熄火）的全部九肖资料条数">错 0 条</span></span></span></h2>
     <div id="drawZbtns" style="display:none;"></div>
     <div class="trend-fold" id="drawTrendCard">
       <div class="hint" style="margin-top:8px">点某个九肖名字可展开它这一年每一天的对错明细。</div>
@@ -2229,6 +2230,26 @@ function dayCount9() {
   });
   return { total: Object.keys(totalSeen).length, featured: Object.keys(featSeen).length };
 }
+// 最近一期精选九肖「去重后」条数：与统计报告 dedupeStat 同一口径——
+// 先按完整身份 pickKey(name,9) 去重，再按生肖组合（完全重复/生肖重合合并）只算一组。
+function dayDedupFeatured9() {
+  const feat = loadFeatured9(), day = latestPeriodDay();
+  const seenId = {}, seenZs = {};
+  let n = 0;
+  loadData().forEach(g => {
+    if (Number(g.cat) !== 9) return;
+    if (!sameDayKey(g.dateFull || g.date || "", day)) return;
+    const id = pickKey(g.name, 9);
+    if (feat.indexOf(id) < 0 || seenId[id]) return;
+    seenId[id] = 1;
+    const zs = (g.zs && g.zs.length) ? g.zs : [];
+    const zkey = zs.slice().sort((a, b) => ZODIACS.indexOf(a) - ZODIACS.indexOf(b)).join("");
+    if (seenZs[zkey]) return;
+    seenZs[zkey] = 1;
+    n++;
+  });
+  return n;
+}
 // 杀肖徽标拆成三块：杀一肖(cat1)、杀二肖(cat2)、杀三肖(cat3) 各自独立栏。
 // 三者都按完整身份 名字|档次 去重，互不连带。
 function dayCountKill(filterCat) {
@@ -2281,8 +2302,10 @@ function updateFeaturedCounts() {
   const tk1 = document.getElementById("totalCountKill"), tk2 = document.getElementById("totalCountKill2"), tk3 = document.getElementById("totalCountKill3");
   const tkw1 = document.getElementById("totalWrongKill"), tkw2 = document.getElementById("totalWrongKill2"), tkw3 = document.getElementById("totalWrongKill3");
   const d9 = dayCount9(), dk1 = dayCountKill(1), dk2 = dayCountKill(2), dk3 = dayCountKill(3);
+  const dd9 = document.getElementById("dedupCount9");
   const w9r = todayWrong9(), wk1r = todayWrongKill(1), wk2r = todayWrongKill(2), wk3r = todayWrongKill(3);
   if (a) a.textContent = "精选资料 " + d9.featured + " 条";
+  if (dd9) dd9.textContent = "去重后 " + dayDedupFeatured9() + " 条";
   if (b) b.textContent = "精选资料 " + dk1.featured + " 条";
   if (b2) b2.textContent = "精选资料 " + dk2.featured + " 条";
   if (c3) c3.textContent = "精选资料 " + dk3.featured + " 条";
